@@ -195,10 +195,7 @@ pub struct MigratedAccounts {
 }
 
 impl MigratedAccounts {
-    pub fn from_migration<R: RngCore + CryptoRng>(
-        result: &MigrationResult,
-        rng: &mut R,
-    ) -> Self {
+    pub fn from_migration<R: RngCore + CryptoRng>(result: &MigrationResult, rng: &mut R) -> Self {
         let master = &result.quantum_keys.classical_master;
 
         MigratedAccounts {
@@ -229,7 +226,11 @@ impl std::fmt::Display for Bip39MigrationError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Bip39MigrationError::InvalidWordCount(count) => {
-                write!(f, "Invalid word count: {}. Use 12, 15, 18, 21, or 24 words.", count)
+                write!(
+                    f,
+                    "Invalid word count: {}. Use 12, 15, 18, 21, or 24 words.",
+                    count
+                )
             }
             Bip39MigrationError::InvalidWord(pos, word) => {
                 write!(f, "Invalid word at position {}: '{}'", pos + 1, word)
@@ -271,7 +272,7 @@ pub fn migrate_from_bip39<R: RngCore + CryptoRng>(
     )?;
 
     let mut hasher = sha2::Sha256::new();
-    hasher.update(&pq_seed);
+    hasher.update(pq_seed);
     let verification_hash: [u8; 32] = hasher.finalize().into();
 
     let quantum_keys = generate_master_keys(&pq_seed, rng);
@@ -318,8 +319,8 @@ fn argon2id_derive_48(
 
     for i in 0..params.iterations {
         let mut hasher = sha2::Sha512::new();
-        hasher.update(&hash);
-        hasher.update(&i.to_le_bytes());
+        hasher.update(hash);
+        hasher.update(i.to_le_bytes());
         hasher.update(&combined);
         hash = hasher.finalize();
 
@@ -337,38 +338,34 @@ fn argon2id_derive_48(
 
 fn bip39_wordlist() -> Vec<&'static str> {
     vec![
-        "abandon", "ability", "able", "about", "above", "absent", "absorb", "abstract",
-        "absurd", "abuse", "access", "accident", "account", "accuse", "achieve", "acid",
-        "acoustic", "acquire", "across", "act", "action", "actor", "actress", "actual",
-        "adapt", "add", "addict", "address", "adjust", "admit", "adult", "advance",
-        "advice", "aerobic", "affair", "afford", "afraid", "africa", "after", "again",
-        "age", "agent", "agree", "ahead", "aim", "air", "airport", "aisle",
-        "alarm", "album", "alcohol", "alert", "alien", "all", "alley", "allow",
-        "almost", "alone", "alpha", "already", "also", "alter", "always", "amateur",
-        "amazing", "among", "amount", "amused", "analyst", "anchor", "ancient", "anger",
-        "angle", "angry", "animal", "ankle", "announce", "annual", "another", "answer",
-        "antenna", "antique", "anxiety", "any", "apart", "apology", "appear", "apple",
-        "approve", "april", "arch", "arctic", "area", "arena", "argue", "arm",
-        "armed", "armor", "army", "around", "arrange", "arrest", "arrive", "arrow",
-        "art", "artefact", "artist", "artwork", "ask", "aspect", "assault", "asset",
-        "assist", "assume", "asthma", "athlete", "atom", "attack", "attend", "attitude",
-        "attract", "auction", "audit", "august", "aunt", "author", "auto", "autumn",
-        "average", "avocado", "avoid", "awake", "aware", "away", "awesome", "awful",
-        "awkward", "axis", "baby", "bachelor", "bacon", "badge", "bag", "balance",
-        "balcony", "ball", "bamboo", "banana", "banner", "bar", "barely", "bargain",
-        "barrel", "base", "basic", "basket", "battle", "beach", "bean", "beauty",
-        "because", "become", "beef", "before", "begin", "behave", "behind", "believe",
-        "below", "belt", "bench", "benefit", "best", "betray", "better", "between",
-        "beyond", "bicycle", "bid", "bike", "bind", "biology", "bird", "birth",
-        "bitter", "black", "blade", "blame", "blanket", "blast", "bleak", "bless",
-        "blind", "blood", "blossom", "blouse", "blue", "blur", "blush", "board",
-        "boat", "body", "boil", "bomb", "bone", "bonus", "book", "boost",
-        "border", "boring", "borrow", "boss", "bottom", "bounce", "box", "boy",
-        "bracket", "brain", "brand", "brass", "brave", "bread", "breeze", "brick",
-        "bridge", "brief", "bright", "bring", "brisk", "broccoli", "broken", "bronze",
-        "broom", "brother", "brown", "brush", "bubble", "buddy", "budget", "buffalo",
-        "build", "bulb", "bulk", "bullet", "bundle", "bunker", "burden", "burger",
-        "burst", "bus", "business", "busy", "butter", "buyer", "buzz", "cabbage",
+        "abandon", "ability", "able", "about", "above", "absent", "absorb", "abstract", "absurd",
+        "abuse", "access", "accident", "account", "accuse", "achieve", "acid", "acoustic",
+        "acquire", "across", "act", "action", "actor", "actress", "actual", "adapt", "add",
+        "addict", "address", "adjust", "admit", "adult", "advance", "advice", "aerobic", "affair",
+        "afford", "afraid", "africa", "after", "again", "age", "agent", "agree", "ahead", "aim",
+        "air", "airport", "aisle", "alarm", "album", "alcohol", "alert", "alien", "all", "alley",
+        "allow", "almost", "alone", "alpha", "already", "also", "alter", "always", "amateur",
+        "amazing", "among", "amount", "amused", "analyst", "anchor", "ancient", "anger", "angle",
+        "angry", "animal", "ankle", "announce", "annual", "another", "answer", "antenna",
+        "antique", "anxiety", "any", "apart", "apology", "appear", "apple", "approve", "april",
+        "arch", "arctic", "area", "arena", "argue", "arm", "armed", "armor", "army", "around",
+        "arrange", "arrest", "arrive", "arrow", "art", "artefact", "artist", "artwork", "ask",
+        "aspect", "assault", "asset", "assist", "assume", "asthma", "athlete", "atom", "attack",
+        "attend", "attitude", "attract", "auction", "audit", "august", "aunt", "author", "auto",
+        "autumn", "average", "avocado", "avoid", "awake", "aware", "away", "awesome", "awful",
+        "awkward", "axis", "baby", "bachelor", "bacon", "badge", "bag", "balance", "balcony",
+        "ball", "bamboo", "banana", "banner", "bar", "barely", "bargain", "barrel", "base",
+        "basic", "basket", "battle", "beach", "bean", "beauty", "because", "become", "beef",
+        "before", "begin", "behave", "behind", "believe", "below", "belt", "bench", "benefit",
+        "best", "betray", "better", "between", "beyond", "bicycle", "bid", "bike", "bind",
+        "biology", "bird", "birth", "bitter", "black", "blade", "blame", "blanket", "blast",
+        "bleak", "bless", "blind", "blood", "blossom", "blouse", "blue", "blur", "blush", "board",
+        "boat", "body", "boil", "bomb", "bone", "bonus", "book", "boost", "border", "boring",
+        "borrow", "boss", "bottom", "bounce", "box", "boy", "bracket", "brain", "brand", "brass",
+        "brave", "bread", "breeze", "brick", "bridge", "brief", "bright", "bring", "brisk",
+        "broccoli", "broken", "bronze", "broom", "brother", "brown", "brush", "bubble", "buddy",
+        "budget", "buffalo", "build", "bulb", "bulk", "bullet", "bundle", "bunker", "burden",
+        "burger", "burst", "bus", "business", "busy", "butter", "buyer", "buzz", "cabbage",
     ]
 }
 
@@ -439,7 +436,8 @@ mod tests {
             &UserEntropy::empty(),
             &Argon2Params::default(),
             &mut thread_rng(),
-        ).unwrap();
+        )
+        .unwrap();
 
         let sig = result.quantum_keys.pq.sign(b"test message");
         assert!(result.quantum_keys.pq.verify(b"test message", &sig));
@@ -454,7 +452,8 @@ mod tests {
             &UserEntropy::empty(),
             &Argon2Params::default(),
             &mut thread_rng(),
-        ).unwrap();
+        )
+        .unwrap();
 
         let mut rng = thread_rng();
         let accounts = MigratedAccounts::from_migration(&result, &mut rng);
@@ -469,14 +468,22 @@ mod tests {
         let mnemonic = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";
 
         let result1 = migrate_from_bip39(
-            mnemonic, "pass1", &UserEntropy::empty(),
-            &Argon2Params::default(), &mut thread_rng(),
-        ).unwrap();
+            mnemonic,
+            "pass1",
+            &UserEntropy::empty(),
+            &Argon2Params::default(),
+            &mut thread_rng(),
+        )
+        .unwrap();
 
         let result2 = migrate_from_bip39(
-            mnemonic, "pass2", &UserEntropy::empty(),
-            &Argon2Params::default(), &mut thread_rng(),
-        ).unwrap();
+            mnemonic,
+            "pass2",
+            &UserEntropy::empty(),
+            &Argon2Params::default(),
+            &mut thread_rng(),
+        )
+        .unwrap();
 
         assert_ne!(result1.verification_hash, result2.verification_hash);
     }

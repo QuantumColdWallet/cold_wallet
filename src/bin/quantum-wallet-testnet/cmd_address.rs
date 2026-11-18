@@ -18,11 +18,18 @@ pub fn run(network_name: String, wallet: PathBuf) -> Result<(), Box<dyn std::err
     println!(
         "🌐 Network: {} ({})",
         network.name(),
-        if network.is_testnet() { "testnet" } else { "mainnet" }
+        if network.is_testnet() {
+            "testnet"
+        } else {
+            "mainnet"
+        }
     );
     println!("   Chain: {:?}", network.chain());
     println!("   Faucet: {:?}", network.faucet_url());
     println!("   Explorer: {}", network.explorer_url());
-    println!("   PQ public key: {}", hex::encode(keys.pq.public_key_bytes()));
+    println!(
+        "   PQ public key: {}",
+        hex::encode(keys.pq.public_key_bytes())
+    );
     Ok(())
 }

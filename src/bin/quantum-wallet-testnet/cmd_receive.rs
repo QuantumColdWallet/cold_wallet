@@ -31,20 +31,15 @@ pub fn run(network_name: String, wallet: PathBuf) -> Result<(), Box<dyn std::err
         println!("📬 Receive addresses ({}):", network.name());
         println!();
 
-        let p2wpkh = address::btq::p2wpkh_address(
-            &classical.private_key,
-            network.is_testnet(),
-        )?;
+        let p2wpkh = address::btq::p2wpkh_address(&classical.private_key, network.is_testnet())?;
         println!("   P2WPKH (ECDSA): {}", p2wpkh);
         println!("                   compatible con faucets/wallets legacy");
         println!();
 
         let kp44 = BtqDilithiumKeyPair::from_seed(&seed);
-        let p2mr_addr = BtqDilithiumAddress::from_dilithium_pubkey(
-            &kp44.public_key_bytes(),
-            btq_net,
-        )
-        .to_bech32m()?;
+        let p2mr_addr =
+            BtqDilithiumAddress::from_dilithium_pubkey(&kp44.public_key_bytes(), btq_net)
+                .to_bech32m()?;
         println!("   P2MR (Dilithium ML-DSA-44): {}", p2mr_addr);
         println!(
             "                   leaf version 0x{:02x}, control block 0x{:02x}",

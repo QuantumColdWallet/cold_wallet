@@ -34,8 +34,8 @@ pub fn sign_with_classical<T: Transaction>(
     key: &ExtendedPrivKey,
 ) -> Result<SignResult, String> {
     let hash = tx.tx_hash();
-    let mut mac = hmac::Hmac::<sha2::Sha512>::new_from_slice(&key.private_key)
-        .map_err(|e| e.to_string())?;
+    let mut mac =
+        hmac::Hmac::<sha2::Sha512>::new_from_slice(&key.private_key).map_err(|e| e.to_string())?;
     mac.update(&hash);
     mac.update(b"TetraQ classical signature");
     let signature = mac.finalize().into_bytes().to_vec();

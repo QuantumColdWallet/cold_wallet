@@ -28,9 +28,9 @@ impl Network {
             | Network::BitcoinQuantumMainnet
             | Network::BitcoinQuantumTestnet => Chain::Bitcoin,
 
-            Network::EthereumMainnet
-            | Network::EthereumSepolia
-            | Network::EthereumHolesky => Chain::Ethereum,
+            Network::EthereumMainnet | Network::EthereumSepolia | Network::EthereumHolesky => {
+                Chain::Ethereum
+            }
 
             Network::SolanaMainnet | Network::SolanaDevnet | Network::SolanaTestnet => {
                 Chain::Solana
@@ -63,9 +63,7 @@ impl Network {
             | Network::BitcoinRegtest
             | Network::BitcoinQuantumTestnet => 1,
             Network::BitcoinQuantumMainnet => 0,
-            Network::EthereumMainnet
-            | Network::EthereumSepolia
-            | Network::EthereumHolesky => 60,
+            Network::EthereumMainnet | Network::EthereumSepolia | Network::EthereumHolesky => 60,
             Network::SolanaMainnet | Network::SolanaDevnet | Network::SolanaTestnet => 501,
         }
     }

@@ -1,8 +1,6 @@
 //! Bitcoin send: P2WPKH (bech32 v0).
 
-use crate::chains::bitcoin::{
-    decode_p2wpkh_script, decode_segwit_script_pubkey, BitcoinTx,
-};
+use crate::chains::bitcoin::{decode_p2wpkh_script, decode_segwit_script_pubkey, BitcoinTx};
 use crate::network::Network;
 use crate::rpc::bitcoin::BitcoinRpc;
 use crate::rpc::RpcClient;
@@ -62,7 +60,10 @@ pub fn send<R: RngCore + CryptoRng>(
     // ⚠️ TEMPORAL: dump del hex para diagnóstico
     let hex_tx = hex::encode(&wire);
     let _ = std::fs::write("/tmp/last_btc_tx.hex", &hex_tx);
-    println!("   [DEBUG] hex guardado en /tmp/last_btc_tx.hex ({} bytes)", wire.len());
+    println!(
+        "   [DEBUG] hex guardado en /tmp/last_btc_tx.hex ({} bytes)",
+        wire.len()
+    );
 
     let txid = rpc.broadcast(&wire)?;
     Ok(SendResult { txid, raw_tx: wire })

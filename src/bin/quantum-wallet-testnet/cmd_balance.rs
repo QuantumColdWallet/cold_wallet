@@ -41,15 +41,11 @@ pub fn run(network_name: String, wallet: PathBuf) -> Result<(), Box<dyn std::err
         };
 
         let kp44 = BtqDilithiumKeyPair::from_seed(&seed);
-        let p2mr_addr = BtqDilithiumAddress::from_dilithium_pubkey(
-            &kp44.public_key_bytes(),
-            btq_net,
-        )
-        .to_bech32m()?;
-        let p2wpkh_addr = address::btq::p2wpkh_address(
-            &classical.private_key,
-            network.is_testnet(),
-        )?;
+        let p2mr_addr =
+            BtqDilithiumAddress::from_dilithium_pubkey(&kp44.public_key_bytes(), btq_net)
+                .to_bech32m()?;
+        let p2wpkh_addr =
+            address::btq::p2wpkh_address(&classical.private_key, network.is_testnet())?;
 
         let rpc = BtqRpc {
             endpoint: endpoint.clone(),

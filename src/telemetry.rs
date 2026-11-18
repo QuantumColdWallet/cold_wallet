@@ -48,7 +48,10 @@ pub struct TelemetryClient {
 
 impl TelemetryClient {
     pub fn new(config: TelemetryConfig) -> Self {
-        TelemetryClient { config, buffer: Vec::new() }
+        TelemetryClient {
+            config,
+            buffer: Vec::new(),
+        }
     }
 
     pub fn record(&mut self, event_type: &str, properties: HashMap<String, String>) {

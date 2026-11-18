@@ -13,7 +13,14 @@ pub fn run(message: String, wallet: PathBuf) -> Result<(), Box<dyn std::error::E
 
     let signature = keys.pq.sign(message.as_bytes());
     println!("✍️  Message: {}", message);
-    println!("   Signature ({} bytes): {}", signature.len(), hex::encode(&signature));
-    println!("   Valid: {}", keys.pq.verify(message.as_bytes(), &signature));
+    println!(
+        "   Signature ({} bytes): {}",
+        signature.len(),
+        hex::encode(&signature)
+    );
+    println!(
+        "   Valid: {}",
+        keys.pq.verify(message.as_bytes(), &signature)
+    );
     Ok(())
 }

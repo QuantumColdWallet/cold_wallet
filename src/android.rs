@@ -3,8 +3,8 @@
 //! This module exposes the Rust core to the Android app and handles
 //! communication with the StrongBox KeyMint for post-quantum signing.
 
-use jni::objects::{JClass, JString, JByteArray};
-use jni::sys::{jbyteArray, jboolean, jlong, jstring};
+use jni::objects::{JByteArray, JClass, JString};
+use jni::sys::{jboolean, jbyteArray, jlong, jstring};
 use jni::JNIEnv;
 
 use crate::dilithium::DilithiumKeyPair;
@@ -84,7 +84,10 @@ pub extern "system" fn Java_io_tetraq_wallet_NativeBridge_deriveAddress(
     let mut seed_array = [0u8; 48];
     seed_array.copy_from_slice(&seed_bytes[..48]);
     let keys = generate_master_keys(&seed_array, &mut rand::thread_rng());
-    let derived = keys.classical_master.derive_path(&path_str, &mut rand::thread_rng()).unwrap();
+    let derived = keys
+        .classical_master
+        .derive_path(&path_str, &mut rand::thread_rng())
+        .unwrap();
 
     let address = derived.to_base58check([0x00, 0x00, 0x00, 0x00]); // Placeholder
     let output = env.new_string(address).unwrap();

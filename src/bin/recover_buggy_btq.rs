@@ -11,14 +11,13 @@ use quantum_wallet::dilithium::DilithiumKeyPair;
 use sha2::{Digest, Sha256};
 use std::path::PathBuf;
 
-const TARGET_ADDR: &str =
-    "tbtq1z7hfrawylyh0xjc6vuh7qcr533fqe92s2pg8atvlfakhlz29cch6qsnv6t5";
+const TARGET_ADDR: &str = "tbtq1z7hfrawylyh0xjc6vuh7qcr533fqe92s2pg8atvlfakhlz29cch6qsnv6t5";
 
 fn tagged_hash(tag: &[u8], data: &[u8]) -> [u8; 32] {
     let tag_hash = Sha256::digest(tag);
     let mut hasher = Sha256::new();
-    hasher.update(&tag_hash);
-    hasher.update(&tag_hash);
+    hasher.update(tag_hash);
+    hasher.update(tag_hash);
     hasher.update(data);
     hasher.finalize().into()
 }
@@ -45,8 +44,7 @@ fn main() {
     }
     let wallet = PathBuf::from(&args[1]);
 
-    let seed_hex = std::fs::read_to_string(wallet.join("pq_seed.hex"))
-        .expect("read seed");
+    let seed_hex = std::fs::read_to_string(wallet.join("pq_seed.hex")).expect("read seed");
     let seed_bytes = hex::decode(seed_hex.trim()).expect("decode seed");
     let mut seed = [0u8; 48];
     seed.copy_from_slice(&seed_bytes[..48]);
@@ -102,14 +100,15 @@ fn main() {
         "compact_size(2589) = {}",
         hex::encode(&expected_compact_size)
     );
-    println!(
-        "pubkey[0..3]       = {}",
-        hex::encode(&pubkey[0..3])
-    );
+    println!("pubkey[0..3]       = {}", hex::encode(&pubkey[0..3]));
     let matches = pubkey[0..3] == expected_compact_size[..];
     println!(
         "¿Prefijo coincide?  {}",
-        if matches { "✅ SÍ — hay una posible colisión" } else { "❌ NO" }
+        if matches {
+            "✅ SÍ — hay una posible colisión"
+        } else {
+            "❌ NO"
+        }
     );
     println!();
 
@@ -126,7 +125,11 @@ fn main() {
         println!("Recomputed root:      {}", hex::encode(recomputed));
         println!(
             "¿Match con target?    {}",
-            if recomputed == target.merkle_root { "✅" } else { "❌" }
+            if recomputed == target.merkle_root {
+                "✅"
+            } else {
+                "❌"
+            }
         );
         println!();
         println!("⚠️  Aunque el hash coincida, el script resultante son 2,589");

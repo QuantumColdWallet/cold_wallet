@@ -43,7 +43,9 @@ impl Environment {
             version: env!("CARGO_PKG_VERSION").to_string(),
             os: std::env::consts::OS.to_string(),
             arch: std::env::consts::ARCH.to_string(),
-            rust_version: option_env!("RUSTC_VERSION").unwrap_or("unknown").to_string(),
+            rust_version: option_env!("RUSTC_VERSION")
+                .unwrap_or("unknown")
+                .to_string(),
             features_enabled: capture_features(),
             network: network.to_string(),
         }
@@ -52,13 +54,27 @@ impl Environment {
 
 fn capture_features() -> Vec<String> {
     let mut features = Vec::new();
-    if cfg!(feature = "std") { features.push("std".to_string()); }
-    if cfg!(feature = "migration") { features.push("migration".to_string()); }
-    if cfg!(feature = "se050") { features.push("se050".to_string()); }
-    if cfg!(feature = "tock") { features.push("tock".to_string()); }
-    if cfg!(feature = "noise") { features.push("noise".to_string()); }
-    if cfg!(feature = "qkd") { features.push("qkd".to_string()); }
-    if cfg!(feature = "pbit") { features.push("pbit".to_string()); }
+    if cfg!(feature = "std") {
+        features.push("std".to_string());
+    }
+    if cfg!(feature = "migration") {
+        features.push("migration".to_string());
+    }
+    if cfg!(feature = "se050") {
+        features.push("se050".to_string());
+    }
+    if cfg!(feature = "tock") {
+        features.push("tock".to_string());
+    }
+    if cfg!(feature = "noise") {
+        features.push("noise".to_string());
+    }
+    if cfg!(feature = "qkd") {
+        features.push("qkd".to_string());
+    }
+    if cfg!(feature = "pbit") {
+        features.push("pbit".to_string());
+    }
     features
 }
 
@@ -167,7 +183,10 @@ pub struct LogBuffer {
 
 impl LogBuffer {
     pub fn new(max_size: usize) -> Self {
-        LogBuffer { entries: Vec::new(), max_size }
+        LogBuffer {
+            entries: Vec::new(),
+            max_size,
+        }
     }
 
     pub fn log(&mut self, level: &str, message: &str) {

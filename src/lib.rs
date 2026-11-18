@@ -2,17 +2,17 @@
 
 #![cfg_attr(not(feature = "std"), no_std)]
 
-pub mod dilithium;
-pub mod shamir;
-pub mod hd;
-pub mod se;
-pub mod chains;
-pub mod quantum_threat;
 pub mod btq;
+pub mod chains;
+pub mod dilithium;
 mod gf256;
+pub mod hd;
+pub mod quantum_threat;
+pub mod se;
+pub mod shamir;
 
-pub mod qr;
 pub mod nfc;
+pub mod qr;
 
 pub mod network;
 pub mod reporting;
@@ -82,15 +82,15 @@ impl QuantumKeys {
     ) -> Result<ExtendedPrivKey, String> {
         let path = match network {
             Network::BitcoinMainnet => "m/84'/0'/0'/0/0",
-            Network::BitcoinTestnet3
-            | Network::BitcoinTestnet4
-            | Network::BitcoinRegtest => "m/84'/1'/0'/0/0",
-            Network::EthereumMainnet
-            | Network::EthereumSepolia
-            | Network::EthereumHolesky => "m/44'/60'/0'/0/0",
-            Network::SolanaMainnet
-            | Network::SolanaDevnet
-            | Network::SolanaTestnet => "m/44'/501'/0'/0/0",
+            Network::BitcoinTestnet3 | Network::BitcoinTestnet4 | Network::BitcoinRegtest => {
+                "m/84'/1'/0'/0/0"
+            }
+            Network::EthereumMainnet | Network::EthereumSepolia | Network::EthereumHolesky => {
+                "m/44'/60'/0'/0/0"
+            }
+            Network::SolanaMainnet | Network::SolanaDevnet | Network::SolanaTestnet => {
+                "m/44'/501'/0'/0/0"
+            }
             Network::BitcoinQuantumMainnet => "m/44'/0'/1'/0/0",
             Network::BitcoinQuantumTestnet => "m/44'/1'/1'/0/0",
         };
@@ -105,7 +105,10 @@ pub fn generate_master_keys<R: RngCore + CryptoRng>(
     let pq = DilithiumKeyPair::from_seed(pq_seed);
     let classical_seed = hkdf_sha512(pq_seed, b"classical master seed");
     let classical_master = ExtendedPrivKey::from_seed(&classical_seed);
-    QuantumKeys { pq, classical_master }
+    QuantumKeys {
+        pq,
+        classical_master,
+    }
 }
 
 fn hkdf_sha512(ikm: &[u8], info: &[u8]) -> [u8; 32] {
@@ -119,8 +122,8 @@ fn hkdf_sha512(ikm: &[u8], info: &[u8]) -> [u8; 32] {
     };
     let mut okm = [0u8; 32];
     let t = [0u8; 0];
-    let mut mac = hmac::Hmac::<sha2::Sha512>::new_from_slice(&prk)
-        .expect("HMAC-SHA512 should accept PRK");
+    let mut mac =
+        hmac::Hmac::<sha2::Sha512>::new_from_slice(&prk).expect("HMAC-SHA512 should accept PRK");
     mac.update(&t);
     mac.update(info);
     mac.update(&[1u8]);
@@ -168,8 +171,12 @@ mod tests {
         let mut rng = thread_rng();
         let keys = generate_master_keys(&seed, &mut rng);
 
-        let k1 = keys.classical_for(&Network::BitcoinTestnet4, &mut rng).unwrap();
-        let k2 = keys.classical_for(&Network::BitcoinTestnet4, &mut rng).unwrap();
+        let k1 = keys
+            .classical_for(&Network::BitcoinTestnet4, &mut rng)
+            .unwrap();
+        let k2 = keys
+            .classical_for(&Network::BitcoinTestnet4, &mut rng)
+            .unwrap();
         assert_eq!(k1.private_key, k2.private_key, "same network → same key");
     }
 
@@ -179,10 +186,18 @@ mod tests {
         let mut rng = thread_rng();
         let keys = generate_master_keys(&seed, &mut rng);
 
-        let btc = keys.classical_for(&Network::BitcoinTestnet4, &mut rng).unwrap();
-        let eth = keys.classical_for(&Network::EthereumSepolia, &mut rng).unwrap();
-        let sol = keys.classical_for(&Network::SolanaDevnet, &mut rng).unwrap();
-        let btq = keys.classical_for(&Network::BitcoinQuantumTestnet, &mut rng).unwrap();
+        let btc = keys
+            .classical_for(&Network::BitcoinTestnet4, &mut rng)
+            .unwrap();
+        let eth = keys
+            .classical_for(&Network::EthereumSepolia, &mut rng)
+            .unwrap();
+        let sol = keys
+            .classical_for(&Network::SolanaDevnet, &mut rng)
+            .unwrap();
+        let btq = keys
+            .classical_for(&Network::BitcoinQuantumTestnet, &mut rng)
+            .unwrap();
 
         assert_ne!(btc.private_key, eth.private_key, "BTC ≠ ETH");
         assert_ne!(btc.private_key, sol.private_key, "BTC ≠ SOL");
@@ -198,13 +213,27 @@ mod tests {
         let mut rng = thread_rng();
         let keys = generate_master_keys(&seed, &mut rng);
 
-        let btc_main = keys.classical_for(&Network::BitcoinMainnet, &mut rng).unwrap();
-        let btc_test = keys.classical_for(&Network::BitcoinTestnet4, &mut rng).unwrap();
-        assert_ne!(btc_main.private_key, btc_test.private_key, "BTC mainnet ≠ testnet");
+        let btc_main = keys
+            .classical_for(&Network::BitcoinMainnet, &mut rng)
+            .unwrap();
+        let btc_test = keys
+            .classical_for(&Network::BitcoinTestnet4, &mut rng)
+            .unwrap();
+        assert_ne!(
+            btc_main.private_key, btc_test.private_key,
+            "BTC mainnet ≠ testnet"
+        );
 
-        let btq_main = keys.classical_for(&Network::BitcoinQuantumMainnet, &mut rng).unwrap();
-        let btq_test = keys.classical_for(&Network::BitcoinQuantumTestnet, &mut rng).unwrap();
-        assert_ne!(btq_main.private_key, btq_test.private_key, "BTQ mainnet ≠ testnet");
+        let btq_main = keys
+            .classical_for(&Network::BitcoinQuantumMainnet, &mut rng)
+            .unwrap();
+        let btq_test = keys
+            .classical_for(&Network::BitcoinQuantumTestnet, &mut rng)
+            .unwrap();
+        assert_ne!(
+            btq_main.private_key, btq_test.private_key,
+            "BTQ mainnet ≠ testnet"
+        );
     }
 
     #[test]
@@ -215,15 +244,23 @@ mod tests {
         let mut rng = thread_rng();
         let keys = generate_master_keys(&seed, &mut rng);
 
-        let btc_main = keys.classical_for(&Network::BitcoinMainnet, &mut rng).unwrap();
-        let btq_main = keys.classical_for(&Network::BitcoinQuantumMainnet, &mut rng).unwrap();
+        let btc_main = keys
+            .classical_for(&Network::BitcoinMainnet, &mut rng)
+            .unwrap();
+        let btq_main = keys
+            .classical_for(&Network::BitcoinQuantumMainnet, &mut rng)
+            .unwrap();
         assert_ne!(
             btc_main.private_key, btq_main.private_key,
             "BTC mainnet ≠ BTQ mainnet (account index isolates them)"
         );
 
-        let btc_test = keys.classical_for(&Network::BitcoinTestnet4, &mut rng).unwrap();
-        let btq_test = keys.classical_for(&Network::BitcoinQuantumTestnet, &mut rng).unwrap();
+        let btc_test = keys
+            .classical_for(&Network::BitcoinTestnet4, &mut rng)
+            .unwrap();
+        let btq_test = keys
+            .classical_for(&Network::BitcoinQuantumTestnet, &mut rng)
+            .unwrap();
         assert_ne!(
             btc_test.private_key, btq_test.private_key,
             "BTC testnet ≠ BTQ testnet (account index isolates them)"

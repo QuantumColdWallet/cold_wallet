@@ -97,7 +97,8 @@ impl Keystore {
     }
 
     pub fn to_bytes(&self) -> Vec<u8> {
-        let mut out = Vec::with_capacity(4 + 1 + 12 + SALT_LEN + NONCE_LEN + 4 + self.ciphertext.len());
+        let mut out =
+            Vec::with_capacity(4 + 1 + 12 + SALT_LEN + NONCE_LEN + 4 + self.ciphertext.len());
         out.extend_from_slice(MAGIC);
         out.push(self.version);
         out.extend_from_slice(&self.memory_kib.to_le_bytes());
@@ -126,7 +127,8 @@ impl Keystore {
         let mut nonce = [0u8; NONCE_LEN];
         nonce.copy_from_slice(&data[17 + SALT_LEN..17 + SALT_LEN + NONCE_LEN]);
         let ct_len_off = 17 + SALT_LEN + NONCE_LEN;
-        let ct_len = u32::from_le_bytes(data[ct_len_off..ct_len_off + 4].try_into().unwrap()) as usize;
+        let ct_len =
+            u32::from_le_bytes(data[ct_len_off..ct_len_off + 4].try_into().unwrap()) as usize;
         let ct_off = ct_len_off + 4;
         if data.len() < ct_off + ct_len {
             return Err("keystore ciphertext truncated".into());

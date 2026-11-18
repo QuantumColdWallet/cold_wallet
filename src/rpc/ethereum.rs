@@ -56,12 +56,7 @@ impl EthereumRpc {
     /// ~204,600 para una transferencia a una cuenta nueva, en lugar de
     /// los 21,000 históricos. Es la única forma fiable de obtener el
     /// límite correcto antes de firmar.
-    pub fn estimate_gas(
-        &self,
-        from: &str,
-        to: &str,
-        value: u128,
-    ) -> Result<u64, String> {
+    pub fn estimate_gas(&self, from: &str, to: &str, value: u128) -> Result<u64, String> {
         let raw = rpc_call(
             &self.endpoint,
             "eth_estimateGas",

@@ -31,8 +31,8 @@ pub fn p2wpkh_address(privkey: &[u8; 32], testnet: bool) -> Result<String, Strin
     let pk = secp256k1::PublicKey::from_secret_key(&secp, &sk);
     let compressed = pk.serialize(); // 33 bytes
 
-    let sha = Sha256::digest(&compressed);
-    let hash160 = Ripemd160::digest(&sha); // 20 bytes
+    let sha = Sha256::digest(compressed);
+    let hash160 = Ripemd160::digest(sha); // 20 bytes
 
     let hrp_str = if testnet { "tbtq" } else { "qbtc" };
     let hrp = Hrp::parse(hrp_str).map_err(|e| e.to_string())?;

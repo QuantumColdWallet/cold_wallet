@@ -2,13 +2,13 @@
 
 mod helpers;
 
-mod cmd_init;
 mod cmd_address;
-mod cmd_sign;
-mod cmd_receive;
-mod cmd_verify;
 mod cmd_balance;
+mod cmd_init;
+mod cmd_receive;
 mod cmd_send;
+mod cmd_sign;
+mod cmd_verify;
 
 use clap::{Parser, Subcommand};
 use std::collections::HashMap;
@@ -243,15 +243,12 @@ fn run_telemetry(action: String, endpoint: String) -> Result<(), Box<dyn std::er
         }
         "disable" => {
             let client = TelemetryClient::new(TelemetryConfig::disabled());
-            println!("✅ Telemetry disabled. Anonymous ID: {}", client.anonymous_id());
+            println!(
+                "✅ Telemetry disabled. Anonymous ID: {}",
+                client.anonymous_id()
+            );
         }
-        _ => {
-            return Err(format!(
-                "Unknown action: {}. Use 'enable' or 'disable'.",
-                action
-            )
-            .into())
-        }
+        _ => return Err(format!("Unknown action: {}. Use 'enable' or 'disable'.", action).into()),
     }
     Ok(())
 }

@@ -22,7 +22,11 @@ fn eip55(addr: &[u8]) -> String {
                 c
             } else {
                 let nibble = (hash[i / 2] >> (if i % 2 == 0 { 4 } else { 0 })) & 0x0F;
-                if nibble >= 8 { c.to_ascii_uppercase() } else { c }
+                if nibble >= 8 {
+                    c.to_ascii_uppercase()
+                } else {
+                    c
+                }
             }
         })
         .collect()

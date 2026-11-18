@@ -8,10 +8,9 @@
 //! pubkeys de 1,312 B, que corresponden a ML-DSA-44 (Dilithium2).
 
 use ml_dsa::{
-    B32, EncodedVerifyingKey, ExpandedSigningKey, MlDsa44, MlDsa87, Signature, SigningKey,
-    VerifyingKey,
-    signature::{Keypair, Signer, Verifier, SignatureEncoding},
-    KeyExport,
+    signature::{Keypair, SignatureEncoding, Signer, Verifier},
+    EncodedVerifyingKey, ExpandedSigningKey, KeyExport, MlDsa44, MlDsa87, Signature, SigningKey,
+    VerifyingKey, B32,
 };
 use zeroize::Zeroize;
 
@@ -37,7 +36,10 @@ impl DilithiumKeyPair {
         let signing_key = SigningKey::<MlDsa87>::from_seed(&b32);
         let verifying_key = signing_key.verifying_key();
         seed32.zeroize();
-        DilithiumKeyPair { signing_key, verifying_key }
+        DilithiumKeyPair {
+            signing_key,
+            verifying_key,
+        }
     }
 
     pub fn from_seed(seed: &[u8; MASTER_SEED_SIZE]) -> Self {
@@ -55,7 +57,10 @@ impl DilithiumKeyPair {
         let signing_key = SigningKey::<MlDsa87>::from_seed(&b32);
         let verifying_key = signing_key.verifying_key();
         seed32.zeroize();
-        DilithiumKeyPair { signing_key, verifying_key }
+        DilithiumKeyPair {
+            signing_key,
+            verifying_key,
+        }
     }
 
     pub fn sign(&self, message: &[u8]) -> Vec<u8> {
@@ -87,11 +92,7 @@ impl DilithiumKeyPair {
 }
 
 /// Verificación independiente ML-DSA-87.
-pub fn verify_detached(
-    public_key_bytes: &[u8],
-    message: &[u8],
-    signature_bytes: &[u8],
-) -> bool {
+pub fn verify_detached(public_key_bytes: &[u8], message: &[u8], signature_bytes: &[u8]) -> bool {
     let Ok(enc_vk) = EncodedVerifyingKey::<MlDsa87>::try_from(public_key_bytes) else {
         return false;
     };
@@ -121,7 +122,10 @@ impl BtqDilithiumKeyPair {
         let signing_key = SigningKey::<MlDsa44>::from_seed(&b32);
         let verifying_key = signing_key.verifying_key();
         seed32.zeroize();
-        BtqDilithiumKeyPair { signing_key, verifying_key }
+        BtqDilithiumKeyPair {
+            signing_key,
+            verifying_key,
+        }
     }
 
     pub fn from_seed(seed: &[u8; MASTER_SEED_SIZE]) -> Self {
@@ -139,7 +143,10 @@ impl BtqDilithiumKeyPair {
         let signing_key = SigningKey::<MlDsa44>::from_seed(&b32);
         let verifying_key = signing_key.verifying_key();
         seed32.zeroize();
-        BtqDilithiumKeyPair { signing_key, verifying_key }
+        BtqDilithiumKeyPair {
+            signing_key,
+            verifying_key,
+        }
     }
 
     pub fn sign(&self, message: &[u8]) -> Vec<u8> {
@@ -232,7 +239,7 @@ impl BtqDilithiumKeyPair {
 fn base58check(payload: &[u8]) -> String {
     use sha2::{Digest, Sha256};
     let first = Sha256::digest(payload);
-    let second = Sha256::digest(&first);
+    let second = Sha256::digest(first);
     let mut buf = payload.to_vec();
     buf.extend_from_slice(&second[..4]);
     let s = bs58::encode(&buf).into_string();
@@ -375,7 +382,7 @@ mod tests {
 
         use sha2::{Digest, Sha256};
         let first = Sha256::digest(payload);
-        let second = Sha256::digest(&first);
+        let second = Sha256::digest(first);
         assert_eq!(checksum, &second[..4], "checksum incorrecto");
 
         assert_eq!(payload.len(), 1 + 2560 + 1312);

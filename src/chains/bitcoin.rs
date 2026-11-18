@@ -59,7 +59,10 @@ impl BitcoinTx {
     }
 
     pub fn add_output(&mut self, value: u64, script_pubkey: Vec<u8>) {
-        self.outputs.push(BitcoinOutput { value, script_pubkey });
+        self.outputs.push(BitcoinOutput {
+            value,
+            script_pubkey,
+        });
     }
 
     fn serialize_without_witness(&self) -> Vec<u8> {
@@ -195,7 +198,7 @@ impl Default for BitcoinTx {
 
 fn double_sha256(data: &[u8]) -> [u8; 32] {
     let first = Sha256::digest(data);
-    let second = Sha256::digest(&first);
+    let second = Sha256::digest(first);
     let mut out = [0u8; 32];
     out.copy_from_slice(&second);
     out
@@ -335,12 +338,10 @@ mod tests {
         use crate::dilithium::BtqDilithiumKeyPair;
 
         let kp = BtqDilithiumKeyPair::from_seed(&[0x42u8; 48]);
-        let addr = BtqDilithiumAddress::from_dilithium_pubkey(
-            &kp.public_key_bytes(),
-            BtqNetwork::Testnet,
-        )
-        .to_bech32m()
-        .unwrap();
+        let addr =
+            BtqDilithiumAddress::from_dilithium_pubkey(&kp.public_key_bytes(), BtqNetwork::Testnet)
+                .to_bech32m()
+                .unwrap();
         let script = decode_segwit_script_pubkey(&addr).unwrap();
         assert_eq!(script.len(), 34);
         assert_eq!(script[0], 0x52); // OP_2

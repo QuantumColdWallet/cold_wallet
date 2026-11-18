@@ -86,8 +86,8 @@ impl BitcoinRpc {
         items
             .into_iter()
             .map(|u| {
-                let txid_bytes = hex::decode(&u.txid)
-                    .map_err(|e| format!("txid hex '{}': {}", u.txid, e))?;
+                let txid_bytes =
+                    hex::decode(&u.txid).map_err(|e| format!("txid hex '{}': {}", u.txid, e))?;
                 if txid_bytes.len() != 32 {
                     return Err(format!(
                         "txid must be 32 bytes, got {} ('{}')",

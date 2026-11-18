@@ -26,8 +26,8 @@ impl SecureChannel {
 
     /// Derives a session key from a master key and context string.
     pub fn derive_key(master: &[u8; 32], context: &[u8]) -> [u8; 32] {
-        let mut mac = HmacSha256::new_from_slice(master)
-            .expect("HMAC-SHA256 should accept any key size");
+        let mut mac =
+            HmacSha256::new_from_slice(master).expect("HMAC-SHA256 should accept any key size");
         mac.update(b"TetraQ session key");
         mac.update(context);
         let result = mac.finalize().into_bytes();
@@ -38,8 +38,8 @@ impl SecureChannel {
 
     /// Generates a keystream block from the key and a counter.
     fn keystream_block(&self, counter: u64) -> [u8; 32] {
-        let mut mac = HmacSha256::new_from_slice(&self.key)
-            .expect("HMAC-SHA256 should accept any key size");
+        let mut mac =
+            HmacSha256::new_from_slice(&self.key).expect("HMAC-SHA256 should accept any key size");
         mac.update(b"TetraQ keystream");
         mac.update(&counter.to_le_bytes());
         let result = mac.finalize().into_bytes();
@@ -69,8 +69,8 @@ impl SecureChannel {
 
     /// Computes an HMAC-SHA256 authentication tag.
     pub fn authenticate(&self, data: &[u8]) -> [u8; 32] {
-        let mut mac = HmacSha256::new_from_slice(&self.key)
-            .expect("HMAC-SHA256 should accept any key size");
+        let mut mac =
+            HmacSha256::new_from_slice(&self.key).expect("HMAC-SHA256 should accept any key size");
         mac.update(b"TetraQ authentication");
         mac.update(data);
         let result = mac.finalize().into_bytes();

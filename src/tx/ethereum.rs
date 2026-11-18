@@ -92,8 +92,8 @@ fn parse_eth_address(s: &str) -> Result<[u8; 20], String> {
             hex_part.len()
         ));
     }
-    let bytes = hex::decode(hex_part)
-        .map_err(|e| format!("invalid Ethereum address hex: {}", e))?;
+    let bytes =
+        hex::decode(hex_part).map_err(|e| format!("invalid Ethereum address hex: {}", e))?;
     let mut out = [0u8; 20];
     out.copy_from_slice(&bytes);
     Ok(out)

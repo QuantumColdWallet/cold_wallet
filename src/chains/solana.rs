@@ -57,13 +57,14 @@ impl SolanaTx {
         };
 
         // System Program (0x00…00). Edge case: improbable que coincida con from/to.
-        let program_idx = if let Some(pos) = account_keys.iter().position(|k| k == &SYSTEM_PROGRAM_ID) {
-            pos as u8
-        } else {
-            let idx = account_keys.len() as u8;
-            account_keys.push(SYSTEM_PROGRAM_ID);
-            idx
-        };
+        let program_idx =
+            if let Some(pos) = account_keys.iter().position(|k| k == &SYSTEM_PROGRAM_ID) {
+                pos as u8
+            } else {
+                let idx = account_keys.len() as u8;
+                account_keys.push(SYSTEM_PROGRAM_ID);
+                idx
+            };
 
         // 2. Header
         let mut data = Vec::with_capacity(3 + 1 + account_keys.len() * 32 + 32 + 17);
@@ -119,8 +120,12 @@ impl SolanaTx {
 }
 
 impl Transaction for SolanaTx {
-    fn chain(&self) -> Chain { Chain::Solana }
-    fn encode_for_signing(&self) -> Vec<u8> { self.message_data() }
+    fn chain(&self) -> Chain {
+        Chain::Solana
+    }
+    fn encode_for_signing(&self) -> Vec<u8> {
+        self.message_data()
+    }
 
     fn tx_hash(&self) -> [u8; 32] {
         let hash = Sha256::digest(self.message_data());
@@ -176,11 +181,11 @@ mod tests {
         // program_idx = 1 (system program readonly)
         // Offset de la instrucción: 3 + 1 + 2*32 + 32 = 100
         let ix_off = 3 + 1 + 2 * 32 + 32;
-        assert_eq!(data[ix_off], 1);       // num_instructions
-        assert_eq!(data[ix_off + 1], 1);   // program_id_index = 1 (system)
-        assert_eq!(data[ix_off + 2], 2);   // num_accounts
-        assert_eq!(data[ix_off + 3], 0);   // from = index 0
-        assert_eq!(data[ix_off + 4], 0);   // to   = index 0 (deduplicado)
+        assert_eq!(data[ix_off], 1); // num_instructions
+        assert_eq!(data[ix_off + 1], 1); // program_id_index = 1 (system)
+        assert_eq!(data[ix_off + 2], 2); // num_accounts
+        assert_eq!(data[ix_off + 3], 0); // from = index 0
+        assert_eq!(data[ix_off + 4], 0); // to   = index 0 (deduplicado)
     }
 
     #[test]

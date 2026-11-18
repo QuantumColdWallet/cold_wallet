@@ -258,10 +258,8 @@ impl Default for SoftwareSe {
 
 impl Drop for SoftwareSe {
     fn drop(&mut self) {
-        for key in self.keys.iter_mut() {
-            if let Some(ref mut data) = key {
-                data.zeroize();
-            }
+        for ref mut data in self.keys.iter_mut().flatten() {
+            data.zeroize();
         }
     }
 }
@@ -418,7 +416,7 @@ pub fn se_initialize_wallet<SE: SecureElement>(
 
     use sha2::Digest;
     let mut hasher = sha2::Sha256::new();
-    hasher.update(&entropy);
+    hasher.update(entropy);
     let verification_hash: [u8; 32] = hasher.finalize().into();
 
     let hd_seed = {
@@ -495,7 +493,7 @@ pub fn se_recover_from_backup<SE: SecureElement>(
 
     use sha2::Digest;
     let mut hasher = sha2::Sha256::new();
-    hasher.update(&master_seed);
+    hasher.update(master_seed);
     let verification_hash: [u8; 32] = hasher.finalize().into();
 
     let device_id = se.device_id()?;

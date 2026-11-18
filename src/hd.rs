@@ -1,9 +1,9 @@
 //! Hierarchical Deterministic (HD) key derivation (BIP32).
 
 use hmac::{Hmac, Mac};
-use sha2::{Sha256, Sha512, Digest};
-use zeroize::{Zeroize, ZeroizeOnDrop};
 use rand_core::{CryptoRng, RngCore};
+use sha2::{Digest, Sha256, Sha512};
+use zeroize::{Zeroize, ZeroizeOnDrop};
 
 type HmacSha512 = Hmac<Sha512>;
 
@@ -58,11 +58,11 @@ impl ExtendedPrivKey {
             .expect("HMAC-SHA512 should accept any key size");
         mac.update(seed);
         let result = mac.finalize().into_bytes();
-        
+
         let (left, right) = result.split_at(32);
         let mut private_key = [0u8; 32];
         private_key.copy_from_slice(left);
-        
+
         let mut chain_code_bytes = [0u8; 32];
         chain_code_bytes.copy_from_slice(right);
         let chain_code = ChainCode(chain_code_bytes);
@@ -90,7 +90,7 @@ impl ExtendedPrivKey {
             mac.update(&pubkey);
         }
         mac.update(&index.to_be_bytes());
-        
+
         let result = mac.finalize().into_bytes();
         let (left, right) = result.split_at(32);
 
@@ -122,7 +122,7 @@ impl ExtendedPrivKey {
     ) -> Result<ExtendedPrivKey, String> {
         let mut key = self.clone();
         let parts: Vec<&str> = path.split('/').filter(|s| *s != "m").collect();
-        
+
         for part in parts {
             let (index, hardened) = if part.ends_with('\'') || part.ends_with('h') {
                 let num_str = &part[..part.len() - 1];
@@ -157,7 +157,7 @@ impl ExtendedPrivKey {
         // In production, this would be RIPEMD160(SHA256(pubkey))
         // For now, use first 4 bytes of SHA256 of private key
         let mut hasher = Sha256::new();
-        hasher.update(&self.private_key);
+        hasher.update(self.private_key);
         let sha_hash = hasher.finalize();
         let mut fp = [0u8; 4];
         fp.copy_from_slice(&sha_hash[..4]);
@@ -167,14 +167,17 @@ impl ExtendedPrivKey {
     /// Derives the compressed public key.
     pub fn derive_pubkey<R: RngCore + CryptoRng>(&self, _rng: &mut R) -> [u8; 33] {
         let mut pubkey = [0u8; 33];
-        
-        pubkey[0] = if self.private_key[0] & 1 == 0 { 0x02 } else { 0x03 };
-        
-        let mut mac = HmacSha512::new_from_slice(b"pubkey derivation")
-            .expect("HMAC should work");
+
+        pubkey[0] = if self.private_key[0] & 1 == 0 {
+            0x02
+        } else {
+            0x03
+        };
+
+        let mut mac = HmacSha512::new_from_slice(b"pubkey derivation").expect("HMAC should work");
         mac.update(&self.private_key);
         let hash = mac.finalize().into_bytes();
-        
+
         pubkey[1..33].copy_from_slice(&hash[..32]);
         pubkey
     }
@@ -193,11 +196,11 @@ impl ExtendedPrivKey {
         let mut hasher1 = Sha256::new();
         hasher1.update(&data);
         let hash1 = hasher1.finalize();
-        
+
         let mut hasher2 = Sha256::new();
-        hasher2.update(&hash1);
+        hasher2.update(hash1);
         let hash2 = hasher2.finalize();
-        
+
         data.extend_from_slice(&hash2[..4]);
 
         bs58::encode(&data).into_string()
@@ -222,10 +225,10 @@ mod tests {
     fn test_different_seeds_produce_different_keys() {
         let seed1 = [0x42u8; 32];
         let seed2 = [0x43u8; 32];
-        
+
         let master1 = ExtendedPrivKey::from_seed(&seed1);
         let master2 = ExtendedPrivKey::from_seed(&seed2);
-        
+
         assert_ne!(master1.private_key, master2.private_key);
         assert_ne!(master1.chain_code.0, master2.chain_code.0);
     }
@@ -235,7 +238,7 @@ mod tests {
         let seed = b"consistent seed for testing";
         let master1 = ExtendedPrivKey::from_seed(seed);
         let master2 = ExtendedPrivKey::from_seed(seed);
-        
+
         assert_eq!(master1.private_key, master2.private_key);
         assert_eq!(master1.chain_code.0, master2.chain_code.0);
     }
@@ -245,9 +248,9 @@ mod tests {
         let seed = b"test seed for derivation";
         let master = ExtendedPrivKey::from_seed(seed);
         let mut rng = thread_rng();
-        
+
         let child = master.derive_child(HARDENED_OFFSET, &mut rng);
-        
+
         assert_eq!(child.depth, 1);
         assert_eq!(child.child_number, HARDENED_OFFSET);
         assert_ne!(child.private_key, master.private_key);
@@ -258,7 +261,7 @@ mod tests {
         let seed = b"abcdefghijklmnopqrstuvwxyz123456";
         let master = ExtendedPrivKey::from_seed(seed);
         let mut rng = thread_rng();
-        
+
         let child = master.derive_path("m/44'/0'/0'/0/0", &mut rng).unwrap();
         assert_eq!(child.depth, 5);
     }
@@ -268,7 +271,7 @@ mod tests {
         let seed = b"ethereum test seed 1234567890";
         let master = ExtendedPrivKey::from_seed(seed);
         let mut rng = thread_rng();
-        
+
         let child = master.derive_path("m/44'/60'/0'/0/0", &mut rng).unwrap();
         assert_eq!(child.depth, 5);
     }
@@ -278,7 +281,7 @@ mod tests {
         let seed = b"solana test seed 1234567890123";
         let master = ExtendedPrivKey::from_seed(seed);
         let mut rng = thread_rng();
-        
+
         let child = master.derive_path("m/44'/501'/0'/0/0", &mut rng).unwrap();
         assert_eq!(child.depth, 5);
     }
@@ -288,7 +291,7 @@ mod tests {
         let seed = b"test seed";
         let master = ExtendedPrivKey::from_seed(seed);
         let mut rng = thread_rng();
-        
+
         let result = master.derive_path("m/44'/invalid'/0'/0/0", &mut rng);
         assert!(result.is_err());
     }
@@ -298,10 +301,10 @@ mod tests {
         let seed = b"deterministic test seed";
         let master = ExtendedPrivKey::from_seed(seed);
         let mut rng = thread_rng();
-        
+
         let child1 = master.derive_path("m/44'/0'/0'/0/0", &mut rng).unwrap();
         let child2 = master.derive_path("m/44'/0'/0'/0/0", &mut rng).unwrap();
-        
+
         assert_eq!(child1.private_key, child2.private_key);
     }
 
@@ -310,7 +313,7 @@ mod tests {
         let seed = b"fingerprint test seed";
         let master = ExtendedPrivKey::from_seed(seed);
         let mut rng = thread_rng();
-        
+
         let fp = master.fingerprint(&mut rng);
         assert_eq!(fp.len(), 4);
     }
@@ -319,7 +322,7 @@ mod tests {
     fn test_base58check_encoding() {
         let seed = b"base58 test seed";
         let master = ExtendedPrivKey::from_seed(seed);
-        
+
         let encoded = master.to_base58check([0x04, 0x88, 0xAD, 0xE4]);
         assert!(!encoded.is_empty());
         assert!(encoded.starts_with("xprv"));

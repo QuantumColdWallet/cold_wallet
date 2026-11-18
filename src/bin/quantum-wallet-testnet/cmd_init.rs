@@ -28,6 +28,9 @@ pub fn run(out_dir: PathBuf) -> Result<(), Box<dyn std::error::Error>> {
     println!("   Seed (hex): {}", seed_path.display());
     println!("   Public key: {}", pk_path.display());
     println!("\n⚠️  BACKUP YOUR SEED OFFLINE.");
-    println!("   PQ public key: {}", hex::encode(keys.pq.public_key_bytes()));
+    println!(
+        "   PQ public key: {}",
+        hex::encode(keys.pq.public_key_bytes())
+    );
     Ok(())
 }

@@ -141,14 +141,19 @@ impl QrSession {
             return Ok(vec![QrFrame::new(self.session_id, 0, 1, data.to_vec())]);
         }
 
-        let total = ((data.len() + self.max_frame_size - 1) / self.max_frame_size) as u16;
+        let total = data.len().div_ceil(self.max_frame_size) as u16;
         if total > 1000 {
             return Err(QrError::FrameTooLarge(data.len()));
         }
 
         let mut frames = Vec::with_capacity(total as usize);
         for (i, chunk) in data.chunks(self.max_frame_size).enumerate() {
-            frames.push(QrFrame::new(self.session_id, i as u16, total, chunk.to_vec()));
+            frames.push(QrFrame::new(
+                self.session_id,
+                i as u16,
+                total,
+                chunk.to_vec(),
+            ));
         }
         Ok(frames)
     }
@@ -308,7 +313,8 @@ impl SecureQrPayload {
         if data.len() < pos + 4 + 32 + 2 {
             return Err(QrError::MalformedPayload("truncated header".into()));
         }
-        let session_id = u32::from_be_bytes([data[pos], data[pos + 1], data[pos + 2], data[pos + 3]]);
+        let session_id =
+            u32::from_be_bytes([data[pos], data[pos + 1], data[pos + 2], data[pos + 3]]);
         pos += 4;
 
         let mut nonce = [0u8; 32];
@@ -329,8 +335,14 @@ impl SecureQrPayload {
         pos += 32;
 
         let expires_at = u64::from_be_bytes([
-            data[pos], data[pos + 1], data[pos + 2], data[pos + 3],
-            data[pos + 4], data[pos + 5], data[pos + 6], data[pos + 7],
+            data[pos],
+            data[pos + 1],
+            data[pos + 2],
+            data[pos + 3],
+            data[pos + 4],
+            data[pos + 5],
+            data[pos + 6],
+            data[pos + 7],
         ]);
         pos += 8;
 
@@ -425,7 +437,7 @@ fn verify_pq_signature(public_key_bytes: &[u8], signature_bytes: &[u8], message:
 pub fn transparency_commitment(payload: &SecureQrPayload) -> [u8; 32] {
     let mut hasher = Sha3_256::new();
     hasher.update(b"TQ_QR_TRANSPARENCY_v1");
-    hasher.update(&payload.canonical_bytes());
+    hasher.update(payload.canonical_bytes());
     let hash = hasher.finalize();
     let mut out = [0u8; 32];
     out.copy_from_slice(&hash);
@@ -439,7 +451,7 @@ pub fn transparency_commitment(payload: &SecureQrPayload) -> [u8; 32] {
 const BASE64_CHARS: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
 pub fn base64_encode(data: &[u8]) -> String {
-    let mut result = String::with_capacity((data.len() + 2) / 3 * 4);
+    let mut result = String::with_capacity(data.len().div_ceil(3) * 4);
     for chunk in data.chunks(3) {
         let b0 = chunk[0] as u32;
         let b1 = if chunk.len() > 1 { chunk[1] as u32 } else { 0 };

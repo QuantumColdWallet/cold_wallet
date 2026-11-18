@@ -11,16 +11,13 @@
 //! crate y que por tanto rompía la compilación (E0583).
 
 pub mod bitcoin;
+pub mod btq;
 pub mod ethereum;
 pub mod solana;
-pub mod btq;
 
 // Re-export chain primitives desde su ubicación real (`crate::chains`).
 // Mismo conjunto de nombres que antes exponía `tx::*` para compatibilidad.
-pub use crate::chains::{
-    Chain, SignResult, Transaction,
-    sign_with_classical, sign_with_pq,
-};
+pub use crate::chains::{sign_with_classical, sign_with_pq, Chain, SignResult, Transaction};
 
 use crate::dilithium::DilithiumKeyPair;
 use crate::network::Network;

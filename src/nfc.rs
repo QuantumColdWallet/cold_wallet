@@ -46,7 +46,13 @@ pub struct ApduCommand {
 
 impl ApduCommand {
     pub fn new(cla: u8, ins: u8, p1: u8, p2: u8, data: Vec<u8>) -> Self {
-        ApduCommand { cla, ins, p1, p2, data }
+        ApduCommand {
+            cla,
+            ins,
+            p1,
+            p2,
+            data,
+        }
     }
 
     pub fn to_bytes(&self) -> Vec<u8> {
@@ -73,7 +79,13 @@ impl ApduCommand {
             return Err(NfcError::WrongLength);
         }
         let payload = data[5..5 + len].to_vec();
-        Ok(ApduCommand { cla, ins, p1, p2, data: payload })
+        Ok(ApduCommand {
+            cla,
+            ins,
+            p1,
+            p2,
+            data: payload,
+        })
     }
 }
 
@@ -86,11 +98,17 @@ pub struct ApduResponse {
 
 impl ApduResponse {
     pub fn success(data: Vec<u8>) -> Self {
-        ApduResponse { data, status: SW_OK }
+        ApduResponse {
+            data,
+            status: SW_OK,
+        }
     }
 
     pub fn error(status: u16) -> Self {
-        ApduResponse { data: Vec::new(), status }
+        ApduResponse {
+            data: Vec::new(),
+            status,
+        }
     }
 
     pub fn to_bytes(&self) -> Vec<u8> {
@@ -106,7 +124,10 @@ impl ApduResponse {
         }
         let payload = data[..data.len() - 2].to_vec();
         let status = u16::from_be_bytes([data[data.len() - 2], data[data.len() - 1]]);
-        Ok(ApduResponse { data: payload, status })
+        Ok(ApduResponse {
+            data: payload,
+            status,
+        })
     }
 }
 

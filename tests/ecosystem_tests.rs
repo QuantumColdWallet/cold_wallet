@@ -35,8 +35,16 @@ fn test_qr_v1_full_workflow_dilithium_signature() {
 fn test_qr_v1_base64_full_workflow() {
     let data = vec![0x42u8; 3500];
     let session = QrSession::new(999);
-    let b64_frames: Vec<String> = session.split(&data).unwrap().iter().map(|f| f.to_base64()).collect();
-    let decoded_frames: Vec<QrFrame> = b64_frames.iter().map(|s| QrFrame::from_base64(s).unwrap()).collect();
+    let b64_frames: Vec<String> = session
+        .split(&data)
+        .unwrap()
+        .iter()
+        .map(|f| f.to_base64())
+        .collect();
+    let decoded_frames: Vec<QrFrame> = b64_frames
+        .iter()
+        .map(|s| QrFrame::from_base64(s).unwrap())
+        .collect();
     let reassembled = session.reassemble(&decoded_frames).unwrap();
     assert_eq!(reassembled, data);
 }
@@ -50,9 +58,11 @@ fn test_qr_v2_secure_full_workflow() {
     let kp = DilithiumKeyPair::generate();
     let pk_bytes = kp.public_key_bytes();
     let payload = SecureQrPayload::new(
-        42, "quantumwallet.io",
+        42,
+        "quantumwallet.io",
         b"transfer 100".to_vec(),
-        current_time() + 300, &kp,
+        current_time() + 300,
+        &kp,
     );
     let bytes = payload.to_bytes();
     let session = QrSession::new(42);
@@ -60,42 +70,82 @@ fn test_qr_v2_secure_full_workflow() {
     let reassembled = session.reassemble(&frames).unwrap();
     let decoded = SecureQrPayload::from_bytes(&reassembled).unwrap();
     let mut cache = NonceCache::new(1000);
-    assert!(decoded.verify(&pk_bytes, "quantumwallet.io", current_time(), &mut cache).is_ok());
+    assert!(decoded
+        .verify(&pk_bytes, "quantumwallet.io", current_time(), &mut cache)
+        .is_ok());
 }
 
 #[test]
 fn test_qr_v2_rejects_replay() {
     let kp = DilithiumKeyPair::generate();
     let pk_bytes = kp.public_key_bytes();
-    let payload = SecureQrPayload::new(1, "quantumwallet.io", b"x".to_vec(), current_time() + 300, &kp);
+    let payload = SecureQrPayload::new(
+        1,
+        "quantumwallet.io",
+        b"x".to_vec(),
+        current_time() + 300,
+        &kp,
+    );
     let mut cache = NonceCache::new(1000);
-    assert!(payload.verify(&pk_bytes, "quantumwallet.io", current_time(), &mut cache).is_ok());
-    assert_eq!(payload.verify(&pk_bytes, "quantumwallet.io", current_time(), &mut cache), Err(QrError::NonceReused));
+    assert!(payload
+        .verify(&pk_bytes, "quantumwallet.io", current_time(), &mut cache)
+        .is_ok());
+    assert_eq!(
+        payload.verify(&pk_bytes, "quantumwallet.io", current_time(), &mut cache),
+        Err(QrError::NonceReused)
+    );
 }
 
 #[test]
 fn test_qr_v2_rejects_phishing_rp_id() {
     let kp = DilithiumKeyPair::generate();
     let pk_bytes = kp.public_key_bytes();
-    let payload = SecureQrPayload::new(1, "quantumwallet.io", b"x".to_vec(), current_time() + 300, &kp);
+    let payload = SecureQrPayload::new(
+        1,
+        "quantumwallet.io",
+        b"x".to_vec(),
+        current_time() + 300,
+        &kp,
+    );
     let mut cache = NonceCache::new(1000);
-    assert_eq!(payload.verify(&pk_bytes, "phishing.com", current_time(), &mut cache), Err(QrError::RpIdMismatch));
+    assert_eq!(
+        payload.verify(&pk_bytes, "phishing.com", current_time(), &mut cache),
+        Err(QrError::RpIdMismatch)
+    );
 }
 
 #[test]
 fn test_qr_v2_rejects_expired() {
     let kp = DilithiumKeyPair::generate();
     let pk_bytes = kp.public_key_bytes();
-    let payload = SecureQrPayload::new(1, "quantumwallet.io", b"x".to_vec(), current_time() - 1, &kp);
+    let payload = SecureQrPayload::new(
+        1,
+        "quantumwallet.io",
+        b"x".to_vec(),
+        current_time() - 1,
+        &kp,
+    );
     let mut cache = NonceCache::new(1000);
-    assert_eq!(payload.verify(&pk_bytes, "quantumwallet.io", current_time(), &mut cache), Err(QrError::Expired));
+    assert_eq!(
+        payload.verify(&pk_bytes, "quantumwallet.io", current_time(), &mut cache),
+        Err(QrError::Expired)
+    );
 }
 
 #[test]
 fn test_qr_v2_transparency_log_commitment() {
     let kp = DilithiumKeyPair::generate();
-    let payload = SecureQrPayload::new(1, "quantumwallet.io", b"x".to_vec(), current_time() + 300, &kp);
-    assert_eq!(transparency_commitment(&payload), transparency_commitment(&payload));
+    let payload = SecureQrPayload::new(
+        1,
+        "quantumwallet.io",
+        b"x".to_vec(),
+        current_time() + 300,
+        &kp,
+    );
+    assert_eq!(
+        transparency_commitment(&payload),
+        transparency_commitment(&payload)
+    );
 }
 
 // ============================================================================

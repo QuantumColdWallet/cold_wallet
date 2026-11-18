@@ -36,9 +36,7 @@ pub fn recommended_action(level: QuantumThreatLevel) -> &'static str {
         QuantumThreatLevel::Low => "Continuar con PQC híbrido (ML-DSA-87 + ECDSA).",
         QuantumThreatLevel::Medium => "Migrar a ML-DSA-87 en un plazo de 2 años.",
         QuantumThreatLevel::High => "Migrar a ML-DSA-87 inmediatamente + QKD.",
-        QuantumThreatLevel::Critical => {
-            "Migración urgente + QKD + p-bits como raíz de entropía."
-        }
+        QuantumThreatLevel::Critical => "Migración urgente + QKD + p-bits como raíz de entropía.",
     }
 }
 

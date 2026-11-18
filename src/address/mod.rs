@@ -1,9 +1,9 @@
 //! Address encoders for all supported chains.
 
 pub mod bitcoin;
+pub mod btq;
 pub mod ethereum;
 pub mod solana;
-pub mod btq;
 
 use crate::chains::Chain;
 use crate::network::Network;

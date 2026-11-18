@@ -93,13 +93,8 @@ impl RpcClient for BtqRpc {
             ));
         }
 
-        let parsed: AddressSummary = serde_json::from_str(&text).map_err(|e| {
-            format!(
-                "BTQ balance JSON: {} (body: {})",
-                e,
-                truncate(&text, 200)
-            )
-        })?;
+        let parsed: AddressSummary = serde_json::from_str(&text)
+            .map_err(|e| format!("BTQ balance JSON: {} (body: {})", e, truncate(&text, 200)))?;
 
         parsed
             .balance
@@ -131,13 +126,8 @@ impl RpcClient for BtqRpc {
             ));
         }
 
-        let parsed: BroadcastResponse = serde_json::from_str(&text).map_err(|e| {
-            format!(
-                "BTQ broadcast JSON: {} (body: {})",
-                e,
-                truncate(&text, 300)
-            )
-        })?;
+        let parsed: BroadcastResponse = serde_json::from_str(&text)
+            .map_err(|e| format!("BTQ broadcast JSON: {} (body: {})", e, truncate(&text, 300)))?;
 
         Ok(parsed.txid)
     }
@@ -158,9 +148,7 @@ impl BtqRpc {
             .map_err(|e| format!("BTQ utxos HTTP: {}", e))?;
 
         let status = resp.status();
-        let text = resp
-            .text()
-            .map_err(|e| format!("BTQ utxos read: {}", e))?;
+        let text = resp.text().map_err(|e| format!("BTQ utxos read: {}", e))?;
 
         if !status.is_success() {
             return Err(format!(
@@ -171,20 +159,15 @@ impl BtqRpc {
             ));
         }
 
-        let parsed: UtxoResponse = serde_json::from_str(&text).map_err(|e| {
-            format!(
-                "BTQ utxos JSON: {} (body: {})",
-                e,
-                truncate(&text, 200)
-            )
-        })?;
+        let parsed: UtxoResponse = serde_json::from_str(&text)
+            .map_err(|e| format!("BTQ utxos JSON: {} (body: {})", e, truncate(&text, 200)))?;
 
         parsed
             .items
             .into_iter()
             .map(|u| {
-                let txid_bytes = hex::decode(&u.txid)
-                    .map_err(|e| format!("txid hex '{}': {}", u.txid, e))?;
+                let txid_bytes =
+                    hex::decode(&u.txid).map_err(|e| format!("txid hex '{}': {}", u.txid, e))?;
                 if txid_bytes.len() != 32 {
                     return Err(format!(
                         "txid must be 32 bytes, got {} ('{}')",

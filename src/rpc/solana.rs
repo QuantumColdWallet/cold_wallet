@@ -26,10 +26,7 @@ impl SolanaRpc {
             .into_vec()
             .map_err(|e| format!("invalid blockhash base58: {}", e))?;
         if bytes.len() != 32 {
-            return Err(format!(
-                "blockhash must be 32 bytes, got {}",
-                bytes.len()
-            ));
+            return Err(format!("blockhash must be 32 bytes, got {}", bytes.len()));
         }
         let mut out = [0u8; 32];
         out.copy_from_slice(&bytes);

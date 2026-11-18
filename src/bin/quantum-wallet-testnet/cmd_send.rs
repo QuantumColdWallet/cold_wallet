@@ -22,9 +22,7 @@ pub fn run(
         .ok_or_else(|| format!("Unknown network: {}", network_name))?;
 
     if !network.is_testnet() {
-        return Err(
-            "send on mainnet requires v1.0 (post-audit). Use a testnet network.".into(),
-        );
+        return Err("send on mainnet requires v1.0 (post-audit). Use a testnet network.".into());
     }
     if !confirm {
         return Err("refusing to send without --confirm.".into());
@@ -39,11 +37,9 @@ pub fn run(
             Some("p2wpkh") => BtqSource::P2wpkh,
             Some("auto") | None => BtqSource::Auto,
             Some(other) => {
-                return Err(format!(
-                    "invalid --from '{}': use 'auto', 'p2mr' or 'p2wpkh'",
-                    other
+                return Err(
+                    format!("invalid --from '{}': use 'auto', 'p2mr' or 'p2wpkh'", other).into(),
                 )
-                .into())
             }
         }
     } else {
@@ -80,7 +76,9 @@ pub fn run(
     }
     println!();
 
-    let result = dispatch_send(&network, &params, &material, &endpoint, btq_source, &mut rng)?;
+    let result = dispatch_send(
+        &network, &params, &material, &endpoint, btq_source, &mut rng,
+    )?;
 
     println!("✅ Broadcast successful");
     println!("   TXID:  {}", result.txid);

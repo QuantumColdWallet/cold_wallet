@@ -151,7 +151,7 @@ fn test_bip44_derivation_paths() {
         let derived = keys
             .classical_master
             .derive_path(path, &mut rng)
-            .expect(&format!("{} derivation should work", chain));
+            .unwrap_or_else(|_| panic!("{} derivation should work", chain));
         assert!(derived.depth >= 5);
     }
 }
