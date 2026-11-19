@@ -51,13 +51,11 @@ impl SecureChannel {
     /// Encrypts plaintext using a keystream derived from HMAC-SHA256.
     pub fn encrypt(&self, plaintext: &[u8]) -> Vec<u8> {
         let mut ciphertext = Vec::with_capacity(plaintext.len());
-        let mut counter = 0u64;
-        for chunk in plaintext.chunks(32) {
-            let ks = self.keystream_block(counter);
+        for (counter, chunk) in plaintext.chunks(32).enumerate() {
+            let ks = self.keystream_block(counter as u64);
             for (i, byte) in chunk.iter().enumerate() {
                 ciphertext.push(byte ^ ks[i]);
             }
-            counter += 1;
         }
         ciphertext
     }

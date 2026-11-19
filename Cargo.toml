@@ -54,9 +54,10 @@ required-features = ["std"]
 default = ["std", "migration"]
 std = ["dep:hex", "dep:rand", "dep:clap", "dep:reqwest"]
 migration = ["std", "dep:pbkdf2", "dep:hex"]
+tock = []
+hd-dilithium = ["dep:hex"]
 
 se050 = []
-tock = ["dep:tock"]
 noise = []
 qkd = []
 pbit = []
@@ -105,9 +106,6 @@ clap = { version = "4", features = ["derive"], optional = true }
 # HTTP RPC
 reqwest = { version = "0.12", features = ["blocking", "json", "rustls-tls"], default-features = false, optional = true }
 
-# Tock OS
-tock = { version = "1.0.1", optional = true }
-
 # Android (Fase 7) — jni solo se activa con --features android o target android
 jni = { version = "0.21", optional = true }
 
@@ -116,6 +114,7 @@ jni = "0.21"
 
 [dev-dependencies]
 hex-literal = "0.4"
+hex = "0.4"
 rand = "0.8"
 
 [profile.release]

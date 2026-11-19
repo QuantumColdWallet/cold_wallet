@@ -2,6 +2,7 @@
 
 pub mod bitcoin;
 pub mod btq;
+pub mod btq_node;
 pub mod ethereum;
 pub mod solana;
 

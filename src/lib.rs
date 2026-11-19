@@ -3,6 +3,8 @@
 #![cfg_attr(not(feature = "std"), no_std)]
 
 pub mod btq;
+pub mod btq_multisig;
+pub mod btq_psbt;
 pub mod chains;
 pub mod dilithium;
 mod gf256;
@@ -14,6 +16,7 @@ pub mod shamir;
 pub mod nfc;
 pub mod qr;
 
+pub mod monitoring;
 pub mod network;
 pub mod reporting;
 pub mod telemetry;
@@ -35,6 +38,9 @@ pub mod bip39_migration;
 
 #[cfg(feature = "tock")]
 pub mod tock;
+
+#[cfg(feature = "hd-dilithium")]
+pub mod hd_dilithium;
 
 #[cfg(feature = "noise")]
 pub mod comms;

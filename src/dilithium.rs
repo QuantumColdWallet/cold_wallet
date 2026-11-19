@@ -20,13 +20,31 @@
 
 use ml_dsa::{
     signature::{Keypair, SignatureEncoding, Signer, Verifier},
-    EncodedVerifyingKey, ExpandedSigningKey, KeyExport, MlDsa44, MlDsa87, Signature, SigningKey,
-    VerifyingKey, B32,
+    EncodedVerifyingKey, ExpandedSigningKey, KeyExport, KeyInit, MlDsa44, MlDsa87, Signature,
+    SigningKey, VerifyingKey, B32,
 };
 use zeroize::Zeroize;
 
 pub const MASTER_SEED_SIZE: usize = 48;
 pub const ML_DSA_SEED_SIZE: usize = 32;
+
+/// Verifica una firma ML-DSA-44 contra **bytes de pubkey crudos** (1,312 B).
+///
+/// A diferencia de [`BtqDilithiumKeyPair::verify`], esta función no requiere
+/// poseer la clave privada: reconstruye la `VerifyingKey` a partir de los bytes
+/// públicos. Es necesaria para multisig P2MR, donde cada co-firmante aporta su
+/// pubkey y el finalizador debe verificar firmas de claves que no controla.
+///
+/// `signature` son los 2,420 bytes crudos (sin el byte de sighash).
+pub fn btq_verify_raw(pubkey_bytes: &[u8], message: &[u8], signature: &[u8]) -> bool {
+    let Ok(vk) = VerifyingKey::<MlDsa44>::new_from_slice(pubkey_bytes) else {
+        return false;
+    };
+    let Ok(sig) = Signature::<MlDsa44>::try_from(signature) else {
+        return false;
+    };
+    vk.verify(message, &sig).is_ok()
+}
 
 // ============================================================================
 // ML-DSA-87 (Bitcoin / Ethereum / Solana)

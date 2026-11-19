@@ -1,13 +1,13 @@
 //! RPC client para Bitcoin Quantum (BTQ) vía el explorador oficial.
 //!
-//! API: https://explorer.bitcoinquantum.com/api/v1
+//! API: <https://explorer.bitcoinquantum.com/api/v1>
 //!
 //! Endpoints usados:
 //! - GET  /address/:address        → balance (sats, string decimal)
 //! - GET  /address/:address/utxos  → UTXOs [{txid, vout, value}]
 //! - POST /tx                      → broadcast {"hex": "..."} → {"txid": "..."}
 //!
-//! Documentación oficial: https://explorer.bitcoinquantum.com/api-docs
+//! Documentación oficial: <https://explorer.bitcoinquantum.com/api-docs>
 
 use super::{http_client, RpcClient};
 use serde::{Deserialize, Serialize};

@@ -29,6 +29,25 @@ pub const BTQ_LEGACY_DILITHIUM_PREFIX: u8 = 0x1E;
 pub const SIGHASH_ALL: u8 = 0x01;
 pub const OP_CHECKSIGDILITHIUM: u8 = 0xbb;
 
+// Opcodes Dilithium adicionales (btq-core src/script/script.h, verificados).
+pub const OP_CHECKSIGDILITHIUMVERIFY: u8 = 0xbc;
+pub const OP_CHECKMULTISIGDILITHIUM: u8 = 0xbd;
+pub const OP_CHECKMULTISIGDILITHIUMVERIFY: u8 = 0xbe;
+pub const OP_DILITHIUM_PUBKEY: u8 = 0xbf;
+
+// Opcodes clásicos usados por la hoja acumuladora multisig (BIP342 semantics).
+pub const OP_TOALTSTACK: u8 = 0x6b;
+pub const OP_FROMALTSTACK: u8 = 0x6c;
+pub const OP_ADD: u8 = 0x93;
+pub const OP_GREATERTHANOREQUAL: u8 = 0xa2;
+
+/// Máximo de pubkeys por multisig (btq-core MAX_PUBKEYS_PER_MULTISIG).
+pub const MAX_PUBKEYS_PER_MULTISIG: usize = 20;
+/// Costo sigop por firma Dilithium (btq-core DILITHIUM_SIGOP_COST).
+pub const DILITHIUM_SIGOP_COST: u32 = 50;
+/// Tamaño máximo de un elemento de script (btq-core MAX_SCRIPT_ELEMENT_SIZE).
+pub const MAX_SCRIPT_ELEMENT_SIZE: usize = 15000;
+
 pub const LEAF_VERSION: u8 = 0xc0;
 pub const CONTROL_BLOCK: u8 = (LEAF_VERSION & 0xfe) | 0x01; // 0xc1
 
@@ -144,6 +163,16 @@ impl BtqDilithiumAddress {
         })
     }
 
+    /// Codificación legacy Base58 (P2DPKH). **Obsoleta desde btq-core v0.4.2.**
+    ///
+    /// La migración P2MR-only (issue #33, PRs #64/#78) hace que btq-core
+    /// rechace cualquier destino Dilithium legacy: `sendtoaddress` devuelve
+    /// `-5 Invalid BTQ address` y estos outputs son non-standard en relay.
+    /// Usar [`Self::to_bech32m`] (P2MR, witness v2) en su lugar.
+    #[deprecated(
+        since = "0.5.0",
+        note = "btq-core v0.4.2+ rejects legacy Dilithium addresses (P2MR-only). Use to_bech32m()."
+    )]
     pub fn to_legacy_base58(&self) -> String {
         let sha = Sha256::digest(self.merkle_root);
         let ripemd = Ripemd160::digest(sha);
@@ -151,6 +180,18 @@ impl BtqDilithiumAddress {
         payload.push(BTQ_LEGACY_DILITHIUM_PREFIX);
         payload.extend_from_slice(&ripemd);
         base58check_encode(&payload)
+    }
+
+    /// Verifica que la dirección es P2MR (witness v2), el único tipo Dilithium
+    /// aceptado por btq-core v0.4.2+ (migración P2MR-only).
+    ///
+    /// Todas las `BtqDilithiumAddress` producidas por este módulo son P2MR;
+    /// este helper existe para validar direcciones decodificadas de fuentes
+    /// externas antes de enviar fondos.
+    pub fn is_p2mr_compliant(&self) -> bool {
+        // witness_program() devuelve (version, program); P2MR = version 2, 32 B.
+        let (version, program) = self.witness_program();
+        version == 2 && program.len() == 32
     }
 }
 
@@ -400,7 +441,7 @@ fn segwit_script_pubkey(program: &(u8, Vec<u8>)) -> Vec<u8> {
     script
 }
 
-fn compact_size(n: u64) -> Vec<u8> {
+pub(crate) fn compact_size(n: u64) -> Vec<u8> {
     if n < 0xfd {
         vec![n as u8]
     } else if n <= 0xffff {
@@ -418,7 +459,7 @@ fn compact_size(n: u64) -> Vec<u8> {
     }
 }
 
-fn tagged_hash(tag: &[u8], data: &[&[u8]]) -> [u8; 32] {
+pub(crate) fn tagged_hash(tag: &[u8], data: &[&[u8]]) -> [u8; 32] {
     let tag_hash = Sha256::digest(tag);
     let mut hasher = Sha256::new();
     hasher.update(tag_hash);

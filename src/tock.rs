@@ -1,10 +1,13 @@
-//! Tock OS platform support.
+//! TockOS platform support for the Quantum Cold Wallet.
 //!
-//! Provides wrappers around Tock system calls for console output, timers,
-//! and entropy generation. Requires the `tock` feature.
-
-#[cfg(feature = "tock")]
-use tock::syscalls;
+//! This module is only compiled when the `tock` feature is enabled
+//! in Cargo.toml. It provides wrappers around Tock system calls for
+//! console output, timers, and entropy generation on TockOS hardware.
+//!
+//! Note: this is a stub module for host builds. TockOS is a bare-metal
+//! RTOS for embedded ARM; to build for real TockOS hardware, cross-
+//! compile with a proper Tock toolchain and ensure the `libtock` target
+//! dependency is available.
 
 /// Abstraction over Tock OS services.
 #[cfg(feature = "tock")]
@@ -18,31 +21,36 @@ impl TockPlatform {
     }
 
     /// Writes a message to the Tock console.
-    pub fn console_write(&self, msg: &str) {
-        // Tock console: driver number 1, command 1
-        let _ = syscalls::command(1, 1, msg.len(), 0);
+    /// Tock-specific (libtock-rs API): uncomment and adapt.
+    pub fn console_write(&self, _msg: &str) {
+        // In real TockOS: libtock::syscalls::command(1, 1, msg.len(), 0);
     }
 
     /// Delays for the given number of milliseconds.
-    pub fn delay_ms(&self, ms: u32) {
-        let _ = syscalls::command(3, 0, ms as usize, 0);
+    /// Tock-specific (libtock-rs API): uncomment and adapt.
+    pub fn delay_ms(&self, _ms: u32) {
+        // In real TockOS: libtock::syscalls::command(3, 0, ms as usize, 0);
     }
 
     /// Fills a buffer with random bytes from Tock's RNG.
-    pub fn entropy(&self, buffer: &mut [u8]) -> Result<(), &'static str> {
-        // Tock RNG: driver number 5, command 0
-        let result = syscalls::command(5, 0, buffer.len(), 0);
-        if result < 0 {
-            Err("Tock RNG error")
-        } else {
-            // In real implementation, we'd use allow/read syscalls
-            Ok(())
-        }
+    /// Returns Err on host builds — TockOS requires the libtock target
+    /// dependency to implement entropy generation.
+    #[cfg(feature = "tock")]
+    pub fn entropy(&self, _buffer: &mut [u8]) -> Result<(), &'static str> {
+        // On host: OS RNG via getrandom. TockOS: libtock::syscalls::command(5, 0, ...).
+        Err("tock feature requires libtock target dependency")
     }
 
     /// Prints a welcome banner.
     pub fn init_wallet(&self) {
         self.console_write("TetraQ Cold Wallet - Tock OS\n");
+    }
+}
+
+#[cfg(feature = "tock")]
+impl Default for TockPlatform {
+    fn default() -> Self {
+        Self::new()
     }
 }
 
@@ -54,7 +62,6 @@ mod tests {
     #[test]
     fn test_tock_platform_creation() {
         let tp = TockPlatform::new();
-        // In test environment, syscalls are mocked
-        tp.console_write("Test");
+        tp.init_wallet();
     }
 }
