@@ -8,8 +8,6 @@
 //! IMPORTANTE: mempool.space espera el hex como `text/plain` raw, NO JSON.
 //! Enviar JSON hace que el body se interprete como hex y el nodo responda
 //! `TX decode failed. Make sure the tx has at least one input.`
-//! (Bug confirmado empíricamente: el mismo hex funciona con `curl -H 'Content-Type: text/plain'`
-//! y falla con JSON. Ver tx `3ee06a76dfe912ba001eb9062aff91d3c2a91b53f056ae3ef00f26a0fad5d4ac`.)
 
 use super::{http_client, RpcClient};
 use serde::Deserialize;
@@ -42,13 +40,11 @@ struct UtxoItem {
     txid: String,
     vout: u32,
     value: u64,
-    #[allow(dead_code)]
     status: UtxoStatus,
 }
 
 #[derive(Debug, Deserialize)]
 struct UtxoStatus {
-    #[allow(dead_code)]
     confirmed: bool,
 }
 
@@ -60,6 +56,12 @@ pub struct BtcUtxo {
 }
 
 impl BitcoinRpc {
+    /// Returns the **confirmed** UTXOs for `address`.
+    ///
+    /// Unconfirmed UTXOs are filtered out because mempool.space rejects
+    /// transactions that spend mempool-only outputs (the node responds with
+    /// the misleading `TX decode failed` error). Filtering here guarantees
+    /// every UTXO we try to spend has at least 1 confirmation.
     pub fn get_utxos(&self, address: &str) -> Result<Vec<BtcUtxo>, String> {
         let url = format!(
             "{}/address/{}/utxo",
@@ -85,6 +87,7 @@ impl BitcoinRpc {
 
         items
             .into_iter()
+            .filter(|u| u.status.confirmed)
             .map(|u| {
                 let txid_bytes =
                     hex::decode(&u.txid).map_err(|e| format!("txid hex '{}': {}", u.txid, e))?;
@@ -142,7 +145,6 @@ impl RpcClient for BitcoinRpc {
         let hex_tx = hex::encode(tx);
 
         // ⚠️ mempool.space espera `text/plain` raw, NO JSON.
-        // Enviar JSON hace que el body se interprete como hex y falle.
         let resp = http_client()
             .post(&url)
             .header("Content-Type", "text/plain")
@@ -161,7 +163,6 @@ impl RpcClient for BitcoinRpc {
             ));
         }
 
-        // mempool.space devuelve el txid como texto plano (64 hex chars).
         let txid = text.trim().to_string();
         if txid.len() != 64 || !txid.chars().all(|c| c.is_ascii_hexdigit()) {
             return Err(format!(

@@ -30,10 +30,7 @@ impl BtqRpc {
 struct AddressSummary {
     /// Balance en satoshis (la API lo devuelve como string decimal).
     balance: String,
-    /// Presente en la respuesta pero no siempre necesario.
-    #[serde(default)]
-    #[allow(dead_code)]
-    address: Option<String>,
+    // `address` que devuelve la API no se usa; serde ignora campos desconocidos.
 }
 
 #[derive(Debug, Deserialize)]

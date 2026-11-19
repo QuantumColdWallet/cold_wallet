@@ -12,7 +12,7 @@
 //!    which is semantically wrong for GF(2ⁿ).
 //! 3. Clippy's `suspicious_arithmetic_impl` fires on `^` inside `Add`/`Sub`
 //!    impls (false positive for characteristic-2 fields). `BitXor` avoids
-//!    the lint without needing `#[allow]`.
+//!    the lint without suppressing it.
 //!
 //! Convention in this crate: `a ^ b` means "field addition in GF(2ⁿ)".
 

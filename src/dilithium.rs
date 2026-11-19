@@ -6,6 +6,17 @@
 //!
 //! BTQ Core verifica `OP_CHECKSIGDILITHIUM` contra firmas de 2,420 B y
 //! pubkeys de 1,312 B, que corresponden a ML-DSA-44 (Dilithium2).
+//!
+//! ## Nota sobre `expanded_secret_key_bytes`
+//!
+//! `ExpandedSigningKey::to_expanded()` está deprecated en `ml-dsa` 0.1.1
+//! en favor de `SigningKey::to_seed()`. Pero `to_seed()` solo devuelve los
+//! **32 bytes del seed**, no los bytes expandidos (2,560 B para ML-DSA-44,
+//! 4,896 B para ML-DSA-87). BTQ Core's `importdilithiumkey` requiere los
+//! bytes expandidos para construir el WIF.
+//!
+//! Usamos `#[expect(deprecated)]` (no `#[allow]`): documenta la razón y
+//! falla el build si la deprecación desaparece (auto-limpieza).
 
 use ml_dsa::{
     signature::{Keypair, SignatureEncoding, Signer, Verifier},
@@ -83,7 +94,18 @@ impl DilithiumKeyPair {
         self.verifying_key.clone()
     }
 
-    #[allow(deprecated)]
+    /// Exporta la clave privada ML-DSA-87 expandida (4,896 bytes).
+    ///
+    /// Ver la nota del módulo: `to_expanded()` está deprecated pero es la
+    /// única API pública en `ml-dsa` 0.1.1 que expone los bytes expandidos.
+    /// Usamos `#[expect(deprecated)]` con `reason` para documentar la
+    /// decisión y forzar revisión cuando el crate ofrezca una alternativa.
+    #[expect(
+        deprecated,
+        reason = "ml-dsa 0.1.1 deprecates to_expanded() in favor of to_seed(), \
+                  but to_seed() returns only the 32-byte seed, not the 4,896-byte \
+                  expanded private key needed for BTQ Core's WIF import."
+    )]
     pub fn expanded_secret_key_bytes(&self) -> Vec<u8> {
         let seed: B32 = self.signing_key.to_seed();
         let expanded = ExpandedSigningKey::<MlDsa87>::from_seed(&seed);
@@ -170,7 +192,17 @@ impl BtqDilithiumKeyPair {
     }
 
     /// Exporta la clave privada ML-DSA-44 expandida (2,560 bytes).
-    #[allow(deprecated)]
+    ///
+    /// Ver la nota del módulo: `to_expanded()` está deprecated pero es la
+    /// única API pública en `ml-dsa` 0.1.1 que expone los bytes expandidos.
+    /// Es requerida por `importdilithiumkey` de BTQ Core (WIF payload =
+    /// prefix || SK_expandida || PK).
+    #[expect(
+        deprecated,
+        reason = "ml-dsa 0.1.1 deprecates to_expanded() in favor of to_seed(), \
+                  but to_seed() returns only the 32-byte seed, not the 2,560-byte \
+                  expanded private key needed for BTQ Core's WIF import."
+    )]
     pub fn expanded_secret_key_bytes(&self) -> Vec<u8> {
         let seed: B32 = self.signing_key.to_seed();
         let expanded = ExpandedSigningKey::<MlDsa44>::from_seed(&seed);

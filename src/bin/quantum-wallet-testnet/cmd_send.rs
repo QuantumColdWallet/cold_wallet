@@ -31,6 +31,8 @@ pub fn run(
         return Err("amount must be > 0".into());
     }
 
+    // Resolve the BTQ source (`--from` only applies to BTQ; other networks
+    // use Auto, which selects P2WPKH/ECDSA).
     let btq_source = if network.is_btq() {
         match from.as_deref() {
             Some("p2mr") => BtqSource::P2mr,
@@ -46,11 +48,13 @@ pub fn run(
         BtqSource::Auto
     };
 
+    // Validate destination early for clearer errors.
+    validate_address(&network, &to)?;
+
     let seed = load_seed_from_wallet(&wallet)?;
     let mut rng = rand::thread_rng();
     let keys = generate_master_keys(&seed, &mut rng);
 
-    // Phase 1.1: derive per-network classical key for isolation.
     let classical = keys.classical_for(&network, &mut rng)?;
 
     let endpoint = network
@@ -89,7 +93,10 @@ pub fn run(
     Ok(())
 }
 
-#[allow(dead_code)]
+/// Validates a destination address for the given network.
+///
+/// Called from `run()` before dispatching. Fails fast with a clear message
+/// when the prefix or length is wrong for the network.
 fn validate_address(network: &Network, to: &str) -> Result<(), Box<dyn std::error::Error>> {
     match network.chain() {
         Chain::Bitcoin if network.is_btq() => {
@@ -98,25 +105,42 @@ fn validate_address(network: &Network, to: &str) -> Result<(), Box<dyn std::erro
                 || to.starts_with("qbtc1q")
                 || to.starts_with("qbtc1z");
             if !valid {
-                return Err("invalid BTQ address".into());
+                return Err(format!(
+                    "invalid BTQ address '{}': expected tbtq1q/tbtq1z (testnet) or qbtc1q/qbtc1z (mainnet)",
+                    to
+                )
+                .into());
             }
         }
         Chain::Bitcoin => {
             if !to.starts_with("tb1q") && !to.starts_with("bc1q") {
-                return Err("invalid Bitcoin P2WPKH address".into());
+                return Err(format!(
+                    "invalid Bitcoin P2WPKH address '{}': expected tb1q... (testnet) or bc1q... (mainnet)",
+                    to
+                )
+                .into());
             }
         }
         Chain::Ethereum => {
             if !to.starts_with("0x") || to.len() != 42 {
-                return Err("invalid Ethereum address".into());
+                return Err(format!(
+                    "invalid Ethereum address '{}': expected 0x followed by 40 hex chars",
+                    to
+                )
+                .into());
             }
         }
         Chain::Solana => {
             let decoded = bs58::decode(to)
                 .into_vec()
-                .map_err(|e| format!("invalid Solana address: {}", e))?;
+                .map_err(|e| format!("invalid Solana address '{}': {}", to, e))?;
             if decoded.len() != 32 {
-                return Err("invalid Solana address (must be 32 bytes)".into());
+                return Err(format!(
+                    "invalid Solana address '{}': expected 32 bytes, got {}",
+                    to,
+                    decoded.len()
+                )
+                .into());
             }
         }
         other => return Err(format!("unsupported chain: {:?}", other).into()),

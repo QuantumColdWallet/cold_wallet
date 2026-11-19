@@ -1,4 +1,7 @@
 //! Quantum Wallet Testnet CLI — entry point for public testers.
+//!
+//! Los subcomandos viven en `quantum-wallet-testnet/`.
+//! `report` y `telemetry` se mantienen inline por retrocompatibilidad.
 
 mod helpers;
 
@@ -47,14 +50,12 @@ enum Commands {
         #[arg(short, long, default_value = "./qwallet")]
         wallet: PathBuf,
     },
-    /// Show the receive address for a network.
     Receive {
         #[arg(short, long, default_value = "bitcoin-testnet4")]
         network: String,
         #[arg(short, long, default_value = "./qwallet")]
         wallet: PathBuf,
     },
-    /// Verify a detached ML-DSA-87 signature.
     Verify {
         #[arg(short, long)]
         message: String,
@@ -63,14 +64,12 @@ enum Commands {
         #[arg(short = 'k', long)]
         public_key: String,
     },
-    /// Query the balance of the wallet's receive address.
     Balance {
         #[arg(short, long, default_value = "bitcoin-testnet4")]
         network: String,
         #[arg(short, long, default_value = "./qwallet")]
         wallet: PathBuf,
     },
-    /// Send testnet funds (mainnet disabled until v1.0).
     Send {
         #[arg(short, long, default_value = "bitcoin-testnet4")]
         network: String,
@@ -116,6 +115,20 @@ enum Commands {
     },
 }
 
+/// Arguments for `report`. Using a struct keeps the parameter count
+/// within clippy's `too_many_arguments` threshold (7 by default).
+struct ReportArgs {
+    severity: String,
+    category: String,
+    title: String,
+    description: String,
+    expected: String,
+    actual: String,
+    steps: Vec<String>,
+    network: String,
+    output: Option<PathBuf>,
+}
+
 fn main() {
     let cli = Cli::parse();
     if let Err(e) = run(cli) {
@@ -155,7 +168,7 @@ fn run(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
             steps,
             network,
             output,
-        } => run_report(
+        } => run_report(ReportArgs {
             severity,
             category,
             title,
@@ -165,24 +178,13 @@ fn run(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
             steps,
             network,
             output,
-        ),
+        }),
         Commands::Telemetry { action, endpoint } => run_telemetry(action, endpoint),
     }
 }
 
-#[allow(clippy::too_many_arguments)]
-fn run_report(
-    severity: String,
-    category: String,
-    title: String,
-    description: String,
-    expected: String,
-    actual: String,
-    steps: Vec<String>,
-    network: String,
-    output: Option<PathBuf>,
-) -> Result<(), Box<dyn std::error::Error>> {
-    let sev = match severity.to_lowercase().as_str() {
+fn run_report(args: ReportArgs) -> Result<(), Box<dyn std::error::Error>> {
+    let sev = match args.severity.to_lowercase().as_str() {
         "low" => Severity::Low,
         "medium" => Severity::Medium,
         "high" => Severity::High,
@@ -190,13 +192,12 @@ fn run_report(
         _ => {
             return Err(format!(
                 "Unknown severity: {}. Use: low | medium | high | critical",
-                severity
+                args.severity
             )
             .into())
         }
     };
-
-    let cat = match category.to_lowercase().as_str() {
+    let cat = match args.category.to_lowercase().as_str() {
         "ui" => Category::Ui,
         "tx" => Category::TransactionSigning,
         "qr" => Category::QrProtocol,
@@ -210,19 +211,21 @@ fn run_report(
         _ => Category::Other,
     };
 
-    let mut report = BugReport::new(sev, cat, title, description, &network);
-    if !expected.is_empty() {
-        report.set_expected(&expected);
+    let mut report = BugReport::new(sev, cat, args.title, args.description, &args.network);
+    if !args.expected.is_empty() {
+        report.set_expected(&args.expected);
     }
-    if !actual.is_empty() {
-        report.set_actual(&actual);
+    if !args.actual.is_empty() {
+        report.set_actual(&args.actual);
     }
-    for step in steps {
+    for step in args.steps {
         report.add_step(&step);
     }
 
     let json = report.to_json()?;
-    let path = output.unwrap_or_else(|| PathBuf::from(report.filename()));
+    let path = args
+        .output
+        .unwrap_or_else(|| PathBuf::from(report.filename()));
     fs::write(&path, json).map_err(|e| format!("Cannot write {}: {}", path.display(), e))?;
 
     println!("📝 Bug report: {}", path.display());
