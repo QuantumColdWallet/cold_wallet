@@ -1,2 +1,9 @@
 /target
 .wallet_path
+
+# Wallet material / seeds — NEVER commit (compromised seeds purged from history)
+/wallets/
+/backups/
+*.hex
+pq_seed*
+*.tar.gz.gpg
