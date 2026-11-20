@@ -137,36 +137,59 @@ impl BtqNodeRpc {
     /// `getnewdilithiumaddress` — genera una address P2MR (witness v2).
     ///
     /// En v0.5.0 solo se admite P2MR; el nodo rechaza otros `address_type`.
-    /// `label` es opcional. Devuelve la address bech32m (`qbtc1z…`/`tbtq1z…`).
+    /// Devuelve la address bech32m (`qbtc1z…`/`tbtq1z…`/`qcrt1z…`).
+    /// El nodo responde un objeto `{address, p2mr_id, scriptPubKey, merkle_root}`;
+    /// aquí se extrae `address`. Usar [`Self::get_new_dilithium_address_info`]
+    /// si se necesita el `p2mr_id` (p.ej. para `getdilithiumpubkey`).
     pub fn get_new_dilithium_address(&self, label: Option<&str>) -> Result<String, String> {
+        let result = self.get_new_dilithium_address_info(label)?;
+        result
+            .get("address")
+            .and_then(|v| v.as_str())
+            .map(|s| s.to_string())
+            .ok_or_else(|| "getnewdilithiumaddress: missing 'address' field".into())
+    }
+
+    /// Variante que devuelve el objeto completo de `getnewdilithiumaddress`
+    /// (`address`, `p2mr_id`, `scriptPubKey`, `merkle_root`).
+    pub fn get_new_dilithium_address_info(&self, label: Option<&str>) -> Result<Value, String> {
         let params = match label {
             Some(l) => json!([l, "p2mr"]),
             None => json!(["", "p2mr"]),
         };
-        let result = self.call("getnewdilithiumaddress", params)?;
-        result
-            .as_str()
-            .map(|s| s.to_string())
-            .ok_or_else(|| "getnewdilithiumaddress: expected string address".into())
+        self.call("getnewdilithiumaddress", params)
     }
 
-    /// `getdilithiumpubkey` — exporta la pubkey ML-DSA-44 (hex) de una address.
-    pub fn get_dilithium_pubkey(&self, address: &str) -> Result<String, String> {
-        let result = self.call("getdilithiumpubkey", json!([address]))?;
-        // El nodo puede devolver { "pubkey": "..." } o un string directo.
-        if let Some(pk) = result.get("pubkey").and_then(|v| v.as_str()) {
-            return Ok(pk.to_string());
+    /// `getdilithiumpubkey` — exporta las pubkeys ML-DSA-44 (hex) de un destino
+    /// P2MR, identificado por su **`p2mr_id`** (no por la address).
+    ///
+    /// Devuelve las pubkeys en el orden de la hoja (`pubkeys[].pubkey`). Para un
+    /// destino single-key hay una; para multisig, varias.
+    pub fn get_dilithium_pubkeys(&self, p2mr_id: &str) -> Result<Vec<String>, String> {
+        let result = self.call("getdilithiumpubkey", json!([p2mr_id]))?;
+        let arr = result
+            .get("pubkeys")
+            .and_then(|v| v.as_array())
+            .ok_or_else(|| "getdilithiumpubkey: missing 'pubkeys' array".to_string())?;
+        let mut out = Vec::new();
+        for item in arr {
+            let pk = item
+                .get("pubkey")
+                .and_then(|v| v.as_str())
+                .ok_or_else(|| "getdilithiumpubkey: entry missing 'pubkey'".to_string())?;
+            out.push(pk.to_string());
         }
-        result
-            .as_str()
-            .map(|s| s.to_string())
-            .ok_or_else(|| "getdilithiumpubkey: expected pubkey hex".into())
+        if out.is_empty() {
+            return Err("getdilithiumpubkey: empty pubkeys".into());
+        }
+        Ok(out)
     }
 
     /// `createdilithiummultisig` — registra un destino m-of-n P2MR.
     ///
     /// `pubkeys_hex` en el orden acordado por los co-firmantes. Devuelve el
-    /// objeto con `address`, `redeemScript` (hoja P2MR) y `descriptor`.
+    /// objeto con `address`, `p2mr_id`, `scriptPubKey`, `merkle_root`,
+    /// **`leaf_script`** (hoja acumuladora Dilithium) y `signers_available`.
     pub fn create_dilithium_multisig(
         &self,
         threshold: u8,

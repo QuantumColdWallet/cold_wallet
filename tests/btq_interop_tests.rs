@@ -138,10 +138,10 @@ fn interop_multisig_leaf_script_matches_node() {
         .expect("createdilithiummultisig");
 
     let node_redeem_hex = result
-        .get("redeemScript")
+        .get("leaf_script")
         .and_then(|v| v.as_str())
-        .expect("createdilithiummultisig debe devolver redeemScript");
-    let node_redeem = hex::decode(node_redeem_hex).expect("redeemScript hex válido");
+        .expect("createdilithiummultisig debe devolver leaf_script");
+    let node_redeem = hex::decode(node_redeem_hex).expect("leaf_script hex válido");
 
     // Nuestra hoja acumuladora local con las mismas pubkeys/orden.
     let policy = BtqMultisigPolicy::new(2, pubkeys.clone(), BtqNetwork::Testnet)
@@ -190,17 +190,26 @@ fn interop_dilithium_pubkey_export() {
         return;
     }
 
-    let addr = node
-        .get_new_dilithium_address(Some("interop_pk"))
+    let info = node
+        .get_new_dilithium_address_info(Some("interop_pk"))
         .expect("getnewdilithiumaddress");
-    let pk_hex = node
-        .get_dilithium_pubkey(&addr)
+    let addr = info
+        .get("address")
+        .and_then(|v| v.as_str())
+        .expect("address");
+    let p2mr_id = info
+        .get("p2mr_id")
+        .and_then(|v| v.as_str())
+        .expect("p2mr_id");
+    // getdilithiumpubkey toma el p2mr_id (no la address) y devuelve pubkeys[].
+    let pubkeys = node
+        .get_dilithium_pubkeys(p2mr_id)
         .expect("getdilithiumpubkey");
-    let pk = hex::decode(&pk_hex).expect("pubkey hex");
+    let pk = hex::decode(&pubkeys[0]).expect("pubkey hex");
     assert_eq!(pk.len(), 1312, "ML-DSA-44 pubkey debe ser 1312 B");
 
     // La pubkey exportada debe regenerar la misma address P2MR.
-    let net = network_from_hrp(&addr).unwrap_or(BtqNetwork::Testnet);
+    let net = network_from_hrp(addr).unwrap_or(BtqNetwork::Testnet);
     let regenerated = BtqDilithiumAddress::from_dilithium_pubkey(&pk, net);
     assert_eq!(
         regenerated.to_bech32m().unwrap(),
