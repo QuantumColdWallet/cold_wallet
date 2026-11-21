@@ -8,6 +8,7 @@ mod helpers;
 mod cmd_address;
 mod cmd_balance;
 mod cmd_init;
+mod cmd_monitor;
 mod cmd_receive;
 mod cmd_send;
 mod cmd_sign;
@@ -113,6 +114,20 @@ enum Commands {
         #[arg(short, long, default_value = "https://telemetry.quantumwallet.io")]
         endpoint: String,
     },
+    /// Live PQ exposure monitoring (read-only). Writes ~/.qwallet/reports/.
+    Monitor {
+        #[arg(short, long, default_value = "./qwallet")]
+        wallet: PathBuf,
+        /// Comma-separated network names (e.g. bitcoin-testnet4,bitcoin-quantum-testnet).
+        #[arg(
+            short,
+            long,
+            default_value = "bitcoin-testnet4,bitcoin-quantum-testnet"
+        )]
+        networks: String,
+        #[arg(short, long)]
+        report_dir: Option<PathBuf>,
+    },
 }
 
 /// Arguments for `report`. Using a struct keeps the parameter count
@@ -180,6 +195,11 @@ fn run(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
             output,
         }),
         Commands::Telemetry { action, endpoint } => run_telemetry(action, endpoint),
+        Commands::Monitor {
+            wallet,
+            networks,
+            report_dir,
+        } => cmd_monitor::run(wallet, networks, report_dir),
     }
 }
 

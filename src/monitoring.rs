@@ -31,6 +31,10 @@
 
 use crate::network::Network;
 
+/// Monitoreo en vivo contra RPCs reales (Fase 3 live, solo lectura).
+#[cfg(feature = "std")]
+pub mod live;
+
 /// Nivel de riesgo cuántico de una dirección/cuenta.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum RiskLevel {
