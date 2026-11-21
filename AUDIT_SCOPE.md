@@ -82,9 +82,11 @@ caminos, no solo el camino feliz validado en testnet.
 - Recomendación explícita: apto / no apto para mainnet con límites
   operativos (ver `docs/ROADMAP.md`, Prioridad 2).
 
-## 8. Pendiente antes de entregar al auditor
+## 8. Paquete de diseño (completo)
 
-- `doc-btq/DILITHIUM_PSBT_DESIGN.md`: documento de diseño referenciado en
-  el roadmap pero aún no redactado en este repo. Debe generarse a partir de
-  `src/btq_psbt.rs` + la spec de btq-core antes de la auditoría.
-- Diagrama de flujo PSBT 2-of-3 y variantes (1-of-N, N-of-N, m<N).
+- `doc-btq/DILITHIUM_PSBT_DESIGN.md`: documento normativo v1 (scripts §2,
+  sighash §3, BTQ-PSBT §4, workflows §5, constantes §6, vectores/evidencia
+  §7, limitaciones y puntos de auditoría §8, apéndices A/B). Redactado
+  2026-11-20 desde el código real; citado por `btq_multisig.rs` y `btq_psbt.rs`.
+- Diagrama de flujo PSBT 2-of-3 incluido (§5.1 local, §5.2 nodo RPC).
+  Variantes 1-of-N / N-of-N cubiertas por tests; m<N genérico soportado.

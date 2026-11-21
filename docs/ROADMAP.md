@@ -24,8 +24,8 @@ cerrar las fases 1.1/1.2/1.3/2/3 en testnet). Orden estricto por prioridad.
 - [x] Wallet rotado `qw-rotated` preservado (gitignored).
 - [x] Barrido de fondos comprometidos: BTQ testnet P2MR (500 sats, tx
       `e6f51634…` confirmada) y BTC testnet4 (163 188 sats, tx `dafc36d4…`).
-- [ ] **Force-push de la historia reescrita a origin** (requiere confirmación
-      explícita; reescribe hashes públicos; coordinar colaboradores).
+- [x] **Force-push de la historia reescrita a origin** (ejecutado 2026-11-20
+      con confirmación del usuario; main + tags publicados).
 - [ ] Rotar credenciales de terceros que hayan tocado el repo (RPC
       passwords, API keys de explorers/Infura/Helius, etc.).
 - [ ] Contactar GitHub Support para invalidar cachés del repo previo;
@@ -36,10 +36,10 @@ cerrar las fases 1.1/1.2/1.3/2/3 en testnet). Orden estricto por prioridad.
 - [x] `SECURITY.md`, `THREAT_MODEL.md`, `AUDIT_SCOPE.md`, `CHANGELOG.md`,
       `RELEASE_NOTES.md`.
 - [ ] Freeze de features: solo fixes/docs/tests hasta el tag.
-- [ ] Tag `v0.5.0` + artefactos `dist/` regenerados desde el código actual
-      + `SHA256SUMS` (los tarballs actuales en dist/ son pre-Fase 1.1).
+- [x] Tag `v0.5.0` firmado + artefactos `dist/` regenerados desde el código
+      actual + `SHA256SUMS` firmado (2026-11-20).
 - [ ] Re-ejecutar CI tras el force-push (hashes reescritos).
-- [ ] Redactar `doc-btq/DILITHIUM_PSBT_DESIGN.md` (referenciado pero ausente).
+- [x] Redactar `doc-btq/DILITHIUM_PSBT_DESIGN.md` (normativo v1, 2026-11-20).
 
 v0.5.0 = "testnet+regtest, listo para auditoría". NO mainnet.
 

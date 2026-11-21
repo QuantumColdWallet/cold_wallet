@@ -59,7 +59,8 @@ seeds expuestos.
 - Mainnet bloqueado en el CLI hasta auditoría externa + nodo mainnet.
 - Android JNI: StrongBox **simulado** (no production-ready). Sin iOS/GUI.
 - PSBT: una sola hoja TapTree, sin annex, account=0.
-- `doc-btq/DILITHIUM_PSBT_DESIGN.md` pendiente (ver `AUDIT_SCOPE.md` §8).
+- Diseño normativo: `doc-btq/DILITHIUM_PSBT_DESIGN.md` (incluido en el
+  paquete de auditoría; ver `AUDIT_SCOPE.md` §8).
 
 ## Próximos pasos
 

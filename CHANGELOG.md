@@ -65,7 +65,8 @@ mainnet-ready. Mainnet sigue bloqueado en el CLI hasta auditoría externa.
 - Android JNI es stub con StrongBox **simulado** (keypair en software).
 - Sin iOS, sin GUI desktop, sin recovery flow de usuario final.
 - PSBT: solo una hoja TapTree; sin annex; account=0 en la mayoría de paths.
-- `doc-btq/DILITHIUM_PSBT_DESIGN.md` pendiente de redactar (ver AUDIT_SCOPE §8).
+- ~~`doc-btq/DILITHIUM_PSBT_DESIGN.md` pendiente~~ → redactado (normativo v1,
+  ver `AUDIT_SCOPE.md` §8).
 
 ## [0.4.0] — 2026-10-29
 
