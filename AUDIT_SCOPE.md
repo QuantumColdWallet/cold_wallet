@@ -1,0 +1,90 @@
+# Audit Scope — Quantum Wallet v0.5.0 (BTQ / P2MR / Dilithium)
+
+Paquete de alcance para la auditoría externa de seguridad. Objetivo: validar
+que la construcción de scripts, sighash, witness y PSBT para BTQ (fork de
+Bitcoin con ML-DSA/Dilithium, BIP-360 P2MR) es correcta en **todos** los
+caminos, no solo el camino feliz validado en testnet.
+
+## 1. Contexto
+
+- Nodo de referencia: `btq-ag/btq-core` v0.5.0 (binarios `btqd`/`btq-cli`).
+- Wallet: crate Rust `quantum-wallet` v0.5.0, CLI `qwallet-testnet`.
+- Estado: multisig 2-of-3 Dilithium + PSBT financiado **confirmado en BTQ
+  testnet** (evidencia: `docs/evidence/btq-p2mr-p2mr-confirmed.md`).
+- Mainnet bloqueado en CLI hasta completar esta auditoría.
+
+## 2. Dentro de alcance (consensus-critical)
+
+| Componente | Archivo | Qué verificar |
+|------------|---------|---------------|
+| Hoja acumuladora m-of-n | `src/btq_multisig.rs` | `OP_0` + n×(`OP_TOALTSTACK <pk> OP_CHECKSIGDILITHIUM OP_FROMALTSTACK OP_ADD`) + `OP_m OP_GREATERTHANOREQUAL`; orden de pubkeys NO sorted; m y orden idénticos entre co-firmantes; límites (MAX_PUBKEYS_PER_MULTISIG=20, MAX_SCRIPT_ELEMENT_SIZE=15000, sigop cost 50) |
+| Direcciones P2MR | `src/btq.rs`, `src/address/btq.rs` | witness v2 bech32m; HRP qbtc/tbtq/qtb/qcrt; scriptPubKey `OP_2 <32B merkle_root>`; tagged hash TapLeaf/TapBranch |
+| Control block / leaf version | `src/btq.rs` | leaf_version 0xc0, control block 0xc1 (single leaf, sin internal key); paridad |
+| Sighash | `src/btq_psbt.rs`, `src/chains/bitcoin.rs` | BIP-341/342 TapSighash, epoch 0x00, spend_type 0x02, key_version 0, codesep_pos 0xffffffff; solo SIGHASH_ALL=0x01 (0x00 rechazado por consensus para Dilithium); annex ausente |
+| Witness stack | `src/btq.rs`, `src/tx/btq.rs` | orden reverso `[sig[n-1],…,sig[0], leaf_script, control_block]`; vector vacío para claves no firmantes |
+| PSBT BTQ | `src/btq_psbt.rs` | typed fields 0x19 (leaf script), 0x1A (merkle root), 0x1B (partial sig: key=pubkey‖leaf_hash, value=sig‖sighash); `witness_utxo` con amount+scriptPubKey repoblado tras deserializar; combine/finalize |
+| Firmas ML-DSA-44 | `src/dilithium.rs` | pubkey 1312 B, sig raw 2420 B, sig+sighash 2421 B; determinismo; verificación |
+| HD Dilithium | `src/hd_dilithium.rs` | derivación determinista desde seed; vectores de test |
+| Envío P2MR/P2WPKH BTQ | `src/tx/btq.rs` | selección de UTXOs, change, serialización, broadcast |
+| Cliente RPC nodo | `src/rpc/btq_node.rs` | formas de respuesta reales v0.5.0 (objetos, `leaf_script`, `p2mr_id`) |
+
+## 3. Dentro de alcance (cripto y claves, no consensus)
+
+- `src/shamir.rs` + `src/gf256.rs`: Shamir 4-of-4 sobre GF(256); aritmética
+  de campo (Add/Sub = XOR), interpolación, fugas de información con <4 shares.
+- `src/hd.rs`: BIP32 (hardened/non-hardened, chain codes, zeroize).
+- `src/bip39_migration.rs`: migración BIP39 → seed 48 B (PBKDF2).
+- Keystore: argon2id + AES-GCM (parámetros, nonces, zeroize).
+- `src/monitoring.rs` + `src/monitoring/live.rs`: lógica de riesgo PQ
+  (solo lectura; verificar que nunca expone claves ni firma).
+
+## 4. Fuera de alcance
+
+- Implementación de ML-DSA de RustCrypto (`ml-dsa` crate) y primitivas
+  RustCrypto (se asumen correctas; revisar solo su uso).
+- Nodo btq-core mismo (auditoría separada del fork).
+- Endpoints de terceros (explorers, RPCs públicos).
+- UI/UX, Android JNI (stub simulado, no production-ready), QKD simulado,
+  features experimentales (`tock`, `pbit`, `sidechannel`, `noise`).
+- Mainnet (no soportado en v0.5.0).
+
+## 5. Vectores y evidencia existente
+
+- `tests/btq_interop_tests.rs`: interop contra nodo real (env-gated
+  `BTQ_RPC_URL/USER/PASSWORD/WALLET`); check crítico: hoja acumuladora
+  byte-for-byte igual a `createdilithiummultisig` del nodo.
+- Tests multisig (13) y PSBT (7) en la suite de librería.
+- `docs/evidence/btq-p2mr-p2mr-confirmed.md`: tx 2-of-3 financiada y
+  confirmada en testnet (8930 B, vsize 665).
+- Script de interop: `scripts/btq-interop-test.sh` (regtest aislado).
+- Suite completa: `cargo test --all-features` (CI verde con `-D warnings`).
+
+## 6. Invariantes a verificar por el auditor
+
+1. La hoja acumuladora acepta exactamente m firmas válidas de las n claves
+   registradas, en cualquier combinación, y rechaza m-1.
+2. El orden de pubkeys en la hoja es el orden de registro (no sorted);
+   cambiar el orden cambia el merkle root y la address.
+3. El witness stack invierte el orden de claves (key 0 arriba) y usa
+   vectores vacíos para no firmantes.
+4. El sighash cubre todos los inputs/outputs (SIGHASH_ALL) con epoch 0x00;
+   ningún sighash alternativo es aceptado.
+5. El control block single-leaf es exactamente 0xc1 (1 byte, sin internal
+   key ni merkle path).
+6. PSBT round-trip: serialize → deserialize conserva witness_utxo
+   (amount + scriptPubKey) y los typed fields BTQ.
+7. Ninguna ruta de código imprime/loggea seeds o claves privadas.
+
+## 7. Entregables esperados de la auditoría
+
+- Reporte con hallazgos por severidad + PoC de cada bug consensus-critical.
+- Verificación independiente de vectores (nodo regtest propio).
+- Recomendación explícita: apto / no apto para mainnet con límites
+  operativos (ver `docs/ROADMAP.md`, Prioridad 2).
+
+## 8. Pendiente antes de entregar al auditor
+
+- `doc-btq/DILITHIUM_PSBT_DESIGN.md`: documento de diseño referenciado en
+  el roadmap pero aún no redactado en este repo. Debe generarse a partir de
+  `src/btq_psbt.rs` + la spec de btq-core antes de la auditoría.
+- Diagrama de flujo PSBT 2-of-3 y variantes (1-of-N, N-of-N, m<N).
