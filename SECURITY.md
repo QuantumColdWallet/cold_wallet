@@ -63,8 +63,10 @@ git. Acciones ejecutadas:
    del repositorio y del historial.
 
 Nota: la purga de historial no deshace la exposición previa (forks/cachés);
-la mitigación real es la rotación + barrido. Cualquier fondo futuro debe
-generarse con seeds nuevos, nunca con material publicado.
+la mitigación real es la rotación + barrido. El repo previo fue eliminado
+por el dueño de la cuenta (2026-11-20), lo que elimina también sus forks.
+Cualquier fondo futuro debe generarse con seeds nuevos, nunca con material
+publicado.
 
 ## Buenas prácticas para usuarios
 

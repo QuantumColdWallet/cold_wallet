@@ -28,8 +28,10 @@ cerrar las fases 1.1/1.2/1.3/2/3 en testnet). Orden estricto por prioridad.
       con confirmación del usuario; main + tags publicados).
 - [ ] Rotar credenciales de terceros que hayan tocado el repo (RPC
       passwords, API keys de explorers/Infura/Helius, etc.).
-- [ ] Contactar GitHub Support para invalidar cachés del repo previo;
-      pedir purge a forks públicos si existen.
+- [x] Repo previo eliminado por el dueño de la cuenta (2026-11-20): los
+      forks de un repo público se eliminan con él; la historia reescrita
+      ya reemplazó la expuesta en el repo actual. Contacto a GitHub Support
+      solo si se detecta material expuesto residual en cachés externas.
 
 ## Prioridad 1 — Cierre formal v0.5.0 (esta semana)
 
