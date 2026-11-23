@@ -355,6 +355,37 @@ impl Reporter {
 mod tests {
     use super::*;
     use crate::monitoring::RiskLevel;
+    use std::sync::atomic::{AtomicU64, Ordering};
+
+    /// Monotonic counter for unique test directories across threads.
+    ///
+    /// Guards against concurrent tests in the same process picking the same
+    /// directory name (previous bug: `{pid}-{second}` collided on multi-threaded
+    /// runs → remove_dir_all racing with concurrent writes; observed flaky on
+    /// macOS CI, run 329aa7e).
+    static TEST_DIR_COUNTER: AtomicU64 = AtomicU64::new(0);
+
+    /// Builds a unique per-test temp directory.
+    ///
+    /// Uniqueness relies on three independent sources:
+    /// - PID: uniqueness across processes (survives leftover dirs from
+    ///   crashed previous runs).
+    /// - Nanosecond timestamp: uniqueness across re-execs within the same PID.
+    /// - Atomic counter: uniqueness across concurrent tests in the same
+    ///   process (covers the pathological "same nanosecond" case).
+    fn unique_test_dir() -> PathBuf {
+        let n = TEST_DIR_COUNTER.fetch_add(1, Ordering::Relaxed);
+        let nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0);
+        std::env::temp_dir().join(format!(
+            "qwallet-monitor-test-{}-{}-{}",
+            std::process::id(),
+            nanos,
+            n
+        ))
+    }
 
     fn p2wpkh_spk() -> Vec<u8> {
         let mut s = vec![0x00, 0x14];
@@ -443,11 +474,7 @@ mod tests {
     }
 
     fn mock_reporter(targets: Vec<(Network, String)>) -> (Reporter, PathBuf) {
-        let dir = std::env::temp_dir().join(format!(
-            "qwallet-monitor-test-{}-{}",
-            std::process::id(),
-            now_unix()
-        ));
+        let dir = unique_test_dir();
         (Reporter::new(targets, dir.clone()), dir)
     }
 
