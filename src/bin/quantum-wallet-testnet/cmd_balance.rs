@@ -60,7 +60,7 @@ pub fn run(network_name: String, wallet: PathBuf) -> Result<(), Box<dyn std::err
         }
 
         println!();
-        println!("   P2MR (Dilithium ML-DSA-44): {}", p2mr_addr);
+        println!("   P2MR (Dilithium ML-DSA-87): {}", p2mr_addr);
         match rpc.get_balance(&p2mr_addr) {
             Ok(b) => println!("     Balance: {} sat", b),
             Err(e) => println!("     ⚠️  {}", e),

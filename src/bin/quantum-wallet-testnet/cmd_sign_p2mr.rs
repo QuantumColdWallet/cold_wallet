@@ -1,7 +1,7 @@
 //! `qwallet-testnet sign-raw-p2mr`
 //!
 //! Firma un hex de transacción sin firmar (creado con `createp2mrspend` del nodo)
-//! usando la clave ML-DSA-44 derivada del seed del wallet.
+//! usando la clave ML-DSA-87 (Dilithium5) derivada del seed del wallet.
 //!
 //! Uso:
 //!   qwallet-testnet sign-raw-p2mr --wallet ./wallets/qw-fresh-XXXX \
@@ -62,7 +62,7 @@ pub fn run(
         println!("   Output: {} sat → {:?}", out.value, out.witness_program.0);
     }
 
-    // Firmar con ML-DSA-44
+    // Firmar con ML-DSA-87 (Dilithium5)
     let signed = btq_tx.sign(&kp44);
     let signed_hex = hex::encode(signed.serialize());
     println!();

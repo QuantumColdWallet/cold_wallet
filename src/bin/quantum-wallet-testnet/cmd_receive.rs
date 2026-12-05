@@ -40,7 +40,7 @@ pub fn run(network_name: String, wallet: PathBuf) -> Result<(), Box<dyn std::err
         let p2mr_addr =
             BtqDilithiumAddress::from_dilithium_pubkey(&kp44.public_key_bytes(), btq_net)
                 .to_bech32m()?;
-        println!("   P2MR (Dilithium ML-DSA-44): {}", p2mr_addr);
+        println!("   P2MR (Dilithium ML-DSA-87): {}", p2mr_addr);
         println!(
             "                   leaf version 0x{:02x}, control block 0x{:02x}",
             LEAF_VERSION, CONTROL_BLOCK

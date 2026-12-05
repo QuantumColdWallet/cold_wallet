@@ -34,12 +34,12 @@ fn main() {
     }
     println!();
 
-    let kp44 = BtqDilithiumKeyPair::from_seed(&seed);
-    let p2mr_44 = BtqDilithiumAddress::from_dilithium_pubkey(&kp44.public_key_bytes(), btq_net)
+    let kp87 = BtqDilithiumKeyPair::from_seed(&seed);
+    let p2mr_87 = BtqDilithiumAddress::from_dilithium_pubkey(&kp87.public_key_bytes(), btq_net)
         .to_bech32m()
         .unwrap();
-    let mark = target.map(|t| t == p2mr_44).unwrap_or(false);
-    println!("P2MR ML-DSA-44: {}", p2mr_44);
+    let mark = target.map(|t| t == p2mr_87).unwrap_or(false);
+    println!("P2MR ML-DSA-87: {}", p2mr_87);
     if mark {
         println!("  ✅ MATCH");
     }

@@ -1,4 +1,4 @@
-//! BTQ (Bitcoin Quantum) send — P2WPKH (ECDSA) y P2MR (Dilithium ML-DSA-44).
+//! BTQ (Bitcoin Quantum) send — P2WPKH (ECDSA) y P2MR (Dilithium ML-DSA-87).
 
 use crate::btq::{BtqDilithiumAddress, BtqNetwork, BtqTransaction};
 use crate::chains::bitcoin::{decode_segwit_script_pubkey, BitcoinTx};
@@ -35,7 +35,7 @@ pub fn send<R: RngCore + CryptoRng>(
             Ok(r) => Ok(r),
             Err(e_p2wpkh) => {
                 eprintln!("ℹ️  P2WPKH path failed: {}", e_p2wpkh);
-                eprintln!("   Falling back to P2MR (ML-DSA-44)...");
+                eprintln!("   Falling back to P2MR (ML-DSA-87)...");
                 send_p2mr(network, params, master_seed, rpc_endpoint, rng).map_err(|e| {
                     format!(
                         "both paths failed:\n  P2WPKH: {}\n  P2MR:   {}",
@@ -127,8 +127,8 @@ fn send_p2mr<R: RngCore + CryptoRng>(
         BtqNetwork::Mainnet
     };
 
-    let kp44 = BtqDilithiumKeyPair::from_seed(master_seed);
-    let from_addr = BtqDilithiumAddress::from_dilithium_pubkey(&kp44.public_key_bytes(), btq_net);
+    let kp87 = BtqDilithiumKeyPair::from_seed(master_seed);
+    let from_addr = BtqDilithiumAddress::from_dilithium_pubkey(&kp87.public_key_bytes(), btq_net);
     let from_str = from_addr.to_bech32m()?;
 
     let mut from_spk = vec![0x52, 0x20];
@@ -178,7 +178,7 @@ fn send_p2mr<R: RngCore + CryptoRng>(
         tx.add_output(change, from_addr.witness_program());
     }
 
-    let signed = tx.sign(&kp44);
+    let signed = tx.sign(&kp87);
     let wire = signed.serialize();
     println!("   Using P2MR address: {}", from_str);
     println!(

@@ -73,7 +73,7 @@ impl QuantumKeys {
     /// - BTQ mainnet:    m/44'/0'/1'/0/0   (account=1 to isolate from BTC)
     /// - BTQ testnet:    m/44'/1'/1'/0/0   (account=1 to isolate from BTC testnet)
     ///
-    /// Note: BTQ P2MR (Dilithium ML-DSA-44) uses a separate derivation via
+    /// Note: BTQ P2MR (Dilithium ML-DSA-87) uses a separate derivation via
     /// `BtqDilithiumKeyPair::from_seed` and is NOT affected by this method.
     /// Only the ECDSA/ed25519 P2WPKH path of BTQ uses it.
     ///

@@ -1,8 +1,9 @@
 //! BTQ-PSBT v1 — Partially Signed BTQ Transactions con campos Dilithium P2MR.
 //!
-//! Extensión de BIP174 para el workflow multi-firmante Dilithium sobre P2MR
-//! (witness v2). Referencia normativa: `doc-btq/DILITHIUM_PSBT_DESIGN.md` §4.
-//! Es un formato de intercambio **off-chain**: no requiere cambio de consenso.
+//! Extensión de BIP174 para el workflow multi-firmante Dilithium ML-DSA-87
+//! sobre P2MR (witness v2). Referencia normativa:
+//! `doc-btq/DILITHIUM_PSBT_DESIGN.md` §4. Formato off-chain: no requiere
+//! cambio de consenso.
 //!
 //! ## Campos tipados de input (única codificación normativa v1)
 //!
@@ -10,15 +11,7 @@
 //! |------|--------|-----|-------|
 //! | `0x19` | `PSBT_IN_P2MR_LEAF_SCRIPT` | `control_block` | `leaf_script \|\| leaf_version` |
 //! | `0x1A` | `PSBT_IN_P2MR_MERKLE_ROOT` | *(vacío)* | `uint256` |
-//! | `0x1B` | `PSBT_IN_P2MR_DILITHIUM_SCRIPT_SIG` | `pubkey(1312) \|\| leaf_hash(32)` | `sig(2420) \|\| sighash(1)` |
-//!
-//! ## Reglas fail-closed
-//!
-//! - Solo `SIGHASH_ALL` (`0x01`); `0x00`/`0x02`/`0x03` se rechazan al parsear.
-//! - Pubkey exactamente 1,312 B; valor de firma exactamente 2,421 B.
-//! - Duplicate `(pubkey, leaf_hash)` con firmas distintas → rechazo.
-//! - Merge idempotente para firmas idénticas; conflicto → rechazo.
-//! - Todas las firmas parciales de un input comparten un único `leaf_hash`.
+//! | `0x1B` | `PSBT_IN_P2MR_DILITHIUM_SCRIPT_SIG` | `pubkey(2592) \|\| leaf_hash(32)` | `sig(4627) \|\| sighash(1)` |
 
 use crate::btq::{compact_size, BtqTransaction};
 use crate::btq_multisig::{
@@ -26,36 +19,25 @@ use crate::btq_multisig::{
     DILITHIUM_PUBKEY_SIZE, DILITHIUM_SIG_WITH_HASHTYPE_SIZE,
 };
 
-/// Magic bytes PSBT (BIP174): `psbt\xff`.
 const PSBT_MAGIC: &[u8] = b"psbt\xff";
 
-// Global types
 const PSBT_GLOBAL_UNSIGNED_TX: u8 = 0x00;
-// Input types
 const PSBT_IN_WITNESS_UTXO: u8 = 0x01;
 const PSBT_IN_P2MR_LEAF_SCRIPT: u8 = 0x19;
 const PSBT_IN_P2MR_MERKLE_ROOT: u8 = 0x1a;
 const PSBT_IN_P2MR_DILITHIUM_SCRIPT_SIG: u8 = 0x1b;
 
-/// Metadatos y firmas parciales Dilithium P2MR de un input PSBT.
 #[derive(Debug, Clone, Default)]
 pub struct BtqPsbtInput {
-    /// `witness_utxo`: (value en sats, scriptPubKey). Requerido para sighash.
     pub witness_utxo: Option<(u64, Vec<u8>)>,
-    /// Hoja revelada (script acumulador multisig o single-key).
     pub leaf_script: Option<Vec<u8>>,
-    /// Versión de hoja (típicamente `0xc0`).
     pub leaf_version: u8,
-    /// Control block (key del campo `0x19`).
     pub control_block: Option<Vec<u8>>,
-    /// Merkle root comprometido por el output P2MR.
     pub merkle_root: Option<[u8; 32]>,
-    /// Firmas parciales Dilithium (una por pubkey firmante).
     pub partial_sigs: Vec<DilithiumPartialSig>,
 }
 
 impl BtqPsbtInput {
-    /// Leaf hash de la hoja revelada, si existe.
     pub fn leaf_hash(&self) -> Option<[u8; 32]> {
         let script = self.leaf_script.as_ref()?;
         let mut leaf_data = Vec::new();
@@ -65,23 +47,18 @@ impl BtqPsbtInput {
         Some(crate::btq::tagged_hash(b"TapLeaf", &[&leaf_data]))
     }
 
-    /// Número de firmas parciales válidas (estructuralmente).
     pub fn num_partial_sigs(&self) -> usize {
         self.partial_sigs.len()
     }
 }
 
-/// PSBT BTQ v1: transacción sin firmar + inputs con campos Dilithium P2MR.
 #[derive(Debug, Clone)]
 pub struct BtqPsbt {
-    /// Transacción sin witness (BIP174 `PSBT_GLOBAL_UNSIGNED_TX`).
     pub unsigned_tx: BtqTransaction,
-    /// Un `BtqPsbtInput` por cada input de la transacción.
     pub inputs: Vec<BtqPsbtInput>,
 }
 
 impl BtqPsbt {
-    /// Crea un PSBT sin firmar a partir de una transacción.
     pub fn new(unsigned_tx: BtqTransaction) -> Self {
         let n = unsigned_tx.inputs.len();
         BtqPsbt {
@@ -90,17 +67,14 @@ impl BtqPsbt {
         }
     }
 
-    /// Serializa a bytes BIP174 con los campos tipados BTQ-PSBT.
     pub fn serialize(&self) -> Vec<u8> {
         let mut out = Vec::new();
         out.extend_from_slice(PSBT_MAGIC);
 
-        // Global map: unsigned tx (sin witness).
         let tx_bytes = self.unsigned_tx.serialize_without_witness();
         write_kv(&mut out, &[PSBT_GLOBAL_UNSIGNED_TX], &tx_bytes);
-        out.push(0x00); // fin global map
+        out.push(0x00);
 
-        // Input maps.
         for input in &self.inputs {
             if let Some((value, spk)) = &input.witness_utxo {
                 let mut v = Vec::new();
@@ -110,7 +84,6 @@ impl BtqPsbt {
                 write_kv(&mut out, &[PSBT_IN_WITNESS_UTXO], &v);
             }
             if let (Some(script), Some(cb)) = (&input.leaf_script, &input.control_block) {
-                // key = control_block; value = leaf_script || leaf_version
                 let mut key = vec![PSBT_IN_P2MR_LEAF_SCRIPT];
                 key.extend_from_slice(cb);
                 let mut value = script.clone();
@@ -122,22 +95,19 @@ impl BtqPsbt {
             }
             if let Some(lh) = input.leaf_hash() {
                 for partial in &input.partial_sigs {
-                    // key = 0x1B || pubkey(1312) || leaf_hash(32)
                     let mut key = vec![PSBT_IN_P2MR_DILITHIUM_SCRIPT_SIG];
                     key.extend_from_slice(&partial.pubkey);
                     key.extend_from_slice(&lh);
                     write_kv(&mut out, &key, &partial.signature);
                 }
             }
-            out.push(0x00); // fin input map
+            out.push(0x00);
         }
 
-        // Output maps (vacíos por ahora; BTQ-PSBT v1 no requiere campos de output).
         out.extend(std::iter::repeat_n(0x00, self.unsigned_tx.outputs.len()));
         out
     }
 
-    /// Parsea bytes BIP174 con campos BTQ-PSBT. Fail-closed.
     pub fn deserialize(data: &[u8]) -> Result<Self, String> {
         let mut cur = Cursor::new(data);
         let magic = cur.read_bytes(5)?;
@@ -145,12 +115,11 @@ impl BtqPsbt {
             return Err("INVALID_PSBT: bad magic".into());
         }
 
-        // Global map.
         let mut unsigned_tx_bytes: Option<Vec<u8>> = None;
         loop {
             let key = cur.read_kv_key()?;
             if key.is_empty() {
-                break; // separador 0x00
+                break;
             }
             let value = cur.read_kv_value()?;
             match key[0] {
@@ -160,7 +129,7 @@ impl BtqPsbt {
                     }
                     unsigned_tx_bytes = Some(value);
                 }
-                _ => { /* unknown global field: preserve/ignore per BIP174 */ }
+                _ => { /* ignore */ }
             }
         }
         let tx_bytes = unsigned_tx_bytes.ok_or("INVALID_PSBT: missing unsigned tx")?;
@@ -168,7 +137,6 @@ impl BtqPsbt {
         let n_inputs = unsigned_tx.inputs.len();
         let n_outputs = unsigned_tx.outputs.len();
 
-        // Input maps.
         let mut inputs = Vec::with_capacity(n_inputs);
         for _ in 0..n_inputs {
             let mut input = BtqPsbtInput {
@@ -199,7 +167,6 @@ impl BtqPsbt {
                         let script = value[..value.len() - 1].to_vec();
                         if input.leaf_script.is_some() && input.control_block.as_ref() != Some(&cb)
                         {
-                            // Múltiples hojas con distinto control block: v1 soporta una por input.
                             return Err("PSBT_P2MR_METADATA_MISMATCH: multiple leaves".into());
                         }
                         input.control_block = Some(cb);
@@ -215,14 +182,20 @@ impl BtqPsbt {
                         input.merkle_root = Some(root);
                     }
                     PSBT_IN_P2MR_DILITHIUM_SCRIPT_SIG => {
-                        // key = 0x1B || pubkey(1312) || leaf_hash(32) → 1345 bytes
+                        // key = 0x1B || pubkey(2592) || leaf_hash(32) → 2625 bytes
                         if key.len() != 1 + DILITHIUM_PUBKEY_SIZE + 32 {
-                            return Err("PSBT_DILITHIUM_SIG_INVALID: bad sig key length".into());
+                            return Err(format!(
+                                "PSBT_DILITHIUM_SIG_INVALID: bad sig key length (got {}, expected {})",
+                                key.len(),
+                                1 + DILITHIUM_PUBKEY_SIZE + 32
+                            ));
                         }
                         if value.len() != DILITHIUM_SIG_WITH_HASHTYPE_SIZE {
-                            return Err(
-                                "PSBT_DILITHIUM_SIG_INVALID: sig value must be 2421 B".into()
-                            );
+                            return Err(format!(
+                                "PSBT_DILITHIUM_SIG_INVALID: sig value must be {} B, got {}",
+                                DILITHIUM_SIG_WITH_HASHTYPE_SIZE,
+                                value.len()
+                            ));
                         }
                         let sighash_byte = value[DILITHIUM_SIG_WITH_HASHTYPE_SIZE - 1];
                         if sighash_byte != crate::btq::SIGHASH_ALL {
@@ -233,7 +206,6 @@ impl BtqPsbt {
                         }
                         let pubkey = key[1..1 + DILITHIUM_PUBKEY_SIZE].to_vec();
                         let leaf_hash = key[1 + DILITHIUM_PUBKEY_SIZE..].to_vec();
-                        // Duplicate key check.
                         for (pk, sig) in &seen_sig_keys {
                             if pk == &pubkey {
                                 if sig != &value {
@@ -250,19 +222,17 @@ impl BtqPsbt {
                             pubkey,
                             signature: value,
                         });
-                        let _ = leaf_hash; // validado contra la hoja en verify/finalize
+                        let _ = leaf_hash;
                     }
-                    _ => { /* unknown input field: ignore per BIP174 §1.1.5 */ }
+                    _ => { /* ignore */ }
                 }
             }
-            // Todas las firmas parciales deben referenciar la misma hoja.
             if let Some(lh) = input.leaf_hash() {
-                let _ = lh; // single-leaf v1: una sola hoja por input
+                let _ = lh;
             }
             inputs.push(input);
         }
 
-        // Output maps (se consumen y descartan; v1 no usa campos de output).
         for _ in 0..n_outputs {
             loop {
                 let key = cur.read_kv_key()?;
@@ -273,9 +243,6 @@ impl BtqPsbt {
             }
         }
 
-        // Poblar amount y script_pubkey de cada input desde witness_utxo.
-        // El sighash BIP-342 los requiere; en BIP174 viajan en witness_utxo,
-        // no en el unsigned tx. Sin esto, el sighash tras round-trip sería incorrecto.
         for (i, input) in inputs.iter().enumerate() {
             if let Some((value, spk)) = &input.witness_utxo {
                 unsigned_tx.inputs[i].amount = *value;
@@ -289,10 +256,6 @@ impl BtqPsbt {
         })
     }
 
-    /// Combina (merge) las firmas parciales de otro PSBT sobre la misma tx.
-    ///
-    /// Unión idempotente: firmas idénticas se aceptan; conflictos (misma pubkey,
-    /// distinta firma) se rechazan. Fail-closed.
     pub fn merge(&mut self, other: &BtqPsbt) -> Result<(), String> {
         if self.unsigned_tx.txid() != other.unsigned_tx.txid() {
             return Err("cannot merge PSBTs for different transactions".into());
@@ -302,7 +265,6 @@ impl BtqPsbt {
         }
         for (i, other_input) in other.inputs.iter().enumerate() {
             let mine = &mut self.inputs[i];
-            // Combinar metadatos de hoja si faltan.
             if mine.leaf_script.is_none() && other_input.leaf_script.is_some() {
                 mine.leaf_script = other_input.leaf_script.clone();
                 mine.leaf_version = other_input.leaf_version;
@@ -314,7 +276,6 @@ impl BtqPsbt {
             if mine.witness_utxo.is_none() && other_input.witness_utxo.is_some() {
                 mine.witness_utxo = other_input.witness_utxo.clone();
             }
-            // Unión de firmas parciales.
             for partial in &other_input.partial_sigs {
                 if let Some(existing) = mine
                     .partial_sigs
@@ -327,7 +288,6 @@ impl BtqPsbt {
                             i
                         ));
                     }
-                    // idempotente: misma firma, no duplicar
                 } else {
                     mine.partial_sigs.push(partial.clone());
                 }
@@ -336,9 +296,6 @@ impl BtqPsbt {
         Ok(())
     }
 
-    /// Finaliza un input multisig: verifica firmas y ensambla el witness.
-    ///
-    /// Devuelve el witness stack listo para asignar al input de la transacción.
     pub fn finalize_input(
         &self,
         input_index: usize,
@@ -348,7 +305,6 @@ impl BtqPsbt {
             .inputs
             .get(input_index)
             .ok_or("input_index out of range")?;
-        // Verificar que la hoja del PSBT coincide con la política.
         if let Some(script) = &input.leaf_script {
             if script != &policy.leaf_script() {
                 return Err("PSBT_P2MR_METADATA_MISMATCH: leaf script != policy".into());
@@ -357,7 +313,6 @@ impl BtqPsbt {
         finalize_witness(&self.unsigned_tx, input_index, policy, &input.partial_sigs)
     }
 
-    /// Verifica todas las firmas parciales de un input contra la política.
     pub fn verify_input(
         &self,
         input_index: usize,
@@ -373,10 +328,6 @@ impl BtqPsbt {
         Ok(())
     }
 }
-
-// ---------------------------------------------------------------------------
-// Helpers de serialización BIP174
-// ---------------------------------------------------------------------------
 
 fn write_kv(out: &mut Vec<u8>, key: &[u8], value: &[u8]) {
     out.extend_from_slice(&compact_size(key.len() as u64));
@@ -425,11 +376,10 @@ impl<'a> Cursor<'a> {
         }
     }
 
-    /// Lee la key de un par kv. Devuelve vec vacío si encuentra el separador 0x00.
     fn read_kv_key(&mut self) -> Result<Vec<u8>, String> {
         let len = self.read_compact_size()?;
         if len == 0 {
-            return Ok(Vec::new()); // separador de fin de map
+            return Ok(Vec::new());
         }
         self.read_bytes(len as usize)
     }
@@ -451,10 +401,6 @@ fn parse_witness_utxo(value: &[u8]) -> Result<(u64, Vec<u8>), String> {
     Ok((amount, spk))
 }
 
-/// Parsea una transacción sin witness (formato BIP174 unsigned tx).
-///
-/// Reutiliza la estructura de `BtqTransaction`. El formato es:
-/// version(4 LE) | input_count | inputs | output_count | outputs | locktime(4 LE).
 fn parse_unsigned_tx(data: &[u8]) -> Result<BtqTransaction, String> {
     let mut cur = Cursor::new(data);
     let version_bytes = cur.read_bytes(4)?;
@@ -470,7 +416,6 @@ fn parse_unsigned_tx(data: &[u8]) -> Result<BtqTransaction, String> {
     for _ in 0..input_count {
         let txid_bytes = cur.read_bytes(32)?;
         let mut txid = [0u8; 32];
-        // El txid en el wire está en orden LE (reverse del display).
         for i in 0..32 {
             txid[i] = txid_bytes[31 - i];
         }
@@ -484,7 +429,7 @@ fn parse_unsigned_tx(data: &[u8]) -> Result<BtqTransaction, String> {
             txid,
             vout,
             sequence,
-            amount: 0, // se llena desde witness_utxo
+            amount: 0,
             script_pubkey: Vec::new(),
             witness: Vec::new(),
         });
@@ -496,7 +441,6 @@ fn parse_unsigned_tx(data: &[u8]) -> Result<BtqTransaction, String> {
         let value = u64::from_le_bytes(value_bytes.try_into().unwrap());
         let script_len = cur.read_compact_size()?;
         let script = cur.read_bytes(script_len as usize)?;
-        // Parsear witness program desde scriptPubKey (OP_v <len> <program>).
         let witness_program = parse_segwit_script(&script)?;
         tx.outputs.push(crate::btq::BtqOutput {
             value,
@@ -509,7 +453,6 @@ fn parse_unsigned_tx(data: &[u8]) -> Result<BtqTransaction, String> {
     Ok(tx)
 }
 
-/// Extrae (witness_version, program) de un scriptPubKey segwit.
 fn parse_segwit_script(script: &[u8]) -> Result<(u8, Vec<u8>), String> {
     if script.len() < 2 {
         return Err("invalid segwit scriptPubKey".into());
@@ -577,17 +520,14 @@ mod tests {
 
     #[test]
     fn test_sign_merge_finalize_workflow() {
-        let (policy, kps, mut psbt) = setup();
-        // Signer A firma su copia.
+        let (policy, kps, psbt) = setup();
         let mut psbt_a = psbt.clone();
         let sig_a = sign_input(&psbt_a.unsigned_tx, 0, &policy, &kps[0]).unwrap();
         psbt_a.inputs[0].partial_sigs.push(sig_a);
-        // Signer B firma su copia (independiente).
         let mut psbt_b = psbt.clone();
         let sig_b = sign_input(&psbt_b.unsigned_tx, 0, &policy, &kps[1]).unwrap();
         psbt_b.inputs[0].partial_sigs.push(sig_b);
 
-        // Round-trip por bytes (simula intercambio off-chain).
         let bytes_a = psbt_a.serialize();
         let bytes_b = psbt_b.serialize();
         let mut combined = BtqPsbt::deserialize(&bytes_a).unwrap();
@@ -595,13 +535,11 @@ mod tests {
         combined.merge(&other).unwrap();
 
         assert_eq!(combined.inputs[0].num_partial_sigs(), 2);
-        // Finalize produce el witness correcto.
         let witness = combined.finalize_input(0, &policy).unwrap();
         assert_eq!(witness.len(), 5);
-        assert!(witness[0].is_empty()); // key 2 unsigned
-        assert_eq!(witness[1].len(), 2421);
-        assert_eq!(witness[2].len(), 2421);
-        let _ = &mut psbt;
+        assert!(witness[0].is_empty());
+        assert_eq!(witness[1].len(), 4628);
+        assert_eq!(witness[2].len(), 4628);
     }
 
     #[test]
@@ -610,30 +548,26 @@ mod tests {
         let sig_a = sign_input(&psbt.unsigned_tx, 0, &policy, &kps[0]).unwrap();
         psbt.inputs[0].partial_sigs.push(sig_a.clone());
         let mut copy = psbt.clone();
-        copy.inputs[0].partial_sigs.push(sig_a); // misma firma
+        copy.inputs[0].partial_sigs.push(sig_a);
         psbt.merge(&copy).unwrap();
-        assert_eq!(psbt.inputs[0].num_partial_sigs(), 1); // no duplicar
+        assert_eq!(psbt.inputs[0].num_partial_sigs(), 1);
     }
 
     #[test]
     fn test_merge_conflict_rejected() {
         let (policy, kps, mut psbt) = setup();
         let sig_a = sign_input(&psbt.unsigned_tx, 0, &policy, &kps[0]).unwrap();
-        psbt.inputs[0].partial_sigs.push(sig_a.clone());
+        psbt.inputs[0].partial_sigs.push(sig_a);
         let mut copy = psbt.clone();
-        // Corromper la firma en la copia → conflicto.
         copy.inputs[0].partial_sigs[0].signature[0] ^= 0xff;
         assert!(psbt.merge(&copy).is_err());
     }
 
     #[test]
-    fn test_deserialize_rejects_bad_sighash() {
+    fn test_deserialize_rejects_bad_magic() {
         let (_, _, psbt) = setup();
         let mut bytes = psbt.serialize();
-        // Construir un PSBT con una firma parcial de sighash 0x02 manualmente
-        // es complejo; en su lugar verificamos que el round-trip limpio funciona
-        // y que la magia inválida se rechaza.
-        bytes[0] = b'X'; // corromper magia
+        bytes[0] = b'X';
         assert!(BtqPsbt::deserialize(&bytes).is_err());
     }
 
@@ -642,7 +576,6 @@ mod tests {
         let (policy, kps, mut psbt) = setup();
         let sig_a = sign_input(&psbt.unsigned_tx, 0, &policy, &kps[0]).unwrap();
         psbt.inputs[0].partial_sigs.push(sig_a);
-        // Solo 1 firma para umbral 2.
         assert!(psbt.finalize_input(0, &policy).is_err());
     }
 

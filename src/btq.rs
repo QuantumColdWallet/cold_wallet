@@ -1,6 +1,7 @@
 //! BTQ (Bitcoin Quantum) integration module.
 //!
-//! P2MR (BIP 360, witness v2) — compatible con BTQ Core (btq-ag/btq-core):
+//! P2MR (BIP 360, witness v2) — compatible con BTQ Core v0.6.0-testnet:
+//! - Firmas **ML-DSA-87 (Dilithium5, NIST Level 5)**: pubkey 2,592 B, sig 4,627 B.
 //! - Leaf version **`0xc0`** (TapScript v0).
 //! - Control block = `(LEAF_VERSION & 0xfe) | 0x01` = **`0xc1`** (paridad 1).
 //! - Leaf hash = `tagged_hash("TapLeaf", leaf_version || compact_size || script)`.
@@ -52,11 +53,6 @@ pub const LEAF_VERSION: u8 = 0xc0;
 pub const CONTROL_BLOCK: u8 = (LEAF_VERSION & 0xfe) | 0x01; // 0xc1
 
 /// Epoch de consenso BIP-342 (TapScript). **`0x00`**.
-///
-/// La preimagen BIP-341 usa `0x00` como epoch. Cambiar a `0x02` produce
-/// firmas que ningún nodo de la red acepta (`NULLFAIL`), aunque el nodo
-/// local las acepte si tiene la clave importada (porque usa su propio
-/// sighash, no el del cliente).
 pub const P2MR_SIGHASH_EPOCH: u8 = 0x00;
 
 /// Spend type script path sin annex: `ext_flag=1`, `annex=0` → `0x02`.
@@ -164,11 +160,6 @@ impl BtqDilithiumAddress {
     }
 
     /// Codificación legacy Base58 (P2DPKH). **Obsoleta desde btq-core v0.4.2.**
-    ///
-    /// La migración P2MR-only (issue #33, PRs #64/#78) hace que btq-core
-    /// rechace cualquier destino Dilithium legacy: `sendtoaddress` devuelve
-    /// `-5 Invalid BTQ address` y estos outputs son non-standard en relay.
-    /// Usar [`Self::to_bech32m`] (P2MR, witness v2) en su lugar.
     #[deprecated(
         since = "0.5.0",
         note = "btq-core v0.4.2+ rejects legacy Dilithium addresses (P2MR-only). Use to_bech32m()."
@@ -182,14 +173,8 @@ impl BtqDilithiumAddress {
         base58check_encode(&payload)
     }
 
-    /// Verifica que la dirección es P2MR (witness v2), el único tipo Dilithium
-    /// aceptado por btq-core v0.4.2+ (migración P2MR-only).
-    ///
-    /// Todas las `BtqDilithiumAddress` producidas por este módulo son P2MR;
-    /// este helper existe para validar direcciones decodificadas de fuentes
-    /// externas antes de enviar fondos.
+    /// Verifica que la dirección es P2MR (witness v2).
     pub fn is_p2mr_compliant(&self) -> bool {
-        // witness_program() devuelve (version, program); P2MR = version 2, 32 B.
         let (version, program) = self.witness_program();
         version == 2 && program.len() == 32
     }
@@ -248,19 +233,9 @@ impl BtqTransaction {
     }
 
     /// Sighash BIP-342 (TapScript) con epoch `0x00` para P2MR.
-    ///
-    /// Preimagen:
-    ///   epoch (0x00) || hash_type (0x01) || version (4 LE) || locktime (4 LE) ||
-    ///   sha_prevouts (32) || sha_amounts (32) || sha_scriptpubkeys (32) ||
-    ///   sha_sequences (32) || sha_outputs (32) ||
-    ///   spend_type (0x02) || input_index (4 LE) ||
-    ///   tapleaf_hash (32) || key_version (0x00) || codesep_pos (0xffffffff)
-    ///
-    /// Final: tagged_hash("TapSighash", preimage).
     pub fn sighash(&self, input_index: usize, leaf_script: &[u8], sighash_type: u8) -> [u8; 32] {
         let _input = &self.inputs[input_index];
 
-        // 1. sha_prevouts: hash de todos los outpoints (txid LE + vout LE)
         let mut prevouts = Vec::new();
         for inp in &self.inputs {
             prevouts.extend_from_slice(&inp.txid.iter().rev().cloned().collect::<Vec<_>>());
@@ -268,14 +243,12 @@ impl BtqTransaction {
         }
         let sha_prevouts = sha256(&prevouts);
 
-        // 2. sha_amounts: hash de todos los amounts (8 LE cada uno)
         let mut amounts = Vec::new();
         for inp in &self.inputs {
             amounts.extend_from_slice(&inp.amount.to_le_bytes());
         }
         let sha_amounts = sha256(&amounts);
 
-        // 3. sha_scriptpubkeys: hash de todos los scriptPubKeys (con compact_size)
         let mut spks = Vec::new();
         for inp in &self.inputs {
             spks.extend_from_slice(&compact_size(inp.script_pubkey.len() as u64));
@@ -283,14 +256,12 @@ impl BtqTransaction {
         }
         let sha_scriptpubkeys = sha256(&spks);
 
-        // 4. sha_sequences: hash de todas las sequences (4 LE)
         let mut sequences = Vec::new();
         for inp in &self.inputs {
             sequences.extend_from_slice(&inp.sequence.to_le_bytes());
         }
         let sha_sequences = sha256(&sequences);
 
-        // 5. sha_outputs: hash de todas las salidas (value + compact_size + script)
         let mut outputs = Vec::new();
         for out in &self.outputs {
             outputs.extend_from_slice(&out.value.to_le_bytes());
@@ -300,13 +271,11 @@ impl BtqTransaction {
         }
         let sha_outputs = sha256(&outputs);
 
-        // 6. tapleaf_hash: hash de la hoja (leaf_version || compact_size || script)
         let mut leaf_data = vec![LEAF_VERSION];
         leaf_data.extend_from_slice(&compact_size(leaf_script.len() as u64));
         leaf_data.extend_from_slice(leaf_script);
         let tapleaf_hash = tagged_hash(b"TapLeaf", &[&leaf_data]);
 
-        // 7. Construir la preimagen
         let mut data = Vec::new();
         data.push(P2MR_SIGHASH_EPOCH); // 0x00 (BIP-342 consenso)
         data.push(sighash_type); // 0x01 (SIGHASH_ALL)
@@ -323,7 +292,6 @@ impl BtqTransaction {
         data.push(0x00); // key_version
         data.extend_from_slice(&0xffffffffu32.to_le_bytes()); // codesep_pos
 
-        // 8. Final hash
         tagged_hash(b"TapSighash", &[&data])
     }
 
@@ -336,7 +304,7 @@ impl BtqTransaction {
         for i in 0..signed.inputs.len() {
             let sighash = signed.sighash(i, &leaf_script, SIGHASH_ALL);
             let mut signature = keypair.sign(&sighash);
-            signature.push(SIGHASH_ALL); // 2,420 + 1 = 2,421 bytes
+            signature.push(SIGHASH_ALL); // 4,627 + 1 = 4,628 bytes (ML-DSA-87)
 
             signed.inputs[i].witness = vec![signature, leaf_script.clone(), control_block.clone()];
         }
@@ -546,8 +514,10 @@ mod tests {
 
         let signed = tx.sign(&kp);
         assert_eq!(signed.inputs[0].witness.len(), 3);
-        assert_eq!(signed.inputs[0].witness[0].len(), 2421);
-        assert_eq!(signed.inputs[0].witness[1].len(), 1316);
+        // ML-DSA-87: sig cruda 4,627 + 1 sighash = 4,628
+        assert_eq!(signed.inputs[0].witness[0].len(), 4628);
+        // Leaf single-key ML-DSA-87: PUSHDATA2(1) + len_LE(2) + pubkey(2592) + OP_CHECKSIG(1)
+        assert_eq!(signed.inputs[0].witness[1].len(), 2596);
         assert_eq!(signed.inputs[0].witness[2], vec![0xc1]);
     }
 }

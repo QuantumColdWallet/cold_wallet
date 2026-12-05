@@ -1,11 +1,11 @@
 [package]
 name = "quantum-wallet"
-version = "0.5.0"
+version = "0.6.0"  # antes 0.5.0 — breaking: incompatible con BTQ Core v0.5.0
 edition = "2021"
 description = "Post-Quantum cold wallet core (ML-DSA-87, Shamir 4-of-4, HD BIP32, BIP39 migration, QKD, p-bits, Android JNI)"
 license = "Apache-2.0"
-authors = ["Quantum Wallet Team"]
-repository = "https://github.com/quantum-wallet/quantum-wallet"
+authors = ["Quantum Cold Wallet Team"]
+repository = "https://github.com/QuantumColdWallet/cold_wallet"
 keywords = ["post-quantum", "cryptography", "wallet", "dilithium", "shamir", "qkd", "p-bit", "android", "grapheneos"]
 categories = ["cryptography", "embedded", "no-std"]
 

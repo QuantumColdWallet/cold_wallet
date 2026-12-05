@@ -8,7 +8,7 @@
 //!
 //! - `getnewdilithiumaddress` — ahora devuelve **solo P2MR** (witness v2);
 //!   rechaza cualquier otro `address_type` (migración P2MR-only, issue #33).
-//! - `getdilithiumpubkey` — exporta la pubkey ML-DSA-44 de una address.
+//! - `getdilithiumpubkey` — exporta la pubkey ML-DSA-87 de una address.
 //! - `createdilithiummultisig` — registra un destino m-of-n P2MR. Todos los
 //!   co-firmantes deben pasar el mismo `m` y las mismas pubkeys en el mismo orden.
 //! - `walletcreatefundedpsbt` / `walletprocesspsbt` / `combinepsbt` /
@@ -160,7 +160,7 @@ impl BtqNodeRpc {
         self.call("getnewdilithiumaddress", params)
     }
 
-    /// `getdilithiumpubkey` — exporta las pubkeys ML-DSA-44 (hex) de un destino
+    /// `getdilithiumpubkey` — exporta las pubkeys ML-DSA-87 (hex) de un destino
     /// P2MR, identificado por su **`p2mr_id`** (no por la address).
     ///
     /// Devuelve las pubkeys en el orden de la hoja (`pubkeys[].pubkey`). Para un

@@ -2,35 +2,7 @@
 //!
 //! Implementa el esquema de **hoja acumuladora** de producción de btq-core
 //! (`btq-multisig/src/multisig.cpp`, `GetScriptForDilithiumThreshold`), NO el
-//! `OP_CHECKMULTISIGDILITHIUM` legacy. Referencia normativa:
-//! `doc-btq/DILITHIUM_PSBT_DESIGN.md` §2.2 y Apéndice A.
-//!
-//! ## Hoja acumuladora (m-of-n)
-//!
-//! ```text
-//! OP_0                                     # acc = 0
-//! for each pubkey pk[k] in script order:
-//!   OP_TOALTSTACK <pk[k]> OP_CHECKSIGDILITHIUM OP_FROMALTSTACK OP_ADD
-//! OP_m OP_GREATERTHANOREQUAL               # acc >= m
-//! ```
-//!
-//! Cada clave no firmante aporta un slot de firma **vacío** (semántica
-//! `OP_CHECKSIGADD` de BIP342). El orden de las pubkeys en el script es el
-//! orden dado por los co-firmantes (no sorted): todos deben registrar el mismo
-//! `m` y las mismas pubkeys en el mismo orden (`createdilithiummultisig`).
-//!
-//! ## Witness stack (normativo, `finalize.cpp`)
-//!
-//! ```text
-//! [sig[n-1], …, sig[1], sig[0], leaf_script, control_block]
-//! ```
-//!
-//! `sig[k]` = 2,421 B (2,420 sig + 1 sighash) si la clave `k` firmó, o vector
-//! vacío si no. La clave 0 se procesa primero → su slot queda **arriba** de la
-//! pila → los slots se empujan en **orden reverso** de claves.
-//!
-//! El control block de un árbol de una sola hoja es un byte: `0xc1`
-//! (`leaf_version 0xc0 | parity 1`, sin internal key).
+//! `OP_CHECKMULTISIGDILITHIUM` legacy. Firmas ML-DSA-87 (BTQ Core v0.6.0-testnet).
 
 use crate::btq::{
     compact_size, tagged_hash, BtqDilithiumAddress, BtqNetwork, BtqTransaction, CONTROL_BLOCK,
@@ -39,28 +11,22 @@ use crate::btq::{
 };
 use crate::dilithium::{btq_verify_raw, BtqDilithiumKeyPair};
 
-/// Tamaño de pubkey ML-DSA-44 (Dilithium2).
-pub const DILITHIUM_PUBKEY_SIZE: usize = 1312;
-/// Tamaño de firma cruda ML-DSA-44.
-pub const DILITHIUM_SIG_RAW_SIZE: usize = 2420;
+/// Tamaño de pubkey ML-DSA-87 (Dilithium5, BTQ Core v0.6.0).
+pub const DILITHIUM_PUBKEY_SIZE: usize = 2592;
+/// Tamaño de firma cruda ML-DSA-87.
+pub const DILITHIUM_SIG_RAW_SIZE: usize = 4627;
 /// Tamaño de firma con byte de sighash (valor PSBT / witness).
-pub const DILITHIUM_SIG_WITH_HASHTYPE_SIZE: usize = 2421;
+pub const DILITHIUM_SIG_WITH_HASHTYPE_SIZE: usize = 4628;
 
 /// Política multisig m-of-n: umbral + pubkeys en orden de script + red.
 #[derive(Debug, Clone)]
 pub struct BtqMultisigPolicy {
-    /// Número mínimo de firmas requeridas (m).
     pub threshold: u8,
-    /// Pubkeys ML-DSA-44 (1,312 B cada una) en el orden del script.
     pub pubkeys: Vec<Vec<u8>>,
     pub network: BtqNetwork,
 }
 
 impl BtqMultisigPolicy {
-    /// Crea una política m-of-n validando tamaños y umbral.
-    ///
-    /// Todos los co-firmantes deben usar el mismo `m` y las mismas pubkeys en
-    /// el mismo orden para producir la misma dirección P2MR.
     pub fn new(threshold: u8, pubkeys: Vec<Vec<u8>>, network: BtqNetwork) -> Result<Self, String> {
         let n = pubkeys.len();
         if n == 0 {
@@ -84,7 +50,7 @@ impl BtqMultisigPolicy {
         for (i, pk) in pubkeys.iter().enumerate() {
             if pk.len() != DILITHIUM_PUBKEY_SIZE {
                 return Err(format!(
-                    "pubkey[{}] must be {} bytes (ML-DSA-44), got {}",
+                    "pubkey[{}] must be {} bytes (ML-DSA-87), got {}",
                     i,
                     DILITHIUM_PUBKEY_SIZE,
                     pk.len()
@@ -98,18 +64,13 @@ impl BtqMultisigPolicy {
         })
     }
 
-    /// Número total de claves (n).
     pub fn num_keys(&self) -> usize {
         self.pubkeys.len()
     }
 
-    /// Construye la hoja acumuladora m-of-n.
-    ///
-    /// `OP_0` + n×(`OP_TOALTSTACK <pk> OP_CHECKSIGDILITHIUM OP_FROMALTSTACK
-    /// OP_ADD`) + `OP_m OP_GREATERTHANOREQUAL`.
     pub fn leaf_script(&self) -> Vec<u8> {
         let mut script = Vec::new();
-        script.push(0x00); // OP_0 — acumulador inicial
+        script.push(0x00); // OP_0
         for pk in &self.pubkeys {
             script.push(OP_TOALTSTACK);
             push_data(&mut script, pk);
@@ -117,14 +78,11 @@ impl BtqMultisigPolicy {
             script.push(OP_FROMALTSTACK);
             script.push(OP_ADD);
         }
-        script.push(0x50 + self.threshold); // OP_m (m en 1..=16)
+        script.push(0x50 + self.threshold);
         script.push(OP_GREATERTHANOREQUAL);
         script
     }
 
-    /// Merkle root del árbol de una sola hoja = hash de la hoja.
-    ///
-    /// `TaggedHash("TapLeaf", leaf_version || compact_size(script) || script)`.
     pub fn merkle_root(&self) -> [u8; 32] {
         let leaf_script = self.leaf_script();
         let mut leaf_data = Vec::new();
@@ -134,12 +92,10 @@ impl BtqMultisigPolicy {
         tagged_hash(b"TapLeaf", &[&leaf_data])
     }
 
-    /// Hash de la hoja (igual que merkle_root para árbol de una hoja).
     pub fn leaf_hash(&self) -> [u8; 32] {
         self.merkle_root()
     }
 
-    /// Dirección P2MR (witness v2) que compromete la hoja multisig.
     pub fn address(&self) -> BtqDilithiumAddress {
         BtqDilithiumAddress {
             merkle_root: self.merkle_root(),
@@ -147,12 +103,10 @@ impl BtqMultisigPolicy {
         }
     }
 
-    /// Control block de una sola hoja: `[0xc1]` (sin internal key).
     pub fn control_block(&self) -> Vec<u8> {
         vec![CONTROL_BLOCK]
     }
 
-    /// Índice (posición en el script) de una pubkey, si pertenece a la política.
     pub fn key_index(&self, pubkey: &[u8]) -> Option<usize> {
         self.pubkeys.iter().position(|pk| pk == pubkey)
     }
@@ -161,29 +115,23 @@ impl BtqMultisigPolicy {
 /// Firma parcial Dilithium de un co-firmante para un input P2MR.
 #[derive(Debug, Clone)]
 pub struct DilithiumPartialSig {
-    /// Pubkey ML-DSA-44 del firmante (1,312 B).
+    /// Pubkey ML-DSA-87 del firmante (2,592 B).
     pub pubkey: Vec<u8>,
-    /// Firma con byte de sighash: 2,420 B sig + 1 B `SIGHASH_ALL` = 2,421 B.
+    /// Firma con byte de sighash: 4,627 B sig + 1 B SIGHASH_ALL = 4,628 B.
     pub signature: Vec<u8>,
 }
 
 impl DilithiumPartialSig {
-    /// Bytes de firma crudos (sin el byte de sighash).
     pub fn sig_raw(&self) -> &[u8] {
         &self.signature[..DILITHIUM_SIG_RAW_SIZE]
     }
 
-    /// Byte de sighash (último byte).
     pub fn sighash_type(&self) -> u8 {
         self.signature[DILITHIUM_SIG_RAW_SIZE]
     }
 }
 
 /// Firma un input P2MR multisig con una clave, produciendo una firma parcial.
-///
-/// El sighash es BIP-342 (TapScript) con la hoja acumuladora, epoch `0x00`,
-/// `SIGHASH_ALL`. Cada co-firmante llama a esta función con su propia clave;
-/// las firmas parciales se combinan luego en [`finalize_witness`].
 pub fn sign_input(
     tx: &BtqTransaction,
     input_index: usize,
@@ -214,9 +162,6 @@ pub fn sign_input(
 }
 
 /// Verifica una firma parcial contra el sighash del input y la política.
-///
-/// Comprueba: pubkey autorizada, longitud 2,421, sighash `0x01`, y validez
-/// criptográfica ML-DSA-44. Fail-closed (rechaza ante cualquier anomalía).
 pub fn verify_partial_sig(
     tx: &BtqTransaction,
     input_index: usize,
@@ -248,21 +193,12 @@ pub fn verify_partial_sig(
 }
 
 /// Finaliza el witness de un input multisig a partir de firmas parciales.
-///
-/// Verifica cada firma parcial (fail-closed), exige al menos `m` firmas válidas
-/// de claves distintas, y ensambla el witness en orden reverso de claves con
-/// slots vacíos para las claves no firmantes:
-///
-/// ```text
-/// [sig[n-1], …, sig[1], sig[0], leaf_script, control_block]
-/// ```
 pub fn finalize_witness(
     tx: &BtqTransaction,
     input_index: usize,
     policy: &BtqMultisigPolicy,
     partial_sigs: &[DilithiumPartialSig],
 ) -> Result<Vec<Vec<u8>>, String> {
-    // Verificar y deduplicar por pubkey (una firma por clave).
     let mut by_key: Vec<Option<&DilithiumPartialSig>> = vec![None; policy.num_keys()];
     for partial in partial_sigs {
         verify_partial_sig(tx, input_index, policy, partial)?;
@@ -283,12 +219,11 @@ pub fn finalize_witness(
         ));
     }
 
-    // Slots en orden reverso de claves (clave 0 arriba de la pila).
     let mut witness = Vec::new();
     for slot in by_key.iter().rev() {
         match slot {
             Some(partial) => witness.push(partial.signature.clone()),
-            None => witness.push(Vec::new()), // slot vacío (clave no firmante)
+            None => witness.push(Vec::new()),
         }
     }
     witness.push(policy.leaf_script());
@@ -296,19 +231,18 @@ pub fn finalize_witness(
     Ok(witness)
 }
 
-/// Empuja un dato al script con la codificación pushdata mínima correcta.
 fn push_data(script: &mut Vec<u8>, data: &[u8]) {
     let len = data.len();
     if len < 0x4c {
         script.push(len as u8);
     } else if len <= 0xff {
-        script.push(0x4c); // OP_PUSHDATA1
+        script.push(0x4c);
         script.push(len as u8);
     } else if len <= 0xffff {
-        script.push(0x4d); // OP_PUSHDATA2
+        script.push(0x4d);
         script.extend_from_slice(&(len as u16).to_le_bytes());
     } else {
-        script.push(0x4e); // OP_PUSHDATA4
+        script.push(0x4e);
         script.extend_from_slice(&(len as u32).to_le_bytes());
     }
     script.extend_from_slice(data);
@@ -334,7 +268,7 @@ mod tests {
         let addr = policy.address();
         let mut tx = BtqTransaction::new();
         let spk = {
-            let mut s = vec![0x52, 0x20]; // OP_2 <32-byte root>
+            let mut s = vec![0x52, 0x20];
             s.extend_from_slice(&addr.merkle_root);
             s
         };
@@ -348,11 +282,8 @@ mod tests {
         let kps = [keypair(0x01), keypair(0x02), keypair(0x03)];
         let pubkeys: Vec<Vec<u8>> = kps.iter().map(|k| k.public_key_bytes()).collect();
         assert!(BtqMultisigPolicy::new(2, pubkeys.clone(), BtqNetwork::Testnet).is_ok());
-        // threshold 0 inválido
         assert!(BtqMultisigPolicy::new(0, pubkeys.clone(), BtqNetwork::Testnet).is_err());
-        // threshold > n inválido
         assert!(BtqMultisigPolicy::new(4, pubkeys.clone(), BtqNetwork::Testnet).is_err());
-        // pubkey de tamaño incorrecto
         let bad = vec![vec![0u8; 33]];
         assert!(BtqMultisigPolicy::new(1, bad, BtqNetwork::Testnet).is_err());
     }
@@ -361,14 +292,12 @@ mod tests {
     fn test_leaf_script_structure() {
         let (policy, _) = policy_2of3();
         let script = policy.leaf_script();
-        // OP_0 al inicio
         assert_eq!(script[0], 0x00);
-        // OP_m OP_GREATERTHANOREQUAL al final (m=2 → OP_2=0x52)
         assert_eq!(script[script.len() - 2], 0x52);
         assert_eq!(script[script.len() - 1], OP_GREATERTHANOREQUAL);
-        // 3 pubkeys de 1312 B → script ~ 3*(1+2+1312+1+1+1) + 3 = ~3960
-        assert!(script.len() > 3900);
-        assert!(script.len() < 4100);
+        // 3 pubkeys de 2592 B → script ~ 1 + 3*(1+3+2592+1+1+1) + 2 = 7800
+        assert!(script.len() > 7700);
+        assert!(script.len() < 7900);
     }
 
     #[test]
@@ -386,7 +315,6 @@ mod tests {
         let mut reversed = pk.clone();
         reversed.reverse();
         let p2 = BtqMultisigPolicy::new(2, reversed, BtqNetwork::Testnet).unwrap();
-        // Mismo conjunto de claves, distinto orden → distinta dirección.
         assert_ne!(p1.merkle_root(), p2.merkle_root());
     }
 
@@ -395,7 +323,7 @@ mod tests {
         let (policy, _) = policy_2of3();
         let addr = policy.address();
         let encoded = addr.to_bech32m().unwrap();
-        assert!(encoded.starts_with("tbtq1z")); // testnet HRP + witness v2
+        assert!(encoded.starts_with("tbtq1z"));
         let decoded = BtqDilithiumAddress::from_bech32m(&encoded).unwrap();
         assert_eq!(decoded.merkle_root, addr.merkle_root);
     }
@@ -411,7 +339,7 @@ mod tests {
         let (policy, kps) = policy_2of3();
         let tx = sample_tx(&policy);
         let partial = sign_input(&tx, 0, &policy, &kps[0]).unwrap();
-        assert_eq!(partial.signature.len(), 2421);
+        assert_eq!(partial.signature.len(), 4628);
         assert_eq!(partial.sighash_type(), SIGHASH_ALL);
         assert!(verify_partial_sig(&tx, 0, &policy, &partial).is_ok());
     }
@@ -428,17 +356,14 @@ mod tests {
     fn test_finalize_2of3_witness_layout() {
         let (policy, kps) = policy_2of3();
         let tx = sample_tx(&policy);
-        // Firmantes A (key 0) y B (key 1); C (key 2) no firma.
         let sig_a = sign_input(&tx, 0, &policy, &kps[0]).unwrap();
         let sig_b = sign_input(&tx, 0, &policy, &kps[1]).unwrap();
         let witness = finalize_witness(&tx, 0, &policy, &[sig_a, sig_b]).unwrap();
 
-        // n=3 slots + leaf_script + control_block = 5 elementos
         assert_eq!(witness.len(), 5);
-        // Orden reverso: stack[0]=key2 (vacío), stack[1]=sig_B, stack[2]=sig_A
         assert!(witness[0].is_empty()); // key 2 unsigned
-        assert_eq!(witness[1].len(), 2421); // sig_B (key 1)
-        assert_eq!(witness[2].len(), 2421); // sig_A (key 0)
+        assert_eq!(witness[1].len(), 4628); // sig_B
+        assert_eq!(witness[2].len(), 4628); // sig_A
         assert_eq!(witness[3], policy.leaf_script());
         assert_eq!(witness[4], vec![0xc1]);
     }
@@ -448,7 +373,6 @@ mod tests {
         let (policy, kps) = policy_2of3();
         let tx = sample_tx(&policy);
         let sig_a = sign_input(&tx, 0, &policy, &kps[0]).unwrap();
-        // Solo 1 firma para umbral 2 → debe fallar.
         assert!(finalize_witness(&tx, 0, &policy, &[sig_a]).is_err());
     }
 
@@ -458,7 +382,7 @@ mod tests {
         let tx = sample_tx(&policy);
         let mut sig_a = sign_input(&tx, 0, &policy, &kps[0]).unwrap();
         let sig_b = sign_input(&tx, 0, &policy, &kps[1]).unwrap();
-        sig_a.signature[0] ^= 0xff; // corromper firma
+        sig_a.signature[0] ^= 0xff;
         assert!(finalize_witness(&tx, 0, &policy, &[sig_a, sig_b]).is_err());
     }
 
@@ -469,7 +393,7 @@ mod tests {
         let mut sig_a = sign_input(&tx, 0, &policy, &kps[0]).unwrap();
         let sig_b = sign_input(&tx, 0, &policy, &kps[1]).unwrap();
         let last = sig_a.signature.len() - 1;
-        sig_a.signature[last] = 0x02; // SIGHASH_NONE → rechazado
+        sig_a.signature[last] = 0x02;
         assert!(finalize_witness(&tx, 0, &policy, &[sig_a, sig_b]).is_err());
     }
 
@@ -485,9 +409,8 @@ mod tests {
             .collect();
         let witness = finalize_witness(&tx, 0, &policy, &sigs).unwrap();
         assert_eq!(witness.len(), 5);
-        // Las 3 primeras posiciones son firmas (ninguna vacía).
-        assert!(witness[0].len() == 2421);
-        assert!(witness[1].len() == 2421);
-        assert!(witness[2].len() == 2421);
+        assert_eq!(witness[0].len(), 4628);
+        assert_eq!(witness[1].len(), 4628);
+        assert_eq!(witness[2].len(), 4628);
     }
 }

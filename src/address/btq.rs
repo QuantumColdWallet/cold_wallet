@@ -1,7 +1,7 @@
 //! BTQ address encoders.
 //!
 //! Soporta dos tipos de dirección en BTQ:
-//! - **P2MR** (`tbtq1z...`): Dilithium ML-DSA-44, resistente a cuántica.
+//! - **P2MR** (`tbtq1z...`): Dilithium ML-DSA-87, resistente a cuántica.
 //! - **P2WPKH** (`tbtq1q...`): ECDSA secp256k1, compatible con faucets/wallets BTQ.
 
 use crate::btq::{BtqDilithiumAddress, BtqNetwork};
@@ -11,7 +11,7 @@ use ripemd::Ripemd160;
 use secp256k1::{Secp256k1, SecretKey};
 use sha2::{Digest, Sha256};
 
-/// Dirección P2MR (Dilithium) — `tbtq1z...` / `qbtc1z...`
+/// Dirección P2MR (Dilithium ML-DSA-87) — `tbtq1z...` / `qbtc1z...`
 pub fn address(pq_pubkey: &[u8], network: &Network) -> Result<String, String> {
     let btq_net = if network.is_testnet() {
         BtqNetwork::Testnet
@@ -22,22 +22,18 @@ pub fn address(pq_pubkey: &[u8], network: &Network) -> Result<String, String> {
 }
 
 /// Dirección P2WPKH (ECDSA secp256k1) — `tbtq1q...` / `qbtc1q...`
-///
-/// Usa la misma clave clásica secp256k1 que Bitcoin. El HRP es `tbtq`
-/// (testnet) o `qbtc` (mainnet), witness version 0 (`Fe32::Q`).
 pub fn p2wpkh_address(privkey: &[u8; 32], testnet: bool) -> Result<String, String> {
     let secp = Secp256k1::new();
     let sk = SecretKey::from_slice(privkey).map_err(|e| e.to_string())?;
     let pk = secp256k1::PublicKey::from_secret_key(&secp, &sk);
-    let compressed = pk.serialize(); // 33 bytes
+    let compressed = pk.serialize();
 
     let sha = Sha256::digest(compressed);
-    let hash160 = Ripemd160::digest(sha); // 20 bytes
+    let hash160 = Ripemd160::digest(sha);
 
     let hrp_str = if testnet { "tbtq" } else { "qbtc" };
     let hrp = Hrp::parse(hrp_str).map_err(|e| e.to_string())?;
 
-    // Witness v0 = Fe32::Q (índice 0 del charset Bech32)
     segwit::encode(hrp, Fe32::Q, hash160.as_slice()).map_err(|e| e.to_string())
 }
 
