@@ -1,7 +1,7 @@
 # Quantum Wallet — cold_wallet
 
 [![CI](https://github.com/QuantumColdWallet/cold_wallet/actions/workflows/ci.yml/badge.svg)](https://github.com/QuantumColdWallet/cold_wallet/actions/workflows/ci.yml)
-![Release](https://img.shields.io/badge/release-v0.5.0-blue)
+![Release](https://img.shields.io/badge/release-v0.6.0-blue)
 ![License](https://img.shields.io/badge/license-Apache--2.0-green)
 ![Status](https://img.shields.io/badge/status-testnet%20%C2%B7%20audit--ready-orange)
 
@@ -10,7 +10,7 @@ backup Shamir 4-of-4, derivación HD y soporte nativo para **BTQ** (Bitcoin
 Quantum) con direcciones **P2MR** (BIP 360) y multisig Dilithium m-of-n
 coordinado por PSBT.
 
-> ⚠️ **v0.5.0 es testnet/regtest — "listo para auditoría", NO mainnet-ready.**
+> ⚠️ **v0.6.0 es testnet/regtest — "listo para auditoría", NO mainnet-ready.**
 > El CLI rechaza mainnet por diseño. No usar con fondos reales hasta
 > completar la auditoría externa (ver [`AUDIT_SCOPE.md`](AUDIT_SCOPE.md)).
 
@@ -18,7 +18,7 @@ coordinado por PSBT.
 
 | Componente | Estado |
 |------------|--------|
-| Core PQ: ML-DSA-87 (wallet) + ML-DSA-44 (BTQ on-chain) | ✅ |
+| Core PQ: ML-DSA-87 (wallet + BTQ on-chain) | ✅ |
 | Backup Shamir 4-of-4 sobre GF(256) | ✅ |
 | HD BIP32 + migración BIP39 + HD Dilithium con vectores | ✅ |
 | Aislamiento de claves clásicas por red (BIP-44/84, BTQ account=1) | ✅ |
@@ -133,7 +133,7 @@ gpg --verify quantum-wallet-testnet-0.5.0-linux-x86_64.tar.gz.asc \
 ```text
 src/
   btq.rs / btq_multisig.rs / btq_psbt.rs   # P2MR, multisig, PSBT (BTQ)
-  dilithium.rs / hd_dilithium.rs           # ML-DSA-44/87, HD PQ
+  dilithium.rs / hd_dilithium.rs           # ML-DSA-87, HD PQ
   hd.rs / bip39_migration.rs               # BIP32, migración BIP39
   shamir.rs / gf256.rs                     # backup 4-of-4
   monitoring.rs / monitoring/live.rs       # exposición PQ + reportes live

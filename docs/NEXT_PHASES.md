@@ -347,7 +347,7 @@ iOS	❌ No existe	Puente Swift + Secure Enclave
 Desktop GUI	❌ No existe	Tauri / egui / Qt
 Recovery flow	❌ No existe	Documentar backup, SLIP-39 opcional
 Paper backup	❌ No existe	Plantilla imprimible
-La JNI actual no es StrongBox real — genera keypair en software. Para producción Android necesitas AndroidKeyStore + KeyMint y verificar que ML-DSA-44 esté soportado (Android 14+ tiene ML-DSA en KeyMint, verifica tu target).
+La JNI actual no es StrongBox real — genera keypair en software. Para producción Android necesitas AndroidKeyStore + KeyMint y verificar que ML-DSA-87 (Dilithium5) esté soportado por el KeyMint del dispositivo objetivo (Android 14+ tiene ML-DSA en KeyMint, pero no todos los OEM implementan Level 5).
 
 PRIORIDAD 5 — Extensiones (después de mainnet)
 PSBT con annex (0x50 en BIP341)
@@ -533,13 +533,13 @@ Aquí hay trabajo grande no hecho que no aparece en tu documento de fases:
 Componente	Estado real	Falta
 Core Rust	✅ 256 tests	—
 CLI qwallet-testnet	✅	—
-Android (android.rs)	🟡 StrongBox SIMULADO — genera keypair en software	App real, AndroidKeyStore, KeyMint + verificar ML-DSA-44 en Android 14+
+Android (android.rs)	🟡 StrongBox SIMULADO — genera keypair en software	App real, AndroidKeyStore, KeyMint + verificar ML-DSA-87 en Android 14+
 iOS	❌ No existe	Puente Swift + Secure Enclave (¿soporta ML-DSA? — probablemente no hasta iOS 18+)
 Desktop GUI	❌ No existe	Tauri / egui / Qt
 Recovery flow	❌ No existe	Documentar backup, opcional SLIP-39
 Paper backup	❌ No existe	Plantilla imprimible
 Onboarding	❌ No existe	—
-La JNI actual es un stub. El comentario en android.rs dice "In a real implementation, this would call the StrongBox KeyMint API" — en producción Android necesitas AndroidKeyStore real y validar que ML-DSA-44 esté soportado por el KeyMint del dispositivo objetivo (no todos los OEM lo implementan igual).
+La JNI actual es un stub. El comentario en android.rs dice "In a real implementation, this would call the StrongBox KeyMint API" — en producción Android necesitas AndroidKeyStore real y validar que ML-DSA-87 (Dilithium5) esté soportado por el KeyMint del dispositivo objetivo (no todos los OEM implementan Level 5).
 
 ⚪ PRIORIDAD 5 — Extensiones (post-mainnet)
 PSBT con annex (0x50 BIP341)

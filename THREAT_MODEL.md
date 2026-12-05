@@ -1,4 +1,4 @@
-# Threat Model — Quantum Wallet v0.5.0
+# Threat Model — Quantum Wallet v0.6.0
 
 Documento de modelo de amenazas para la auditoría interna/externa. Complementa
 `SECURITY.md` (divulgación) y `AUDIT_SCOPE.md` (alcance de auditoría).
@@ -45,7 +45,7 @@ Documento de modelo de amenazas para la auditoría interna/externa. Complementa
    en git; mitigado con rotación + purga + barrido (ver SECURITY.md).**
 4. Los endpoints RPC públicos son solo lectura para monitoreo; para envío,
    el usuario puede usar nodo propio (recomendado).
-5. Mainnet NO está soportado operativamente en v0.5.0 (el CLI rechaza
+5. Mainnet NO está soportado operativamente en v0.6.0 (el CLI rechaza
    mainnet); el riesgo de fondos reales en producción es nulo por diseño.
 
 ## 4. Superficie de ataque y mitigaciones
@@ -53,7 +53,7 @@ Documento de modelo de amenazas para la auditoría interna/externa. Complementa
 | Vector | Mitigación actual | Residual |
 |--------|-------------------|----------|
 | Seeds en git/historial | `.gitignore` wallets/backups; purga de historial ejecutada; rotación | Forks/cachés externos del repo previo |
-| Shor sobre pubkey expuesta (BTC P2PK/P2TR, P2WPKH gastado; ETH nonce>0; SOL siempre) | P2MR Dilithium (ML-DSA-44) en BTQ; monitoring PQ con alertas (`monitoring::live`) | Cadenas clásicas siguen vulnerables hasta migrar |
+| Shor sobre pubkey expuesta (BTC P2PK/P2TR, P2WPKH gastado; ETH nonce>0; SOL siempre) | P2MR Dilithium (ML-DSA-87) en BTQ; monitoring PQ con alertas (`monitoring::live`) | Cadenas clásicas siguen vulnerables hasta migrar |
 | Grover sobre hashes | Hash160/Keccak ~128 bits efectivos; sin acción práctica | Direcciones reutilizadas |
 | Bug consensus-critical BTQ (hoja acumuladora, sighash, control block, witness) | 13 tests multisig + 7 PSBT + interop byte-match contra nodo real + tx confirmada en testnet | **Auditoría externa pendiente** (consensus-critical) |
 | Orden de pubkeys multisig | Orden dado (no sorted); todos los co-firmantes registran mismo m y orden | Coordinación humana requerida |
@@ -66,7 +66,7 @@ Documento de modelo de amenazas para la auditoría interna/externa. Complementa
 | Backup Shamir | 4-of-4 sobre GF(256); shares independientes | Pérdida de 1 share = pérdida total (sin redundancia) |
 | Derivación HD | BIP32 con vectores; aislamiento por red (Fase 1.1, account=1 BTQ) | BREAKING: addresses pre-1.1 distintas (fondos antiguos requieren binario legacy para barrer) |
 
-## 5. Fuera de alcance (v0.5.0)
+## 5. Fuera de alcance (v0.6.0)
 
 - Mainnet (bloqueado en CLI hasta v1.0 post-auditoría).
 - iOS / Secure Enclave (no existe puente).
@@ -77,7 +77,7 @@ Documento de modelo de amenazas para la auditoría interna/externa. Complementa
 
 ## 6. Riesgos aceptados explícitamente
 
-1. v0.5.0 es "listo para auditoría", no "mainnet-ready".
+1. v0.6.0 es "listo para auditoría", no "mainnet-ready".
 2. Los fondos de prueba en testnet no tienen valor económico; el incidente
    de seeds se mitigó por completitud del proceso, no por valor en riesgo.
 3. El monitoreo live depende de explorers públicos de terceros (solo

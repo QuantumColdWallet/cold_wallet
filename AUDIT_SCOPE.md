@@ -1,4 +1,4 @@
-# Audit Scope — Quantum Wallet v0.5.0 (BTQ / P2MR / Dilithium)
+# Audit Scope — Quantum Wallet v0.6.0 (BTQ / P2MR / Dilithium)
 
 Paquete de alcance para la auditoría externa de seguridad. Objetivo: validar
 que la construcción de scripts, sighash, witness y PSBT para BTQ (fork de
@@ -7,10 +7,13 @@ caminos, no solo el camino feliz validado en testnet.
 
 ## 1. Contexto
 
-- Nodo de referencia: `btq-ag/btq-core` v0.5.0 (binarios `btqd`/`btq-cli`).
-- Wallet: crate Rust `quantum-wallet` v0.5.0, CLI `qwallet-testnet`.
-- Estado: multisig 2-of-3 Dilithium + PSBT financiado **confirmado en BTQ
-  testnet** (evidencia: `docs/evidence/btq-p2mr-p2mr-confirmed.md`).
+- Nodo de referencia: `btq-ag/btq-core` v0.6.0-testnet (binarios `btqd`/`btq-cli`);
+  consenso Dilithium5-only, fresh genesis.
+- Wallet: crate Rust `quantum-wallet` v0.6.0, CLI `qwallet-testnet`.
+- Estado: P2MR ML-DSA-87 **confirmado en BTQ v0.6.0-testnet** (receive +
+  spend; evidencia: `docs/evidence/btq-dilithium5-p2mr-validated.md`). La
+  evidencia histórica de multisig 2-of-3 ML-DSA-44 (v0.5.0) se conserva en
+  `docs/evidence/btq-p2mr-p2mr-confirmed.md`.
 - Mainnet bloqueado en CLI hasta completar esta auditoría.
 
 ## 2. Dentro de alcance (consensus-critical)
@@ -23,10 +26,10 @@ caminos, no solo el camino feliz validado en testnet.
 | Sighash | `src/btq_psbt.rs`, `src/chains/bitcoin.rs` | BIP-341/342 TapSighash, epoch 0x00, spend_type 0x02, key_version 0, codesep_pos 0xffffffff; solo SIGHASH_ALL=0x01 (0x00 rechazado por consensus para Dilithium); annex ausente |
 | Witness stack | `src/btq.rs`, `src/tx/btq.rs` | orden reverso `[sig[n-1],…,sig[0], leaf_script, control_block]`; vector vacío para claves no firmantes |
 | PSBT BTQ | `src/btq_psbt.rs` | typed fields 0x19 (leaf script), 0x1A (merkle root), 0x1B (partial sig: key=pubkey‖leaf_hash, value=sig‖sighash); `witness_utxo` con amount+scriptPubKey repoblado tras deserializar; combine/finalize |
-| Firmas ML-DSA-44 | `src/dilithium.rs` | pubkey 1312 B, sig raw 2420 B, sig+sighash 2421 B; determinismo; verificación |
+| Firmas ML-DSA-87 | `src/dilithium.rs` | pubkey 2592 B, sig raw 4627 B, sig+sighash 4628 B; determinismo; verificación |
 | HD Dilithium | `src/hd_dilithium.rs` | derivación determinista desde seed; vectores de test |
 | Envío P2MR/P2WPKH BTQ | `src/tx/btq.rs` | selección de UTXOs, change, serialización, broadcast |
-| Cliente RPC nodo | `src/rpc/btq_node.rs` | formas de respuesta reales v0.5.0 (objetos, `leaf_script`, `p2mr_id`) |
+| Cliente RPC nodo | `src/rpc/btq_node.rs` | formas de respuesta reales de btq-core v0.6.0-testnet (objetos, `leaf_script`, `p2mr_id`) |
 
 ## 3. Dentro de alcance (cripto y claves, no consensus)
 
@@ -46,7 +49,7 @@ caminos, no solo el camino feliz validado en testnet.
 - Endpoints de terceros (explorers, RPCs públicos).
 - UI/UX, Android JNI (stub simulado, no production-ready), QKD simulado,
   features experimentales (`tock`, `pbit`, `sidechannel`, `noise`).
-- Mainnet (no soportado en v0.5.0).
+- Mainnet (no soportado en v0.6.0).
 
 ## 5. Vectores y evidencia existente
 

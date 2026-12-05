@@ -2,7 +2,7 @@
 
 ## Estado del proyecto
 
-`quantum-wallet` v0.5.0 es un wallet frío post-cuántico **validado en
+`quantum-wallet` v0.6.0 es un wallet frío post-cuántico **validado en
 testnet/regtest**. NO está auditado externamente y NO debe usarse en mainnet
 con fondos reales hasta completar la auditoría de seguridad (ver
 `AUDIT_SCOPE.md` y `docs/ROADMAP.md`).
@@ -31,7 +31,7 @@ Prioridad máxima (consensus-critical / fondos):
 
 - `src/btq_multisig.rs`, `src/btq_psbt.rs`, `src/btq.rs` — scripts P2MR,
   hoja acumuladora Dilithium, sighash BIP-342, control block, PSBT.
-- `src/dilithium.rs`, `src/hd_dilithium.rs` — ML-DSA-44/87, derivación HD.
+- `src/dilithium.rs`, `src/hd_dilithium.rs` — ML-DSA-87 (Dilithium5), derivación HD.
 - `src/tx/` — construcción y firma de transacciones (BTC/BTQ/ETH/SOL).
 - `src/shamir.rs`, `src/gf256.rs` — backup Shamir 4-of-4 sobre GF(256).
 - `src/hd.rs`, `src/bip39_migration.rs` — BIP32, migración BIP39.

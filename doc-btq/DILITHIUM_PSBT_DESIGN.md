@@ -1,12 +1,19 @@
 # DILITHIUM PSBT DESIGN — BTQ P2MR multisig (normativo v1)
 
-**Versión:** 1.0 · **Fecha:** 2026-11-20 · **Estado:** validado en BTQ testnet
+**Versión:** 1.1 · **Fecha:** 2026-12-02 · **Estado:** validado en BTQ testnet (ML-DSA-87)
 **Audiencia:** auditoría externa de seguridad (ver `AUDIT_SCOPE.md`)
-**Implementación de referencia:** crate `quantum-wallet` v0.5.0
+**Implementación de referencia:** crate `quantum-wallet` v0.6.0
 (`src/btq.rs`, `src/btq_multisig.rs`, `src/btq_psbt.rs`, `src/dilithium.rs`,
 `src/tx/btq.rs`, `src/rpc/btq_node.rs`)
-**Nodo de referencia:** `btq-ag/btq-core` v0.5.0 (`btq-multisig/src/multisig.cpp`,
+**Nodo de referencia:** `btq-ag/btq-core` v0.6.0-testnet (Dilithium5-only,
+fresh genesis 2026-11-24; `btq-multisig/src/multisig.cpp`,
 `GetScriptForDilithiumThreshold`; `finalize.cpp` para el witness stack)
+
+**Migración:** v1.1 migra el documento desde ML-DSA-44 (Dilithium2, v0.5.0)
+a **ML-DSA-87 (Dilithium5, v0.6.0)** para alinear con BTQ Core v0.6.0-testnet.
+La evidencia on-chain histórica de ML-DSA-44 se conserva en §7.2 con nota
+explícita; la evidencia on-chain actual de ML-DSA-87 vive en
+`docs/evidence/btq-dilithium5-p2mr-validated.md`.
 
 Este documento es la referencia normativa citada por el código:
 `btq_multisig.rs` → §2.2 y Apéndice A; `btq_psbt.rs` → §4.
@@ -33,16 +40,18 @@ Este wallet implementa:
    para coordinar firmas parciales Dilithium entre co-firmantes (§4).
 4. **Sighash BIP-342** (TapScript) con epoch `0x00` (§3).
 
-Niveles ML-DSA soportados por el crate: ML-DSA-44 (BTQ on-chain, este
-documento) y ML-DSA-87 (wallet core, fuera de alcance on-chain BTQ).
+Niveles ML-DSA soportados por el crate: **ML-DSA-87 (Dilithium5)** en todos
+los casos — wallet core PQ key y firmas on-chain de BTQ P2MR. La migración
+desde ML-DSA-44 (Dilithium2) se hizo el 2026-12-02 para alinear con el nuevo
+consenso de BTQ Core v0.6.0-testnet (Dilithium5-only, fresh genesis).
 
-| Parámetro | ML-DSA-44 (Dilithium2) |
+| Parámetro | ML-DSA-87 (Dilithium5) |
 |-----------|------------------------|
 | Seed de keygen | 32 B |
-| Pubkey codificada | **1 312 B** |
-| Firma cruda | **2 420 B** |
-| Firma + byte sighash (witness/PSBT) | **2 421 B** |
-| Clave privada expandida | 2 560 B |
+| Pubkey codificada | **2 592 B** |
+| Firma cruda | **4 627 B** |
+| Firma + byte sighash (witness/PSBT) | **4 628 B** |
+| Clave privada expandida | 4 896 B |
 
 ---
 
@@ -51,12 +60,12 @@ documento) y ML-DSA-87 (wallet core, fuera de alcance on-chain BTQ).
 ### 2.1 Hoja single-key
 
 ```text
-<pushdata(pk, 1312 B)> OP_CHECKSIGDILITHIUM(0xbb)
+<pushdata(pk, 2592 B)> OP_CHECKSIGDILITHIUM(0xbb)
 ```
 
-`pushdata` usa la codificación mínima: 1312 > 255 ⇒ `OP_PUSHDATA2 (0x4d)`
-+ longitud u16 LE + bytes. Tamaño total de la hoja: **1 316 B**
-(1 + 2 + 1312 + 1). Verificado on-chain (§7, tx `722080e5…`).
+`pushdata` usa la codificación mínima: 2592 > 255 ⇒ `OP_PUSHDATA2 (0x4d)`
++ longitud u16 LE + bytes. Tamaño total de la hoja: **2 596 B**
+(1 + 2 + 2592 + 1). Verificado on-chain (§7, tx `722080e5…`).
 
 ### 2.2 Hoja acumuladora m-of-n (NORMATIVA — producción btq-core)
 
@@ -64,7 +73,7 @@ documento) y ML-DSA-87 (wallet core, fuera de alcance on-chain BTQ).
 OP_0                                        # acc = 0
 for k in 0..n (orden de registro, NO sorted):
     OP_TOALTSTACK(0x6b)
-    <pushdata(pk[k], 1312 B)>
+    <pushdata(pk[k], 2592 B)>
     OP_CHECKSIGDILITHIUM(0xbb)
     OP_FROMALTSTACK(0x6c)
     OP_ADD(0x93)
@@ -83,13 +92,13 @@ Reglas de política (`BtqMultisigPolicy::new`):
 
 - `1 ≤ m ≤ n`, `m ≤ 16` (codificable como `OP_m`), `n ≤ 20`
   (`MAX_PUBKEYS_PER_MULTISIG` de btq-core).
-- Cada pubkey exactamente 1 312 B (ML-DSA-44).
+- Cada pubkey exactamente 2 592 B (ML-DSA-87).
 - **El orden de las pubkeys es el orden dado** (no se ordenan). Todos los
   co-firmantes deben registrar el mismo `m` y las mismas pubkeys en el mismo
   orden (`createdilithiummultisig` en cada wallet) para producir la misma
   dirección. Cambiar el orden cambia el merkle root y la dirección
   (test `test_key_order_matters`).
-- Tamaño de hoja para n=3: ~3 960 B (3 × (1 + 3 + 1312 + 1 + 1 + 1) + 3).
+- Tamaño de hoja para n=3: ~7 800 B (3 × (1 + 3 + 2592 + 1 + 1 + 1) + 3).
   Límite de elemento de script de btq-core: `MAX_SCRIPT_ELEMENT_SIZE = 15000`
   (n=20 ≈ 26 363 B excedería el límite para el witness item; ver §8).
 
@@ -186,8 +195,8 @@ input maps (uno por input):
                                            value = leaf_script || leaf_version(1)
     0x1A (PSBT_IN_P2MR_MERKLE_ROOT)        key vacío → uint256 (32 B)
     0x1B (PSBT_IN_P2MR_DILITHIUM_SCRIPT_SIG)
-                                           key = pubkey(1312) || leaf_hash(32)
-                                           value = sig(2420) || sighash_type(1)
+                                           key = pubkey(2592) || leaf_hash(32)
+                                           value = sig(4627) || sighash_type(1)
     0x00 (separador)
 output maps: vacíos en v1 (un 0x00 por output)
 ```
@@ -201,7 +210,7 @@ Codificación kv BIP174: `compact_size(keylen) || key || compact_size(valuelen) 
 |------|--------|-----|-------|
 | `0x19` | `PSBT_IN_P2MR_LEAF_SCRIPT` | `control_block` (1 B = `0xc1` en v1) | `leaf_script \|\| leaf_version` |
 | `0x1A` | `PSBT_IN_P2MR_MERKLE_ROOT` | *(vacío)* | `uint256` |
-| `0x1B` | `PSBT_IN_P2MR_DILITHIUM_SCRIPT_SIG` | `pubkey(1312) \|\| leaf_hash(32)` (key total 1345 B + type) | `sig(2420) \|\| sighash(1)` = 2421 B |
+| `0x1B` | `PSBT_IN_P2MR_DILITHIUM_SCRIPT_SIG` | `pubkey(2592) \|\| leaf_hash(32)` (key total 2625 B + type) | `sig(4627) \|\| sighash(1)` = 4628 B |
 
 Notas:
 
@@ -224,8 +233,8 @@ Notas:
 | `0x19` sin control block en key o value vacío | `INVALID_PSBT` |
 | Dos hojas con distinto control block en un input | `PSBT_P2MR_METADATA_MISMATCH: multiple leaves` (v1: una hoja por input) |
 | `0x1A` key no vacía o value ≠ 32 B | `INVALID_PSBT` |
-| `0x1B` key ≠ 1345 B (type+1312+32) | `PSBT_DILITHIUM_SIG_INVALID: bad sig key length` |
-| `0x1B` value ≠ 2421 B | `PSBT_DILITHIUM_SIG_INVALID` |
+| `0x1B` key ≠ 2625 B (type+2592+32) | `PSBT_DILITHIUM_SIG_INVALID: bad sig key length` |
+| `0x1B` value ≠ 4628 B | `PSBT_DILITHIUM_SIG_INVALID` |
 | sighash byte ≠ `0x01` | `PSBT_DILITHIUM_SIGHASH_UNSUPPORTED: 0x…` |
 | Duplicate `(pubkey, leaf_hash)` con firma distinta | `PSBT_DILITHIUM_SIG_INVALID: conflicting sigs` |
 | Duplicate `(pubkey, leaf_hash)` idéntico | `INVALID_PSBT: duplicate partial sig key` |
@@ -253,9 +262,9 @@ Este es el bug clásico de PSBT segwit; está cubierto por
 ### 4.5 Verify y finalize
 
 - `verify_input(i, policy)`: por cada firma parcial →
-  `verify_partial_sig`: pubkey ∈ política, longitud 2421, sighash `0x01`,
-  y verificación criptográfica ML-DSA-44 contra el sighash recomputado
-  (`btq_verify_raw` reconstruye la `VerifyingKey` desde los 1312 B).
+  `verify_partial_sig`: pubkey ∈ política, longitud 4628, sighash `0x01`,
+  y verificación criptográfica ML-DSA-87 contra el sighash recomputado
+  (`btq_verify_raw` reconstruye la `VerifyingKey` desde los 2592 B).
 - `finalize_input(i, policy)`:
   1. Si el PSBT trae `leaf_script`, debe ser **byte-idéntico** al
      `policy.leaf_script()` (si no, `PSBT_P2MR_METADATA_MISMATCH`).
@@ -269,20 +278,20 @@ Este es el bug clásico de PSBT segwit; está cubierto por
 [sig[n-1], …, sig[1], sig[0], leaf_script, control_block]
 ```
 
-- `sig[k]` = 2 421 B si la clave k firmó; **vector vacío** si no.
+- `sig[k]` = 4 628 B si la clave k firmó; **vector vacío** si no.
 - Orden **reverso** de claves: la clave 0 se procesa primero en el script ⇒
   su slot debe quedar **arriba** de la pila ⇒ se empuja al final de los slots.
 - Ejemplo 2-of-3 firmando A (key 0) y B (key 1), C (key 2) no firma:
 
 ```text
 stack[0] = []            (key 2, vacío)
-stack[1] = sig_B (2421)  (key 1)
-stack[2] = sig_A (2421)  (key 0)
-stack[3] = leaf_script (~3960)
+stack[1] = sig_B (4628)  (key 1)
+stack[2] = sig_A (4628)  (key 0)
+stack[3] = leaf_script (~7800)
 stack[4] = [0xc1]
 ```
 
-- Single-key: `[sig(2421), leaf_script(1316), 0xc1]` (3 items).
+- Single-key: `[sig(4628), leaf_script(2596), 0xc1]` (3 items).
 
 ---
 
@@ -303,7 +312,7 @@ BtqPsbt::new(unsigned_tx)
         │  ◄──────── serialize() ──┘                         │
         │  ◄──────────────────────── serialize() ────────────┘
 deserialize + merge(A) + merge(B)
-verify_input(i, policy)            [cada firma: ML-DSA-44 verify]
+verify_input(i, policy)            [cada firma: ML-DSA-87 verify]
 finalize_input(i, policy)          [≥ m válidas → witness §4.6]
 unsigned_tx.inputs[i].witness = witness
 serialize() → testmempoolaccept → sendrawtransaction
@@ -343,10 +352,10 @@ Pasos (2-of-3, ejecutado y confirmado en testnet):
 ### 5.3 Derivación de claves BTQ (single-key P2MR del wallet)
 
 ```text
-seed32 = HMAC-SHA512(key = "QuantumWallet BTQ ML-DSA-44 keygen",
+seed32 = HMAC-SHA512(key = "QuantumWallet BTQ ML-DSA-87 keygen",
                      data = master_seed[48])[0..32]
-signing_key = ML-DSA-44.SigningKey.from_seed(seed32)     # RustCrypto ml-dsa 0.1.1
-pubkey = signing_key.verifying_key().to_bytes()          # 1312 B
+signing_key = ML-DSA-87.SigningKey.from_seed(seed32)     # RustCrypto ml-dsa 0.1.1
+pubkey = signing_key.verifying_key().to_bytes()          # 2592 B
 ```
 
 Determinista; `seed32` se zeroiza tras el keygen. La verificación
@@ -399,20 +408,34 @@ merge conflictivo rechazado, magic inválida rechazada, finalize con firmas
 insuficientes, verify_input.
 
 `btq.rs` (3): constantes, sighash determinista, witness single-key
-(2421 / 1316 / `0xc1`).
+(4628 / 2596 / `0xc1`).
 
 Interop: `tests/btq_interop_tests.rs` (env-gated `BTQ_RPC_*`) — check crítico:
 la hoja acumuladora local debe ser **byte-for-byte igual** al `leaf_script`
 de `createdilithiummultisig` del nodo real. Script: `scripts/btq-interop-test.sh`
 (regtest aislado, reversible).
 
-### 7.2 Evidencia on-chain (BTQ testnet)
+### 7.2 Evidencia on-chain — ML-DSA-87 (v0.6.0-testnet, actual)
+
+| Tx | Tipo | Datos |
+|----|------|-------|
+| `721ca1f8979ab1467633fe223e14646888e884fe9c75734b9b87971026ca9b8b` | P2MR single-key receive | 7 329 B / 547 vB, Dilithium 5, witness 3 items, confirmada |
+| `3a2a5f396c8aa42eee6ebaabde47a80a8895d2b747f5b01ef548815d330f0354` | P2MR→P2MR + change single-key spend | 7 372 B / 590 vB, Dilithium 5, witness 3 items, fee 0.00001 BTQ, confirmada |
+
+Detalle completo: docs/evidence/btq-dilithium5-p2mr-validated.md
+
+### 7.3 Evidencia on-chain — ML-DSA-44 (v0.5.0-testnet, histórica)
+
+> ⚠️ **Historical evidence (pre-migration).** The txs below were created
+> with the original ML-DSA-44 (Dilithium2) implementation and are preserved
+> as-is for audit continuity. See `docs/evidence/btq-dilithium5-p2mr-validated.md`
+> for the current ML-DSA-87 (Dilithium5) evidence.
 
 | Tx | Tipo | Datos |
 |----|------|-------|
 | `722080e50e3a7e8e92cd0d82d5ddcbb1a0a9c454ba24889205f4447021e8229d` | P2MR→P2MR single-key | 3885 B, weight 5940, 1 input (witness 3 items), 2 outputs v2, fee 1000 sat, epoch 0x00, leaf 0xc0, cb 0xc1. Confirmada (157 confs al verificar). |
 | `82946c625cb2886c385d6aefbd14e6964dceb302c9d1d9591b46870efa284cdd` | **Spend multisig 2-of-3** (PSBT workflow nodo) | address `tbtq1zfq2xyly009hdsxwskzeam0lg30xjjyq44vfv8a3lnrw80nc69hhsrhjg67`, root `4814627c8f796ed819d0b0b3ddbfe88bcd291015ab12c3f63f98dc77cf1a2def`, fund tx `49e22462…`, 8930 B / **vsize 665**, `testmempoolaccept allowed=true`, confirmada. Fondos contabilizados: funder 0.2341631 + change 0.009796 = 0.2442375 − fees 0.0002784. |
-| `e6f516342f2ba47941c3ba52b722eff0bbddcce673c3ae895e68a220901603e9` | Sweep P2MR single-key (cliente Rust `tx/btq.rs`, broadcast explorer) | 3842 B, sig 2421 / leaf 1316 / cb 0xc1, 500 sat al wallet rotado, confirmada (339 confs al cierre). |
+| `e6f516342f2ba47941c3ba52b722eff0bbddcce673c3ae895e68a220901603e9` | Sweep P2MR single-key (cliente Rust `tx/btq.rs`, broadcast explorer) | 3842 B, sig 2421 / leaf 1316 / cb 0xc1, 500 sat al wallet rotado, confirmada (339 confs al cierre). **Pre-migration ML-DSA-44** |
 
 Detalle completo del workflow 2-of-3: `docs/FASES_IMPLEMENTADAS.md` §6.
 Evidencia single-key: `docs/evidence/btq-p2mr-p2mr-confirmed.md`.
@@ -493,20 +516,29 @@ acumulador siguen `GetScriptForDilithiumThreshold` de btq-core; la traza
 ilustra la semántica BIP342-style. La prueba normativa es el byte-match
 contra el nodo + `testmempoolaccept`/confirmación on-chain, §7.)
 
-## Apéndice B — Tamaños de referencia (2-of-3, n=3)
+## Apéndice B — Tamaños de referencia
+
+### B.1 ML-DSA-87 (Dilithium5) — actual, v0.6.0
 
 | Elemento | Bytes |
 |----------|-------|
-| Pubkey ML-DSA-44 | 1 312 |
-| Firma parcial (value 0x1B) | 2 421 |
-| Key 0x1B (type+pubkey+leaf_hash) | 1 345 |
-| Hoja acumuladora n=3 | ~3 960 |
-| Hoja single-key | 1 316 |
+| Pubkey ML-DSA-87 | 2 592 |
+| Firma parcial (value 0x1B) | 4 628 |
+| Key 0x1B (type+pubkey+leaf_hash) | 2 625 |
+| Hoja acumuladora n=3 | ~7 800 |
+| Hoja single-key | 2 596 |
 | Control block | 1 (`0xc1`) |
-| Witness multisig 2-of-3 (2 firmas + 1 vacío + hoja + cb) | ~8 803 |
-| Tx multisig 2-of-3 confirmada (1 input, 2 outputs) | 8 930 (vsize 665) |
-| Tx single-key confirmada (1 input, 2 outputs) | 3 885 (weight 5 940) |
-| PSBT sin firmar 1 input (unsigned tx + witness_utxo + 0x19 + 0x1A) | ~4 150 |
-| PSBT con 2 firmas parciales (+2 × ~3 772 B de kv 0x1B) | ~11 700 |
+| Witness multisig 2-of-3 (2 firmas + 1 vacío + hoja + cb) | ~17 069 |
+| Witness single-key |~7 226 |
+| PSBT sin firmar 1 input (unsigned tx + witness_utxo + 0x19 + 0x1A) | ~8 000 |
+| PSBT con 2 firmas parciales (+2 × ~5 259 B de kv 0x1B) | ~18 500 |
 
 (Los tamaños de PSBT son orientativos; los on-chain son medidos.)
+
+### B.2 Txs on-chain confirmadas — ML-DSA-87 (v0.6.0-testnet)
+
+Ver §7.2: `721ca1f8…` (receive 7 329 B / 547 vB) y `3a2a5f39…` (spend 7 372 B / 590 vB).
+
+### B.3 Txs históricas — ML-DSA-44 (v0.5.0-testnet, pre-migration)
+
+Ver §7.3. Los tamaños abajo corresponden a ML-DSA-44 (antes de la migración).

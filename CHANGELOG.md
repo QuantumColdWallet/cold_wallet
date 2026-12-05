@@ -4,6 +4,29 @@ Todos los cambios notables de este proyecto se documentan aquí.
 Formato basado en [Keep a Changelog](https://keepachangelog.com/);
 versionado [SemVer](https://semver.org/).
 
+## [0.6.0] — 2026-12-02
+
+Migración de consenso a **BTQ Core v0.6.0-testnet (Dilithium5-only, fresh
+genesis)**. ⚠️ BREAKING: las firmas P2MR pasan de ML-DSA-44 (Dilithium2) a
+**ML-DSA-87 (Dilithium5)** — pubkey 2 592 B, firma cruda 4 627 B (+1 de
+sighash). Claves y direcciones derivadas con 0.5.0 no son válidas en la nueva
+testnet de BTQ.
+
+### Changed
+
+- `BtqDilithiumKeyPair` y todas las rutas P2MR (`src/btq.rs`, multisig, PSBT,
+  `src/tx/btq.rs`, CLI `sign-raw-p2mr`) usan ML-DSA-87.
+- Domain tag de derivación BTQ: `QuantumWallet BTQ ML-DSA-87 keygen`; las
+  claves derivadas de un mismo seed cambian respecto a 0.5.0.
+- WIF BTQ: SK expandida 4 896 B + PK 2 592 B; witness single-key 2 596 B.
+- `doc-btq/DILITHIUM_PSBT_DESIGN.md` v1.1 y documentación de auditoría
+  (`AUDIT_SCOPE.md`, `SECURITY.md`, `THREAT_MODEL.md`) alineadas a v0.6.0.
+
+### Added
+
+- Evidencia on-chain ML-DSA-87 P2MR (receive + spend confirmados en BTQ
+  v0.6.0-testnet): `docs/evidence/btq-dilithium5-p2mr-validated.md`.
+
 ## [0.5.0] — 2026-11-20
 
 Release de cierre de fases testnet: **"listo para auditoría"**, NO

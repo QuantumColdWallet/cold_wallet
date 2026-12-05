@@ -1,3 +1,11 @@
+> ⚠️ **Historical document.** This file records what was implemented in each
+> phase at the time of writing. Phase 2 was implemented with **ML-DSA-44
+> (Dilithium2)**. It was migrated to **ML-DSA-87 (Dilithium5)** on 2026-12-02
+> to match BTQ Core v0.6.0-testnet. The sizes and parameters below reflect the
+> original ML-DSA-44 implementation. See
+> `docs/evidence/btq-dilithium5-p2mr-validated.md` for current ML-DSA-87
+> evidence.
+
 # Quantum Cold Wallet — Fases implementadas y procedimientos
 
 **Proyecto:** `quantum-wallet` (cold_wallet) · **Fecha:** 2026-11-19
