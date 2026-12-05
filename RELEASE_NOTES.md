@@ -1,68 +1,60 @@
-# Quantum Wallet v0.5.0 — Release Notes
+# Quantum Wallet v0.6.0 — Release Notes
 
-**Fecha:** 2026-11-20
+**Fecha:** 2026-12-02
 **Estado:** testnet/regtest — LISTO PARA AUDITORÍA. **NO mainnet-ready.**
 
 ## Resumen
 
-Cierre de las fases 1.1, 1.2, 1.3, 2 y 3 del roadmap post-cuántico, más la
-integración live de monitoreo y el cierre del incidente de seguridad de
-seeds expuestos.
+Migración de consenso a **BTQ Core v0.6.0-testnet (Dilithium5-only, fresh
+genesis)**. Toda la ruta on-chain de BTQ P2MR pasa de ML-DSA-44 (Dilithium2)
+a **ML-DSA-87 (Dilithium5)**.
+
+## ⚠️ Breaking changes
+
+- **Firmas P2MR**: pubkey 2 592 B, firma cruda 4 627 B, firma+sighash 4 628 B
+  (antes 1 312 / 2 420 / 2 421 B). El leaf script single-key mide 2 596 B.
+- **Derivación de claves:** cambia el domain tag HMAC del wallet BTQ a
+  `ML-DSA-87 keygen` (antes `ML-DSA-44 keygen`). Un mismo seed produce claves
+  y direcciones distintas a las de 0.5.0; los wallets 0.5.0 no interoperan.
+- **WIF BTQ**: payload SK expandida 4 896 B + PK 2 592 B.
+- La nueva testnet de BTQ arranca con **fresh genesis** (2026-11-24), por lo
+  que los fondos/UTXOs de la testnet anterior no existen en esta red.
 
 ## Lo nuevo
 
-- **BTQ multisig Dilithium + PSBT (Fase 2)**: hoja acumuladora m-of-n,
-  addresses P2MR (witness v2, bech32m), sighash BIP-342 epoch 0x00, control
-  block 0xc1, witness en orden reverso. Workflow PSBT 2-of-3 financiado
-  **confirmado on-chain en BTQ testnet**; interop byte-match contra nodo
-  btq-core v0.5.0 real.
-- **HD Dilithium (Fase 1.2)** con vectores de test deterministas.
-- **Aislamiento de claves clásicas por red (Fase 1.1)**: paths BIP-44/84
-  por cadena; BTQ con account=1. ⚠️ BREAKING: las addresses P2WPKH/ECDSA
-  cambian respecto a builds anteriores (P2MR no cambia).
-- **Monitoreo PQ en vivo (Fase 3 live)**: `qwallet-testnet monitor` consulta
-  Esplora (BTC), JSON-RPC (ETH/SOL) y UTXOs BTQ en modo solo lectura,
-  persiste reportes `~/.qwallet/reports/YYYY-MM-DD.{json,txt}` y alerta si
-  hay fondos en direcciones PQ-vulnerables. Listo para cron cada 6 h.
-- **CI (Fase 1.3)**: build + test + clippy `-D warnings` + fmt + cargo audit.
-
-## Seguridad (incidente de seeds — cerrado)
-
-- Seeds de prueba publicados en el historial git fueron **purgados**
-  (reescritura completa; verificado cero rutas sensibles en todo commit).
-- Wallet rotado `qw-rotated` con seed fresco; material antiguo archivado
-  fuera del repo con permisos 700.
-- **Fondos barridos** de addresses comprometidas (2026-11-20):
-  - BTQ testnet P2MR → rotado: tx `e6f516342f2ba47941c3ba52b722eff0bbddcce673c3ae895e68a220901603e9` (confirmada).
-  - BTC testnet4 → rotado: tx `dafc36d43dd289ab389bf7330d71feb39897519391634b66f7294ff07cc5177f`.
-- `.gitignore` endurecido contra re-commit de material de wallet.
-- Política de divulgación: `SECURITY.md`. Modelo de amenazas: `THREAT_MODEL.md`.
+- `BtqDilithiumKeyPair` migrado a `MlDsa87`; multisig acumulador m-of-n,
+  PSBT, `sign-raw-p2mr` y el cliente RPC usan exclusivamente ML-DSA-87.
+- **Evidencia on-chain** en BTQ v0.6.0-testnet:
+  - receive (faucet → P2MR) `721ca1f8…` confirmada, 5 547 vB.
+  - spend (P2MR → P2MR + change) `3a2a5f39…` confirmada, 590 vB.
+  - Detalle: `docs/evidence/btq-dilithium5-p2mr-validated.md`.
+- `doc-btq/DILITHIUM_PSBT_DESIGN.md` **v1.1** (normativo para auditoría):
+  parámetros ML-DSA-87 y nodo de referencia v0.6.0-testnet. La evidencia
+  histórica ML-DSA-44 se conserva con nota explícita.
+- Documentación de auditoría (`AUDIT_SCOPE.md`, `SECURITY.md`,
+  `THREAT_MODEL.md`, `README.md`) alineada a v0.6.0.
 
 ## Calidad
 
-- **266 tests pasando, 0 fallos** (`cargo test --all-features`; 2 ignorados
-  env-gated: interop BTQ con nodo real y live monitoring, activables con
-  `BTQ_RPC_*` y `MONITOR_LIVE=1`).
-- Gates verdes: `clippy --all-targets --all-features -- -D warnings`,
-  `cargo doc --no-deps --all-features` (0 warnings), `cargo build --release`,
-  `cargo fmt --check`.
+- **266 tests pasando, 0 fallos** (`cargo test --all-features`).
+- Gates verdes: `cargo clippy --all-targets --all-features -- -D warnings`,
+  `cargo fmt --check`, `cargo build --release --bin qwallet-testnet`.
 
 ## Artefactos
 
-- `dist/quantum-wallet-testnet-0.5.0-linux-x86_64.tar.gz` (regenerado desde
-  el código de este release; incluye el subcomando `monitor`).
-- `dist/SHA256SUMS` + firma GPG (`.asc`).
-- Tag firmado `v0.5.0`.
+- `dist/quantum-wallet-testnet-0.6.0-linux-x86_64.tar.gz` (compilado desde
+  el código de este release).
+- `dist/SHA256SUMS` + `SHA256SUMS.asc` (detached) + `SHA256SUMS.signed`
+  (clearsigned); `.asc` del tarball. Clave: `dist/quantum-wallet-release.asc`.
 
 ## Limitaciones conocidas
 
 - Mainnet bloqueado en el CLI hasta auditoría externa + nodo mainnet.
 - Android JNI: StrongBox **simulado** (no production-ready). Sin iOS/GUI.
 - PSBT: una sola hoja TapTree, sin annex, account=0.
-- Diseño normativo: `doc-btq/DILITHIUM_PSBT_DESIGN.md` (incluido en el
-  paquete de auditoría; ver `AUDIT_SCOPE.md` §8).
+- El monitoreo live depende de explorers/RPC públicos de terceros.
 
 ## Próximos pasos
 
-Ver `docs/ROADMAP.md`: force-push de la historia purgada, auditoría externa
-BTQ, preparación mainnet con límites operativos, bug bounty.
+Ver `docs/ROADMAP.md`: auditoría externa BTQ (consensus-critical), preparación
+mainnet con límites operativos, bug bounty.

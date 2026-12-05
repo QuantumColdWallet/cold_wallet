@@ -114,16 +114,16 @@ MONITOR_LIVE=1 cargo test --all-features --lib monitoring::live
 
 ## Releases
 
-- Tag firmado `v0.5.0` (GPG `24E8C29A7E978F0EA73CF72DA346CE966D59115D`).
+- Tag firmado `v0.6.0` (GPG `24E8C29A7E978F0EA73CF72DA346CE966D59115D`).
 - Artefactos en [`dist/`](dist/): tarball linux-x86_64 + `SHA256SUMS` +
   `SHA256SUMS.asc` (firma detached; también `SHA256SUMS.signed` clearsigned) +
   `.asc` del tarball. Clave pública: `quantum-wallet-release.asc`. Verificar:
 
 ```bash
 cd dist && sha256sum -c SHA256SUMS
-gpg --verify SHA256SUMS.asc SHA256SUMS
-gpg --verify quantum-wallet-testnet-0.5.0-linux-x86_64.tar.gz.asc \
-             quantum-wallet-testnet-0.5.0-linux-x86_64.tar.gz
+gpg --verify SHA256SUMS.signed
+gpg --verify quantum-wallet-testnet-0.6.0-linux-x86_64.tar.gz.asc \
+             quantum-wallet-testnet-0.6.0-linux-x86_64.tar.gz
 ```
 
 - Notas: [`RELEASE_NOTES.md`](RELEASE_NOTES.md) · [`CHANGELOG.md`](CHANGELOG.md).
@@ -151,7 +151,7 @@ dist/                                      # artefactos de release + checksums
 
 | Documento | Contenido |
 |-----------|-----------|
-| [`docs/ROADMAP.md`](docs/ROADMAP.md) | Prioridades post-v0.5.0 (auditoría, mainnet, producto) |
+| [`docs/ROADMAP.md`](docs/ROADMAP.md) | Prioridades post-v0.6.0 (auditoría, mainnet, producto) |
 | [`docs/FASES_IMPLEMENTADAS.md`](docs/FASES_IMPLEMENTADAS.md) | Fases 1.1–3 cerradas + workflow PSBT validado |
 | [`docs/TESTNET.md`](docs/TESTNET.md) | Guía de testers |
 | [`doc-btq/DILITHIUM_PSBT_DESIGN.md`](doc-btq/DILITHIUM_PSBT_DESIGN.md) | Formato normativo BTQ-PSBT v1 |
