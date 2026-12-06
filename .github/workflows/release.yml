@@ -1,0 +1,153 @@
+name: Release binaries
+
+# Builds ready-to-run betas for Windows, macOS and Linux and attaches them to
+# the GitHub Release for the pushed tag. iOS cannot run a CLI binary; the
+# mobile path is the Android JNI library and a future native app.
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to attach binaries to (e.g. v0.6.0)"
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: Build (${{ matrix.artifact }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+            artifact: linux-x86_64
+            binary: qwallet-testnet
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            artifact: windows-x86_64
+            binary: qwallet-testnet.exe
+          - os: macos-15-intel
+            target: x86_64-apple-darwin
+            artifact: macos-x86_64
+            binary: qwallet-testnet
+          - os: macos-latest
+            target: aarch64-apple-darwin
+            artifact: macos-arm64
+            binary: qwallet-testnet
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Cache cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-${{ matrix.target }}-release-${{ hashFiles('**/Cargo.lock') }}
+
+      - name: Build
+        run: cargo build --release --locked --target ${{ matrix.target }} --bin qwallet-testnet
+
+      - name: Smoke test (--version and --help)
+        shell: bash
+        run: |
+          set -euo pipefail
+          BIN="target/${{ matrix.target }}/release/${{ matrix.binary }}"
+          "$BIN" --version
+          "$BIN" --help > /dev/null
+
+      - name: Collect binary
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          cp "target/${{ matrix.target }}/release/${{ matrix.binary }}" "out/${{ matrix.binary }}"
+
+      - name: Upload binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: bin-${{ matrix.artifact }}
+          path: out/${{ matrix.binary }}
+          if-no-files-found: error
+
+  release:
+    name: Publish assets
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          pattern: bin-*
+
+      - name: Pack archives
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          for dir in artifacts/bin-*; do
+            plat="${dir#artifacts/bin-}"
+            if [ -f "$dir/qwallet-testnet.exe" ]; then
+              zip -q -j "dist/qwallet-testnet-$plat.zip" "$dir/qwallet-testnet.exe"
+            else
+              tar -czf "dist/qwallet-testnet-$plat.tar.gz" -C "$dir" qwallet-testnet
+            fi
+          done
+          ls -la dist
+
+      - name: Build SHA256SUMS
+        run: |
+          set -euo pipefail
+          cd dist
+          sha256sum *.zip *.tar.gz > SHA256SUMS
+          cat SHA256SUMS
+
+      - name: Import release key
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          echo "$GPG_PRIVATE_KEY" | gpg --batch --import
+          if [ -n "${GPG_PASSPHRASE:-}" ]; then
+            echo "allow-loopback-pinentry" >> ~/.gnupg/gpg-agent.conf
+            gpgconf --kill gpg-agent
+            echo "$GPG_PASSPHRASE" > /tmp/passphrase
+            gpg --batch --yes --pinentry-mode loopback --passphrase-file /tmp/passphrase \
+              --detach-sign --armor -o dist/SHA256SUMS.asc dist/SHA256SUMS
+            shred -u /tmp/passphrase
+          else
+            gpg --batch --yes --detach-sign --armor -o dist/SHA256SUMS.asc dist/SHA256SUMS
+          fi
+          gpg --verify dist/SHA256SUMS.asc dist/SHA256SUMS
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" --repo "${{ github.repository }}" > /dev/null 2>&1; then
+            gh release upload "$TAG" dist/*.zip dist/*.tar.gz dist/SHA256SUMS dist/SHA256SUMS.asc \
+              --repo "${{ github.repository }}" --clobber
+          else
+            gh release create "$TAG" dist/*.zip dist/*.tar.gz dist/SHA256SUMS dist/SHA256SUMS.asc \
+              --repo "${{ github.repository }}" --title "Quantum Wallet $TAG" \
+              --notes "Prebuilt qwallet-testnet binaries for Windows, macOS and Linux. Verify with SHA256SUMS.asc."
+          fi
+          gh release view "$TAG" --repo "${{ github.repository }}" --json assets \
+            --jq '.assets[].name'

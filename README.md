@@ -33,6 +33,26 @@ coordinado por PSBT.
 
 ## Inicio rápido
 
+### Sin compilar nada (Windows, macOS, Linux)
+
+Descarga el binario de tu sistema en [Releases](https://github.com/QuantumColdWallet/cold_wallet/releases)
+(`qwallet-testnet-windows-x86_64.zip`, `…-macos-arm64.tar.gz`,
+`…-macos-x86_64.tar.gz`, `…-linux-x86_64.tar.gz`), verifícalo con
+`SHA256SUMS` + `SHA256SUMS.asc` y ejecútalo **sin argumentos**:
+
+```bash
+./qwallet-testnet        # Windows: qwallet-testnet.exe
+```
+
+Abre un menú numerado (crear cartera, ver direcciones, saldo, enviar, ayuda)
+en español o inglés. Guía completa para principiantes:
+[`QUICKSTART_ES.md`](QUICKSTART_ES.md) · [English](QUICKSTART.md).
+
+No hay binario para iOS/Android: un CLI de escritorio no se ejecuta en móvil
+(la vía móvil es la librería JNI de Android, en roadmap).
+
+### Compilando desde el código
+
 ```bash
 # Compilar el CLI (Rust estable)
 cargo build --release --bin qwallet-testnet
