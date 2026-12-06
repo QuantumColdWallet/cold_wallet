@@ -155,6 +155,10 @@ jobs:
         run: |
           set -euo pipefail
           version="${TAG#v}"
+          # `dist/` is committed in this repo and holds tarballs from older
+          # releases; start from an empty directory so the globs below and the
+          # checksum list only ever see this run's four artifacts.
+          rm -rf dist
           mkdir -p dist
           for dir in artifacts/bin-*; do
             plat="${dir#artifacts/bin-}"
@@ -188,6 +192,14 @@ jobs:
         run: |
           set -euo pipefail
           cd dist
+          # Fail loudly if anything other than the four platform artifacts made
+          # it into dist/ (e.g. a committed tarball from an older release).
+          expected=$(ls -1 *.zip *.tar.gz | wc -l)
+          if [ "$expected" -ne 4 ]; then
+            echo "::error::expected 4 artifacts in dist/, found $expected:"
+            ls -la
+            exit 1
+          fi
           # One combined list (all assets) plus a per-asset file, because
           # `sha256sum -c SHA256SUMS` fails on every machine that downloaded a
           # single platform file ("FAILED open or read" for the other three).
