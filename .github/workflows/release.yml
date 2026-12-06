@@ -104,7 +104,10 @@ jobs:
             if [ -f "$dir/qwallet-testnet.exe" ]; then
               zip -q -j "dist/qwallet-testnet-$plat.zip" "$dir/qwallet-testnet.exe"
             else
-              tar -czf "dist/qwallet-testnet-$plat.tar.gz" -C "$dir" qwallet-testnet
+              # upload-artifact drops file modes; restore the exec bit before
+              # packing or every Linux/macOS user hits "Permission denied".
+              chmod 755 "$dir/qwallet-testnet"
+              tar --mode=755 -czf "dist/qwallet-testnet-$plat.tar.gz" -C "$dir" qwallet-testnet
             fi
           done
           ls -la dist
