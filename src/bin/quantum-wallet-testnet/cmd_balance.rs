@@ -54,17 +54,11 @@ pub fn run(network_name: String, wallet: PathBuf) -> Result<(), Box<dyn std::err
 
         println!();
         println!("   P2WPKH (ECDSA): {}", p2wpkh_addr);
-        match rpc.get_balance(&p2wpkh_addr) {
-            Ok(b) => println!("     Balance: {} sat", b),
-            Err(e) => println!("     ⚠️  {}", e),
-        }
+        show_balance(rpc.get_balance(&p2wpkh_addr));
 
         println!();
         println!("   P2MR (Dilithium ML-DSA-87): {}", p2mr_addr);
-        match rpc.get_balance(&p2mr_addr) {
-            Ok(b) => println!("     Balance: {} sat", b),
-            Err(e) => println!("     ⚠️  {}", e),
-        }
+        show_balance(rpc.get_balance(&p2mr_addr));
         return Ok(());
     }
 
@@ -89,7 +83,27 @@ pub fn run(network_name: String, wallet: PathBuf) -> Result<(), Box<dyn std::err
     };
 
     println!("   Address: {}", addr);
-    let balance = rpc.get_balance(&addr)?;
-    println!("   Balance: {} (smallest unit)", balance);
+    match rpc.get_balance(&addr) {
+        Ok(balance) => println!("   Balance: {} (smallest unit)", balance),
+        Err(e) if looks_unused(&e) => {
+            println!("   Balance: 0 (this address has no activity yet)")
+        }
+        Err(e) => return Err(e.into()),
+    }
     Ok(())
+}
+
+/// Explorers answer 404 for an address that never received anything; that is
+/// a zero balance, not an error worth scaring a new tester with.
+fn looks_unused(error: &str) -> bool {
+    let lower = error.to_lowercase();
+    lower.contains("404") || lower.contains("address not found")
+}
+
+fn show_balance(result: Result<u128, String>) {
+    match result {
+        Ok(balance) => println!("     Balance: {} sat", balance),
+        Err(e) if looks_unused(&e) => println!("     Balance: 0 sat (no activity yet)"),
+        Err(e) => println!("     ⚠️  {}", e),
+    }
 }
