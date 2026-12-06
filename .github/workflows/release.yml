@@ -3,6 +3,13 @@ name: Release binaries
 # Builds ready-to-run betas for Windows, macOS and Linux and attaches them to
 # the GitHub Release for the pushed tag. iOS cannot run a CLI binary; the
 # mobile path is the Android JNI library and a future native app.
+#
+# Linux is built for x86_64-unknown-linux-musl with crt-static so the artifact
+# is a self-contained static-pie binary: it runs on any glibc version (glibc
+# 2.34+ symbols such as pthread_* are NOT required) and on musl distros
+# (Alpine). Do not switch this target to *-linux-gnu: building on
+# ubuntu-22.04 raises the glibc floor to 2.34 and breaks Ubuntu 20.04,
+# Debian 11 and RHEL/Rocky 8 with "GLIBC_2.34 not found".
 on:
   push:
     tags:
@@ -28,21 +35,29 @@ jobs:
       matrix:
         include:
           - os: ubuntu-22.04
-            target: x86_64-unknown-linux-gnu
+            target: x86_64-unknown-linux-musl
             artifact: linux-x86_64
             binary: qwallet-testnet
+            rustflags: "-C target-feature=+crt-static"
           - os: windows-latest
             target: x86_64-pc-windows-msvc
             artifact: windows-x86_64
             binary: qwallet-testnet.exe
+            rustflags: ""
           - os: macos-15-intel
             target: x86_64-apple-darwin
             artifact: macos-x86_64
             binary: qwallet-testnet
+            rustflags: ""
           - os: macos-latest
             target: aarch64-apple-darwin
             artifact: macos-arm64
             binary: qwallet-testnet
+            rustflags: ""
+    env:
+      # crt-static is only meaningful for the musl Linux target; the other
+      # platforms get an empty value so the flag is never passed to them.
+      RUSTFLAGS: ${{ matrix.rustflags }}
     steps:
       - uses: actions/checkout@v5
 
@@ -50,6 +65,16 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
+
+      - name: Install musl toolchain (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          # Provides x86_64-linux-musl-gcc, which the `cc` crate picks up to
+          # compile ring's C/asm for the musl target. Do NOT export it as
+          # CARGO_TARGET_..._LINKER: musl-gcc links dynamically and silently
+          # undoes crt-static, producing a binary that needs /lib/ld-musl.
+          sudo apt-get install -y musl-tools
 
       - name: Cache cargo
         uses: actions/cache@v5
@@ -71,6 +96,35 @@ jobs:
           "$BIN" --version
           "$BIN" --help > /dev/null
 
+      - name: Verify static Linux binary
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          BIN="target/${{ matrix.target }}/release/${{ matrix.binary }}"
+          file "$BIN"
+          if ! file "$BIN" | grep -Eq 'statically linked|static-pie linked'; then
+            echo "::error::Linux binary is not statically linked; it will fail on old glibc."
+            exit 1
+          fi
+          if readelf -l "$BIN" | grep -q INTERP; then
+            echo "::error::Linux binary requests an ELF interpreter (needs /lib/ld-musl at runtime)."
+            exit 1
+          fi
+
+      - name: Run on old distros (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          BIN="target/${{ matrix.target }}/release/${{ matrix.binary }}"
+          # Oldest still-supported glibc (2.28/2.31) plus musl, all of which
+          # used to die with "GLIBC_2.34 not found".
+          for img in ubuntu:20.04 debian:11 rockylinux:8 alpine:3.20; do
+            echo "→ $img"
+            docker run --rm -v "$PWD/$BIN:/qw:ro" "$img" /qw --version
+          done
+
       - name: Collect binary
         shell: bash
         run: |
@@ -90,6 +144,8 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v5
+
       - uses: actions/download-artifact@v7
         with:
           path: artifacts
@@ -98,26 +154,49 @@ jobs:
       - name: Pack archives
         run: |
           set -euo pipefail
+          version="${TAG#v}"
           mkdir -p dist
           for dir in artifacts/bin-*; do
             plat="${dir#artifacts/bin-}"
             if [ -f "$dir/qwallet-testnet.exe" ]; then
               zip -q -j "dist/qwallet-testnet-$plat.zip" "$dir/qwallet-testnet.exe"
-            else
-              # upload-artifact drops file modes; restore the exec bit before
-              # packing or every Linux/macOS user hits "Permission denied".
-              chmod 755 "$dir/qwallet-testnet"
-              tar --mode=755 -czf "dist/qwallet-testnet-$plat.tar.gz" -C "$dir" qwallet-testnet
+              continue
             fi
+            # upload-artifact drops file modes; restore the exec bit before
+            # packing or every Linux/macOS user hits "Permission denied".
+            chmod 755 "$dir/qwallet-testnet"
+            name="qwallet-testnet-${version}-$plat"
+            stage="dist/$name"
+            rm -rf "$stage"
+            mkdir -p "$stage"
+            install -m 755 "$dir/qwallet-testnet" "$stage/qwallet-testnet"
+            # Ship the docs inside the archive: users who never open the repo
+            # still get the quickstart and the checksum instructions.
+            install -m 644 README.md LICENSE docs/TESTNET.md "$stage/"
+            # Normalised ownership so the tarball never carries the CI user
+            # ("runner/runner") as owner; file modes come from `install` above
+            # (755 for the binary, 644 for the docs).
+            tar --owner=0 --group=0 --numeric-owner \
+              -czf "dist/qwallet-testnet-$plat.tar.gz" -C dist "$name"
+            rm -rf "$stage"
           done
           ls -la dist
+        env:
+          TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
 
       - name: Build SHA256SUMS
         run: |
           set -euo pipefail
           cd dist
+          # One combined list (all assets) plus a per-asset file, because
+          # `sha256sum -c SHA256SUMS` fails on every machine that downloaded a
+          # single platform file ("FAILED open or read" for the other three).
           sha256sum *.zip *.tar.gz > SHA256SUMS
+          for f in *.zip *.tar.gz; do
+            sha256sum "$f" > "$f.sha256"
+          done
           cat SHA256SUMS
+          ls -1 *.sha256
 
       - name: Import release key
         env:
@@ -145,10 +224,10 @@ jobs:
         run: |
           set -euo pipefail
           if gh release view "$TAG" --repo "${{ github.repository }}" > /dev/null 2>&1; then
-            gh release upload "$TAG" dist/*.zip dist/*.tar.gz dist/SHA256SUMS dist/SHA256SUMS.asc \
+            gh release upload "$TAG" dist/*.zip dist/*.tar.gz dist/*.sha256 dist/SHA256SUMS dist/SHA256SUMS.asc \
               --repo "${{ github.repository }}" --clobber
           else
-            gh release create "$TAG" dist/*.zip dist/*.tar.gz dist/SHA256SUMS dist/SHA256SUMS.asc \
+            gh release create "$TAG" dist/*.zip dist/*.tar.gz dist/*.sha256 dist/SHA256SUMS dist/SHA256SUMS.asc \
               --repo "${{ github.repository }}" --title "Quantum Wallet $TAG" \
               --notes "Prebuilt qwallet-testnet binaries for Windows, macOS and Linux. Verify with SHA256SUMS.asc."
           fi

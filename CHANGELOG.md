@@ -4,6 +4,25 @@ Todos los cambios notables de este proyecto se documentan aquí.
 Formato basado en [Keep a Changelog](https://keepachangelog.com/);
 versionado [SemVer](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- **Binario Linux estático** (`x86_64-unknown-linux-musl` + `crt-static`). El
+  tarball anterior se compilaba en `ubuntu-22.04` y exigía `GLIBC_2.34`, así que
+  moría con `version 'GLIBC_2.34' not found` en Ubuntu 20.04, Debian 11 y
+  RHEL/Rocky 8. El binario nuevo no depende de glibc ni de `libssl` y se
+  prueba en CI dentro de `ubuntu:20.04`, `debian:11`, `rockylinux:8` y
+  `alpine:3.20` antes de publicarse.
+- **Verificación de descargas**: `SHA256SUMS` lista los cuatro assets, por lo
+  que `sha256sum -c SHA256SUMS` fallaba en cualquier máquina que hubiera
+  bajado una sola plataforma. Ahora se publica también `<asset>.sha256` por
+  archivo y las guías usan `sha256sum -c SHA256SUMS --ignore-missing`.
+- **Contenido del tarball**: incluye `README.md`, `LICENSE` y `TESTNET.md`
+  dentro de `qwallet-testnet-<versión>-<plataforma>/`, con permisos
+  normalizados (755 binario, 644 docs) y propietario 0/0 en lugar de
+  `runner/runner`.
+
 ## [0.6.0] — 2026-12-02
 
 Migración de consenso a **BTQ Core v0.6.0-testnet (Dilithium5-only, fresh

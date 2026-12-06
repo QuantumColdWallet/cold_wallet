@@ -103,7 +103,9 @@ TARBALL="${OUT_DIR}/${TARBALL_NAME}"
 
 echo "🗜️  Creando ${TARBALL_NAME}..."
 cd "$OUT_DIR"
-tar -czf "$TARBALL_NAME" "$PKG_NAME"
+# Ownership normalised to 0/0 so the tarball is reproducible and does not
+# carry the build user's uid/gid.
+tar --owner=0 --group=0 --numeric-owner -czf "$TARBALL_NAME" "$PKG_NAME"
 cd ..
 
 TARBALL_SIZE=$(stat -c%s "$TARBALL" 2>/dev/null || stat -f%z "$TARBALL")
