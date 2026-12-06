@@ -12,7 +12,11 @@ Releases page: <https://github.com/QuantumColdWallet/cold_wallet/releases>
 | Windows 10/11 (64-bit) | `qwallet-testnet-windows-x86_64.zip` | Unzip and run `qwallet-testnet.exe` |
 | macOS, Apple silicon | `qwallet-testnet-macos-arm64.tar.gz` | `tar -xzf …` |
 | macOS, Intel | `qwallet-testnet-macos-x86_64.tar.gz` | `tar -xzf …` |
-| Linux (64-bit) | `qwallet-testnet-linux-x86_64.tar.gz` | `tar -xzf … && chmod +x qwallet-testnet` |
+| Linux (64-bit) | `qwallet-testnet-linux-x86_64.tar.gz` | `tar -xzf …` (creates `qwallet-testnet-<version>-linux-x86_64/`) |
+
+The Linux binary is **static**: it does not depend on the system glibc version,
+`libssl` or any other shared library. It runs the same on Ubuntu 20.04,
+Debian 11, RHEL/Rocky 8, Arch and Alpine.
 
 If macOS refuses to run it:
 
@@ -27,7 +31,8 @@ ships `SHA256SUMS` and its GPG signature.
 ## 2. Verify the download (recommended)
 
 ```bash
-sha256sum -c SHA256SUMS          # Windows: certutil -hashfile <file> SHA256
+sha256sum -c SHA256SUMS --ignore-missing   # only the files you downloaded
+sha256sum -c qwallet-testnet-linux-x86_64.tar.gz.sha256   # or your asset's .sha256
 gpg --verify SHA256SUMS.asc SHA256SUMS
 ```
 
@@ -38,6 +43,7 @@ The signature must come from key
 ## 3. Run the menu (no commands, no flags)
 
 ```bash
+cd qwallet-testnet-<version>-linux-x86_64   # macOS: …-macos-arm64 / …-macos-x86_64
 ./qwallet-testnet          # Windows: qwallet-testnet.exe
 ```
 

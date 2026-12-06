@@ -41,8 +41,13 @@ Descarga el binario de tu sistema en [Releases](https://github.com/QuantumColdWa
 `SHA256SUMS` + `SHA256SUMS.asc` y ejecútalo **sin argumentos**:
 
 ```bash
+tar -xzf qwallet-testnet-linux-x86_64.tar.gz && cd qwallet-testnet-*-linux-x86_64
 ./qwallet-testnet        # Windows: qwallet-testnet.exe
 ```
+
+El tarball de Linux incluye el binario **estático** (sin dependencia de glibc,
+`libssl` ni librerías del sistema: funciona en Ubuntu 20.04+, Debian 11+,
+RHEL/Rocky 8+, Arch y Alpine) más `README.md`, `LICENSE` y `TESTNET.md`.
 
 Abre un menú numerado (crear cartera, ver direcciones, saldo, enviar, ayuda)
 en español o inglés. Guía completa para principiantes:
@@ -140,11 +145,14 @@ MONITOR_LIVE=1 cargo test --all-features --lib monitoring::live
   `.asc` del tarball. Clave pública: `quantum-wallet-release.asc`. Verificar:
 
 ```bash
-cd dist && sha256sum -c SHA256SUMS
+cd dist && sha256sum -c SHA256SUMS --ignore-missing
 gpg --verify SHA256SUMS.signed
 gpg --verify quantum-wallet-testnet-0.6.0-linux-x86_64.tar.gz.asc \
              quantum-wallet-testnet-0.6.0-linux-x86_64.tar.gz
 ```
+
+Cada asset publicado lleva además su propio `<asset>.sha256`, para verificar
+una sola descarga sin tropezar con los ficheros de las otras plataformas.
 
 - Notas: [`RELEASE_NOTES.md`](RELEASE_NOTES.md) · [`CHANGELOG.md`](CHANGELOG.md).
 
