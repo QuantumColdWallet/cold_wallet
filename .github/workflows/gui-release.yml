@@ -71,6 +71,19 @@ jobs:
           trunk --version
           cargo tauri --version
 
+      - name: Sidecar para tauri-build (debug)
+        shell: bash
+        working-directory: .
+        run: |
+          set -euo pipefail
+          # tauri-build valida que exista binaries/qwallet-testnet-<triple> incluso
+          # en cargo check/clippy: sin este paso, el lint falla antes de compilar.
+          cargo build --bin qwallet-testnet
+          mkdir -p GUI/src-tauri/binaries
+          cp target/debug/qwallet-testnet \
+             "GUI/src-tauri/binaries/qwallet-testnet-$(rustc -vV | awk '/^host:/{print $2}')"
+          ls -l GUI/src-tauri/binaries/
+
       - name: Lint (host)
         run: cargo clippy -p cold-wallet-gui --all-targets -- -D warnings
 

@@ -69,6 +69,23 @@ jobs:
           trunk --version
           cargo tauri --version
 
+      - name: Sidecar para tauri-build (debug, desde el core)
+        shell: bash
+        env:
+          CORE_REPO: ${{ vars.CORE_REPO }}
+        run: |
+          set -euo pipefail
+          if [ -z "${CORE_REPO:-}" ]; then
+            echo "::error::Falta la variable CORE_REPO (Settings > Variables)"
+            exit 1
+          fi
+          git clone --depth 1 "$CORE_REPO" "$RUNNER_TEMP/core"
+          cargo build --manifest-path "$RUNNER_TEMP/core/Cargo.toml" --bin qwallet-testnet
+          mkdir -p src-tauri/binaries
+          cp "$RUNNER_TEMP/core/target/debug/qwallet-testnet" \
+             "src-tauri/binaries/qwallet-testnet-$(rustc -vV | awk '/^host:/{print $2}')"
+          ls -l src-tauri/binaries/
+
       - name: Lint (host)
         run: cargo clippy -p cold-wallet-gui --all-targets -- -D warnings
 
