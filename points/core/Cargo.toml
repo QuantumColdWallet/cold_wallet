@@ -1,0 +1,21 @@
+[package]
+name = "points-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+# no_std + alloc: este crate es el que se enlaza dentro del programa on-chain,
+# así que no puede usar std (HashMap, reloj del sistema, ficheros...).
+[lib]
+name = "points_core"
+path = "src/lib.rs"
+
+[features]
+default = []
+# El programa on-chain compila sin std; tests de host y backend pueden activarla.
+std = []
+
+[dependencies]
+bech32.workspace = true
+sha2.workspace = true

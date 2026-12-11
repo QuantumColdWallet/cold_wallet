@@ -1,0 +1,39 @@
+[package]
+name = "points-backend"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+name = "points_backend"
+path = "src/lib.rs"
+
+[[bin]]
+name = "points-backend"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+axum = "0.7"
+base64 = "0.22"
+bs58 = "0.5"
+chrono = { version = "0.4", features = ["serde"] }
+clap.workspace = true
+ed25519-dalek = { version = "2", features = ["rand_core"] }
+hex.workspace = true
+ipnet = "2"
+# La verificación ML-DSA-87 se reutiliza de la cartera: una sola implementación
+# (y una sola semántica de firma) para wallet y backend.
+parallel_wallet.workspace = true
+points-core = { path = "../core" }
+rand = "0.8"
+reqwest = { version = "0.12", features = ["blocking", "json", "rustls-tls"], default-features = false }
+rusqlite = { version = "0.32", features = ["bundled"] }
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net"] }
+
+[dev-dependencies]
+ml-dsa = "0.1.1"

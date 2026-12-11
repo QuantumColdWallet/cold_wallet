@@ -1,0 +1,31 @@
+[package]
+name = "multiplier-buyer"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Cliente para comprar/renovar multiplicadores x3/x5/x10/x20 y leer su estado"
+
+[lib]
+name = "multiplier_buyer"
+path = "src/lib.rs"
+
+[[bin]]
+name = "multiplier-buyer"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+bincode = "1"
+chrono = { version = "0.4", features = ["serde"] }
+clap.workspace = true
+hex.workspace = true
+points-core = { path = "../core" }
+serde.workspace = true
+serde_json.workspace = true
+solana-client = "2.3"
+solana-sdk = "2.3"
+spl-associated-token-account = "7"
+
+[dev-dependencies]
+sha2.workspace = true

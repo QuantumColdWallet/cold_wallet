@@ -1,0 +1,20 @@
+/target
+.wallet_path
+
+# Build trees de los workspaces hijos (points/target son 41 GB)
+/points/target
+**/target/
+
+# Artefactos de build/anchor
+.anchor/
+test-ledger/
+*.log
+__pycache__/
+node_modules/
+
+# Wallet material / seeds — NEVER commit (compromised seeds purged from history)
+/wallets/
+/backups/
+*.hex
+pq_seed*
+*.tar.gz.gpg
