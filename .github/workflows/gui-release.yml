@@ -58,12 +58,20 @@ jobs:
           bin="$HOME/.local/bin"; mkdir -p "$bin"; tmp="$(mktemp -d)"
           curl -fsSL -o "$tmp/cargo-tauri.$te" "https://github.com/tauri-apps/tauri/releases/download/tauri-cli-v${TAURI_CLI_VERSION}/cargo-tauri-${plat}.${te}"
           curl -fsSL -o "$tmp/trunk.$re" "https://github.com/trunk-rs/trunk/releases/download/v${TRUNK_VERSION}/trunk-${plat}.${re}"
-          for f in "$tmp"/cargo-tauri.* "$tmp"/trunk.*; do
-            case "$f" in
-              *.zip) unzip -o -q "$f" -d "$tmp" ;;
-              *.tgz|*.tar.gz) tar -xzf "$f" -C "$tmp" ;;
+          unzip_to() { # $1 = archivo, $2 = destino
+            case "$1" in
+              *.zip)
+                if [ "$RUNNER_OS" = "Windows" ]; then
+                  # Git Bash no trae unzip en windows-latest: PowerShell
+                  powershell -NoProfile -Command "Expand-Archive -LiteralPath '$(cygpath -w "$1")' -DestinationPath '$(cygpath -w "$2")' -Force"
+                else
+                  unzip -o -q "$1" -d "$2"
+                fi ;;
+              *) tar -xzf "$1" -C "$2" ;;
             esac
-          done
+          }
+          unzip_to "$tmp/cargo-tauri.$te" "$tmp"
+          unzip_to "$tmp/trunk.$re" "$tmp"
           find "$tmp" -maxdepth 2 -type f \( -name 'cargo-tauri' -o -name 'cargo-tauri.exe' -o -name 'trunk' -o -name 'trunk.exe' \) -exec cp {} "$bin/" \;
           chmod +x "$bin"/* 2>/dev/null || true
           if [ "$RUNNER_OS" = "Windows" ]; then echo "$(cygpath -w "$bin")" >> "$GITHUB_PATH"; else echo "$bin" >> "$GITHUB_PATH"; fi
@@ -153,12 +161,20 @@ jobs:
           bin="$HOME/.local/bin"; mkdir -p "$bin"; tmp="$(mktemp -d)"
           curl -fsSL -o "$tmp/cargo-tauri.$te" "https://github.com/tauri-apps/tauri/releases/download/tauri-cli-v${TAURI_CLI_VERSION}/cargo-tauri-${plat}.${te}"
           curl -fsSL -o "$tmp/trunk.$re" "https://github.com/trunk-rs/trunk/releases/download/v${TRUNK_VERSION}/trunk-${plat}.${re}"
-          for f in "$tmp"/cargo-tauri.* "$tmp"/trunk.*; do
-            case "$f" in
-              *.zip) unzip -o -q "$f" -d "$tmp" ;;
-              *.tgz|*.tar.gz) tar -xzf "$f" -C "$tmp" ;;
+          unzip_to() { # $1 = archivo, $2 = destino
+            case "$1" in
+              *.zip)
+                if [ "$RUNNER_OS" = "Windows" ]; then
+                  # Git Bash no trae unzip en windows-latest: PowerShell
+                  powershell -NoProfile -Command "Expand-Archive -LiteralPath '$(cygpath -w "$1")' -DestinationPath '$(cygpath -w "$2")' -Force"
+                else
+                  unzip -o -q "$1" -d "$2"
+                fi ;;
+              *) tar -xzf "$1" -C "$2" ;;
             esac
-          done
+          }
+          unzip_to "$tmp/cargo-tauri.$te" "$tmp"
+          unzip_to "$tmp/trunk.$re" "$tmp"
           find "$tmp" -maxdepth 2 -type f \( -name 'cargo-tauri' -o -name 'cargo-tauri.exe' -o -name 'trunk' -o -name 'trunk.exe' \) -exec cp {} "$bin/" \;
           chmod +x "$bin"/* 2>/dev/null || true
           if [ "$RUNNER_OS" = "Windows" ]; then echo "$(cygpath -w "$bin")" >> "$GITHUB_PATH"; else echo "$bin" >> "$GITHUB_PATH"; fi
@@ -189,18 +205,42 @@ jobs:
         run: |
           set -euo pipefail
           DEB=$(find target/${{ matrix.triple }}/release/bundle/deb -name '*.deb' | head -1)
-          dpkg-deb -c "$DEB" | grep -q "usr/bin/qwallet-testnet" || { echo "sidecar missing"; exit 1; }
-          echo "OK: $DEB"
+          echo "DEB: $DEB"
+          # A archivo primero: `dpkg-deb -c | grep -q` cierra el pipe en la primera
+          # coincidencia y dpkg-deb muere con SIGPIPE ("tar: stdout: write error").
+          dpkg-deb -c "$DEB" > /tmp/deb_contents.txt
+          if grep -q "usr/bin/qwallet-testnet" /tmp/deb_contents.txt; then
+            echo "OK: sidecar encontrado en el .deb"
+            grep "usr/bin/" /tmp/deb_contents.txt
+          else
+            echo "sidecar MISSING en $DEB"
+            cat /tmp/deb_contents.txt
+            exit 1
+          fi
 
       - name: Verificar sidecar (macOS)
         if: runner.os == 'macOS'
         working-directory: GUI
         run: |
           set -euo pipefail
-          B="target/${{ matrix.triple }}/release/bundle"
-          DMG=$(find "$B/dmg" -name '*.dmg' | head -1); echo "DMG: $DMG"
-          SIZE=$(stat -f%z "$DMG"); [ "$SIZE" -gt 1000000 ] || { echo "DMG too small: $SIZE"; exit 1; }
-          find "$B" -name qwallet-testnet -path '*.app/*' | grep .
+          DMG=$(find target/${{ matrix.triple }}/release/bundle/dmg -name '*.dmg' | head -1)
+          echo "DMG: $DMG"
+          SIZE=$(stat -f%z "$DMG")
+          [ "$SIZE" -gt 1000000 ] || { echo "DMG too small: $SIZE"; exit 1; }
+          # Con --bundles dmg el .app vive DENTRO del DMG, no en bundle/macos/.
+          # Montamos en un punto fijo (no parseamos la salida de hdiutil).
+          MNT="$RUNNER_TEMP/qdmg"; rm -rf "$MNT"; mkdir -p "$MNT"
+          hdiutil attach "$DMG" -nobrowse -readonly -noverify -mountpoint "$MNT" >/dev/null
+          if find "$MNT" -name qwallet-testnet -path '*.app/*' | grep .; then
+            echo "OK: sidecar encontrado en el .app dentro del DMG"
+          else
+            echo "sidecar MISSING en el .app"
+            echo "--- contenido montado ---"
+            find "$MNT" -maxdepth 4 -type f | head -20
+            hdiutil detach "$MNT" -quiet || true
+            exit 1
+          fi
+          hdiutil detach "$MNT" -quiet
 
       - name: Verificar sidecar (Windows)
         if: runner.os == 'Windows'
