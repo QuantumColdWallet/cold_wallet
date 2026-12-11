@@ -17,6 +17,8 @@ use crate::error::{AppError, AppResult};
 use crate::sidecar;
 use crate::state::AppState;
 
+pub mod qr;
+
 const SIDECAR: &str = "qwallet-testnet";
 
 /// Redes que la GUI ofrece. Cualquier otra se rechaza: el CLI acepta más, pero

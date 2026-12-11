@@ -5,6 +5,7 @@ use crate::pages::balance::Balance;
 use crate::pages::home::Home;
 use crate::pages::monitor::Monitor;
 use crate::pages::sign::Sign;
+use crate::pages::sign_qr::SignQr;
 use crate::pages::wallets::Wallets;
 
 #[derive(Clone, PartialEq)]
@@ -14,6 +15,11 @@ pub enum Route {
     Addresses,
     Balance,
     Sign,
+    /// Firmar con QR: lleva el contexto de la intención preparada.
+    SignQr {
+        wallet: String,
+        message: String,
+    },
     Monitor,
 }
 
@@ -25,6 +31,7 @@ impl Route {
             Route::Addresses => "Direcciones",
             Route::Balance => "Balance",
             Route::Sign => "Firma",
+            Route::SignQr { .. } => "Firma QR",
             Route::Monitor => "Monitor PQ",
         }
     }
@@ -42,6 +49,11 @@ const ROUTES: [Route; 6] = [
 #[function_component(App)]
 pub fn app() -> Html {
     let route = use_state(|| Route::Home);
+
+    let on_navigate = {
+        let route = route.clone();
+        Callback::from(move |target: Route| route.set(target))
+    };
 
     let nav = ROUTES
         .iter()
@@ -76,7 +88,14 @@ pub fn app() -> Html {
                     Route::Wallets => html! { <Wallets /> },
                     Route::Addresses => html! { <Addresses /> },
                     Route::Balance => html! { <Balance /> },
-                    Route::Sign => html! { <Sign /> },
+                    Route::Sign => html! { <Sign on_navigate={on_navigate.clone()} /> },
+                    Route::SignQr { wallet, message } => html! {
+                        <SignQr
+                            wallet={wallet.clone()}
+                            message={message.clone()}
+                            on_navigate={on_navigate.clone()}
+                        />
+                    },
                     Route::Monitor => html! { <Monitor /> },
                 }}
             </main>

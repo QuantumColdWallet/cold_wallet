@@ -39,6 +39,7 @@ pub fn run() {
             commands::balance,
             commands::run_monitor,
             commands::qr_svg,
+            commands::qr::qr_static,
             commands::prepare_signature,
             commands::verify_signature,
         ])

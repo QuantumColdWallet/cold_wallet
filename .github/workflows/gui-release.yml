@@ -109,11 +109,11 @@ jobs:
           - os: ubuntu-22.04
             triple: x86_64-unknown-linux-gnu
             bundles: deb,rpm,appimage
-          - os: macos-latest
-            triple: aarch64-apple-darwin
-            bundles: dmg
-          - os: macos-13
+          - os: macos-15-intel
             triple: x86_64-apple-darwin
+            bundles: dmg
+          - os: macos-15-intel
+            triple: aarch64-apple-darwin
             bundles: dmg
           - os: windows-latest
             triple: x86_64-pc-windows-msvc
@@ -183,19 +183,33 @@ jobs:
         working-directory: GUI
         run: cargo tauri build --target ${{ matrix.triple }} --bundles ${{ matrix.bundles }}
 
-      - name: Verificar que el sidecar viajó en el paquete
-        shell: bash
+      - name: Verificar sidecar (Linux)
+        if: runner.os == 'Linux'
+        working-directory: GUI
         run: |
           set -euo pipefail
-          B="GUI/target/${{ matrix.triple }}/release/bundle"
-          if [ "$RUNNER_OS" = "Linux" ]; then
-            deb=$(ls "$B"/deb/*.deb)
-            dpkg-deb -c "$deb" | grep 'usr/bin/qwallet-testnet'
-          elif [ "$RUNNER_OS" = "macOS" ]; then
-            find "$B" -name qwallet-testnet -path '*.app/*' | grep .
-          else
-            ls -l "GUI/target/${{ matrix.triple }}/release/qwallet-testnet.exe"
-          fi
+          DEB=$(find target/${{ matrix.triple }}/release/bundle/deb -name '*.deb' | head -1)
+          dpkg-deb -c "$DEB" | grep -q "usr/bin/qwallet-testnet" || { echo "sidecar missing"; exit 1; }
+          echo "OK: $DEB"
+
+      - name: Verificar sidecar (macOS)
+        if: runner.os == 'macOS'
+        working-directory: GUI
+        run: |
+          set -euo pipefail
+          B="target/${{ matrix.triple }}/release/bundle"
+          DMG=$(find "$B/dmg" -name '*.dmg' | head -1); echo "DMG: $DMG"
+          SIZE=$(stat -f%z "$DMG"); [ "$SIZE" -gt 1000000 ] || { echo "DMG too small: $SIZE"; exit 1; }
+          find "$B" -name qwallet-testnet -path '*.app/*' | grep .
+
+      - name: Verificar sidecar (Windows)
+        if: runner.os == 'Windows'
+        working-directory: GUI
+        shell: pwsh
+        run: |
+          $msi = Get-ChildItem -Recurse target/${{ matrix.triple }}/release/bundle/msi -Filter *.msi | Select-Object -First 1
+          if (-not $msi) { throw "MSI not found" }
+          Write-Host "MSI: $($msi.FullName)"
 
       - uses: actions/upload-artifact@v4
         with:

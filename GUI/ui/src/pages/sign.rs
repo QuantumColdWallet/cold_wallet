@@ -2,10 +2,16 @@ use wasm_bindgen_futures::spawn_local;
 use web_sys::{HtmlInputElement, HtmlTextAreaElement};
 use yew::prelude::*;
 
+use crate::app::Route;
 use crate::services::ipc;
 use crate::types::{
     network_label, use_wallet_selection, use_wallets, PendingIntentView, VerifyView,
 };
+
+#[derive(Properties, PartialEq)]
+pub struct SignProps {
+    pub on_navigate: Callback<Route>,
+}
 
 #[derive(serde::Serialize)]
 struct PrepareArgs {
@@ -26,7 +32,7 @@ struct VerifyArgs {
 /// firma en el dispositivo que tiene la seed y pega el resultado aquí para
 /// verificarlo. La GUI nunca ve la seed.
 #[function_component(Sign)]
-pub fn sign() -> Html {
+pub fn sign(props: &SignProps) -> Html {
     let wallets = use_wallets();
     let (wallet_path, on_wallet) = use_wallet_selection(&wallets);
 
@@ -136,6 +142,19 @@ pub fn sign() -> Html {
         })
     };
 
+    let on_show_qr = {
+        let prepared = prepared.clone();
+        let on_navigate = props.on_navigate.clone();
+        Callback::from(move |_: MouseEvent| {
+            if let Some(p) = &*prepared {
+                on_navigate.emit(Route::SignQr {
+                    wallet: p.wallet.clone(),
+                    message: p.message.clone(),
+                });
+            }
+        })
+    };
+
     html! {
         <div class="page">
             <h1>{ "Firmar (air-gap manual)" }</h1>
@@ -176,6 +195,9 @@ pub fn sign() -> Html {
                         { "Copia la firma completa (hex) y la clave pública que imprime. " }
                         { "No cambies el mensaje: la verificación comprueba que sea el de la intención." }
                     </p>
+                    <button class="btn btn-secondary" onclick={on_show_qr.clone()}>
+                        { "Mostrar QR (firmar con el teléfono)" }
+                    </button>
                 }
                 if let Some(e) = &*error { <p class="error">{ e }</p> }
             </div>

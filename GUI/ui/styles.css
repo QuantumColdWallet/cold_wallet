@@ -146,3 +146,41 @@ a { color: var(--accent); }
 
 .checkbox-row { display: flex; gap: 1.25rem; flex-wrap: wrap; margin: 0.5rem 0; }
 .checkbox-row label { display: flex; gap: 0.4rem; align-items: center; color: var(--text); font-size: 0.88rem; }
+
+/* Firma con QR (modelo D) */
+.qr-container {
+    display: flex;
+    justify-content: center;
+    padding: 1.5rem;
+    background: white;
+    border-radius: 12px;
+    margin: 1rem 0;
+}
+
+.qr-image {
+    width: 320px;
+    height: 320px;
+    image-rendering: pixelated;
+}
+
+.hint { color: var(--text-dim); font-size: 0.85rem; margin: 0.35rem 0; }
+
+details {
+    margin-top: 1rem;
+    padding: 0.8rem;
+    background: var(--surface-2);
+    border-radius: 8px;
+}
+
+summary { cursor: pointer; color: var(--text-dim); font-size: 0.9rem; }
+
+pre.mono {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 0.82rem;
+    white-space: pre-wrap;
+    word-break: break-all;
+    margin: 0.8rem 0;
+    background: var(--surface);
+    padding: 0.8rem;
+    border-radius: 6px;
+}
