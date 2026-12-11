@@ -1,0 +1,25 @@
+[package]
+name = "cold-wallet-gui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "cold_wallet_gui_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build.workspace = true
+
+[dependencies]
+tauri.workspace = true
+tauri-plugin-shell.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+base64.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+rusqlite.workspace = true
+qrcode.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true

@@ -153,3 +153,126 @@ cambio.
 literales y `derive_path` solo falla al parsear el índice. Se mantiene el
 `unwrap` por claridad; no hay entrada externa. Cualquier ruta nueva debe usar
 `?`.
+
+## 10. Modelo de custodia (decisión vigente)
+
+La pregunta que el auditor hará primero es «¿dónde está la seed?». La respuesta
+está aquí y el código la respalda.
+
+### 10.1 Decisión
+
+- **Vigente: modelo D — air-gap manual por archivo.** La GUI prepara el mensaje a
+  firmar y verifica la firma; firmar ocurre siempre en otro dispositivo, con
+  `qwallet-testnet sign`. El transporte entre ambos es un archivo y copia-pega.
+- **Objetivo: modelo B — air-gap con QR** (semana 5, cuando `bc-mur` esté
+  integrado). El payload no cambia: solo el transporte (archivo → QR).
+- **Descartados.** A (la GUI custodiaría la seed cifrada): contradice «cold
+  wallet» y produce un hallazgo High en cualquier auditoría. C (Ledger/Trezor):
+  seguro, pero fuera de alcance del proyecto.
+- Registrada el 2026-12-11 a partir de la recomendación del plan de GUI. Un
+  cambio de modelo obliga a actualizar esta sección antes de tocar el código.
+
+### 10.2 Dónde vive la seed
+
+- **Único almacén:** `pq_seed.hex` (permisos 0600) dentro del directorio de la
+  wallet, en el dispositivo que el usuario designe como cold. Formato: 96
+  caracteres hex = 48 bytes.
+- **SQLite de la GUI** (`cold_wallet.db`, tabla `wallets`): `name`, `path`,
+  `created_at`, `network`. No existe columna ni blob para material secreto.
+- **La GUI no pide la seed, no la deriva, no la cifra y no la guarda.** La única
+  excepción es `import_wallet`: recibe una seed que el usuario ya tenía y la
+  reenvía al sidecar **por stdin** (nunca por argv, para que no aparezca en
+  `ps`); el sidecar la escribe y la GUI no la persiste. Ese comando es la única
+  superficie por la que una seed atraviesa la GUI y desaparecerá cuando el
+  import se ejecute en el dispositivo cold.
+
+### 10.3 Flujo de firma (modelo D)
+
+1. GUI → `prepare_signature`: valida mensaje (≤2048 B) y que la wallet esté
+   registrada; escribe `intents/pending_signature.json` con
+   `{version, message, wallet, created_at}` y muestra el comando exacto a
+   ejecutar. El archivo no lleva firma ni seed: es una intención.
+2. Usuario, en el cold: `qwallet-testnet sign --btq --wallet '<dir>'
+   --message '<msg>'`. El binario lee `pq_seed.hex` local y firma con ML-DSA-87
+   (dominio BTQ). Imprime firma (4627 B) y clave pública (2592 B) en hex.
+3. Usuario: pega firma y clave pública en la GUI.
+4. GUI → `verify_signature`: ejecuta `qwallet-testnet verify`, y si la firma es
+   válida guarda `intents/signed_<unixts>.json` con
+   `{message, wallet, signature, public_key, verified_at}` (todo público).
+
+### 10.4 Qué garantiza y qué no
+
+**Garantiza**
+
+- La GUI no puede producir una firma por sí sola: no tiene clave ni seed.
+- Una firma válida implica posesión de la clave privada BTQ asociada.
+- El registro verificado es autocontenido: mensaje + clave + firma + fecha.
+
+**No garantiza**
+
+- Que el mensaje firmado sea el que el usuario leyó: eso se comprueba en el
+  paso 2, mirando la salida del comando en el cold. El usuario debe compararla.
+- Que la máquina online esté limpia: puede alterar el mensaje al preparar la
+  intención. Por eso el paso 2 es el punto de control humano.
+- Que `pending_signature.json` sea auténtico: no está firmado (ver 10.7).
+- Que el copia-pega del paso 3 no introduzca errores (se detectan: la
+  verificación falla).
+
+### 10.5 Evidencia verificable
+
+```bash
+# 1. Ningún comando de firma recibe semilla
+grep -n "seed" GUI/src-tauri/src/commands/mod.rs   # solo import_wallet y validaciones
+# 2. El esquema no tiene material secreto
+sqlite3 ~/.local/share/com.quantumcoldwallet.gui/cold_wallet.db ".schema wallets"
+# 3. El contrato D funciona de extremo a extremo
+qwallet-testnet sign --btq --wallet <dir> --message 'compra:10:puntos'
+qwallet-testnet verify --message 'compra:10:puntos' --signature <hex> --public-key <hex>
+```
+
+### 10.6 Transición a B (QR)
+
+El mismo `pending_signature.json` será el payload del QR; la respuesta (firma +
+clave pública) llegará por QR y alimentará el mismo `verify_signature`. El
+backend y el registro en `intents/` no cambian: solo el transporte.
+
+### 10.7 Limitación declarada: la intención no está autenticada (pendiente, semana 6)
+
+`intents/pending_signature.json` es un archivo normal del directorio de datos:
+cualquiera con acceso de escritura al filesystem del usuario puede sustituirlo
+antes de que el usuario firme. Entonces el usuario firma en el cold el mensaje
+malicioso, la GUI verifica contra ese mismo mensaje y la firma valida. La
+comprobación «mensaje del formulario == mensaje de la intención» **no** cubre
+este caso: solo evita verificar un texto distinto del preparado.
+
+- **Control real hoy:** humano. El paso 2 del flujo muestra el mensaje en el
+  dispositivo cold; el usuario debe compararlo con el que pretendía firmar antes
+  de autorizar. Es el único punto que un atacante local no puede falsificar.
+- **Mitigación planificada (semana 6, junto con QR):** el cold firma
+  `intent_hash = SHA256(message ‖ wallet ‖ created_at)` además (o en lugar) del
+  mensaje; la GUI recomputa ese hash desde el registro y lo compara con el
+  firmado. Si el archivo se manipuló, el hash no coincide y la firma se rechaza.
+- **Alcance:** aceptable en testnet mientras el flujo sea manual y el usuario
+  compare. **Obligatorio antes de mainnet.**
+
+### 10.8 Permisos del seed en Windows (limitación conocida)
+
+`restrict_permissions` es no-op fuera de Unix. En Windows, `pq_seed.hex` queda
+con las ACL heredadas de `%APPDATA%\com.quantumcoldwallet.gui\` (propietario +
+Administradores + SYSTEM con acceso completo), no con 0600.
+
+**Impacto.** En Windows, un proceso con privilegios de administrador o SYSTEM
+puede leer el seed. En Linux/macOS, solo el propietario.
+
+**Alcance.** No afecta al modelo B (cold wallet física, mainnet), porque en ese
+modelo el seed nunca se importa a la GUI. Solo afecta al modelo D en Windows, que
+es fase testnet.
+
+**Mitigación futura** (fuera de testnet):
+
+- Windows DPAPI (`CryptProtectData`) para el seed en reposo.
+- O forzar el modelo B en Windows (seed solo en el dispositivo cold).
+
+**Verificación para el auditor.** `grep -rn "restrict_permissions" src/` muestra
+tres líneas: la definición en `helpers.rs`, con su `#[cfg(unix)]` explícito, y el
+único uso en `cmd_init.rs`. No hay otro punto donde se escriban permisos.

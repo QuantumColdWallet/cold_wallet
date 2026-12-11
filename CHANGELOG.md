@@ -4,6 +4,30 @@ Todos los cambios notables de este proyecto se documentan aquí.
 Formato basado en [Keep a Changelog](https://keepachangelog.com/);
 versionado [SemVer](https://semver.org/).
 
+## [Sin publicar] — 2026-12-11
+
+GUI (Tauri 2 + Yew): modelo de custodia y firma en modo air-gap manual.
+
+### Added
+
+- `GUI/src-tauri`: comandos `prepare_signature` y `verify_signature`. La GUI
+  escribe `intents/pending_signature.json` (mensaje + wallet, sin seed) y
+  verifica con el sidecar `qwallet-testnet verify`; las firmas válidas se
+  archivan en `intents/signed_<ts>.json`.
+- `GUI/ui`: página «Firma» (air-gap manual). La GUI no recibe ni guarda la seed
+  en ningún punto del flujo.
+- `AUDIT_SCOPE.md` §10: modelo de custodia (D vigente, B como objetivo), dónde
+  vive la seed y qué garantiza el flujo.
+- `.github/workflows/gui-release.yml`: CI de la GUI en la raíz del monorepo
+  (lint + tests + paquetes deb/rpm/AppImage, dmg y msi/nsis) con binarios
+  precompilados de trunk y tauri-cli.
+
+### Changed
+
+- `qwallet-testnet init --seed-stdin`: importa una seed existente por stdin
+  (96 hex chars), nunca por argv. Lee una línea, no hasta EOF (evita el bloqueo
+  cuando el emisor mantiene el pipe abierto).
+
 ## [Sin publicar] — 2026-12-10
 
 Revisión de código previa a la auditoría. Sin cambios en derivación de claves,

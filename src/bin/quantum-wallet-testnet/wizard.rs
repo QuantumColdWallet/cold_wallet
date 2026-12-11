@@ -140,7 +140,7 @@ fn create_wallet(lang: Lang, wallet: &Path) -> Result<(), Box<dyn std::error::Er
             return Ok(());
         }
     }
-    cmd_init::run(wallet.to_path_buf(), true)?;
+    cmd_init::run(wallet.to_path_buf(), true, false)?;
 
     let show = confirm(
         lang,

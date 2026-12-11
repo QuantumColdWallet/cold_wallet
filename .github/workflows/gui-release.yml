@@ -1,0 +1,191 @@
+name: GUI release
+
+# Vive en la raíz del monorepo a propósito: GitHub solo ejecuta los workflows de
+# .github/workflows/ de la raíz. La GUI está en GUI/ y el CLI del core en la raíz,
+# así que el sidecar se compila del mismo checkout (no hace falta CORE_REPO).
+
+on:
+  push:
+    tags: ["gui-v*"]
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "GUI/**"
+      - ".github/workflows/gui-release.yml"
+
+env:
+  CARGO_TERM_COLOR: always
+  # Fijadas a los binarios precompilados que ya usa el equipo en local.
+  TRUNK_VERSION: "0.22.2"
+  TAURI_CLI_VERSION: "2.13.0"
+
+jobs:
+  lint:
+    name: Lint + tests (GUI)
+    runs-on: ubuntu-22.04
+    defaults:
+      run:
+        working-directory: GUI
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Dependencias de sistema (Linux)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev \
+            libayatana-appindicator3-dev librsvg2-dev patchelf
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: GUI
+
+      - name: Instalar trunk y tauri-cli (binarios precompilados)
+        shell: bash
+        working-directory: .
+        run: |
+          set -euo pipefail
+          case "$RUNNER_OS" in
+            Linux)   plat=x86_64-unknown-linux-gnu; te=tgz; re=tar.gz ;;
+            macOS)   if [ "$RUNNER_ARCH" = "ARM64" ]; then plat=aarch64-apple-darwin; else plat=x86_64-apple-darwin; fi; te=zip; re=tar.gz ;;
+            Windows) plat=x86_64-pc-windows-msvc; te=zip; re=zip ;;
+            *) echo "runner no soportado: $RUNNER_OS" >&2; exit 1 ;;
+          esac
+          bin="$HOME/.local/bin"; mkdir -p "$bin"; tmp="$(mktemp -d)"
+          curl -fsSL -o "$tmp/cargo-tauri.$te" "https://github.com/tauri-apps/tauri/releases/download/tauri-cli-v${TAURI_CLI_VERSION}/cargo-tauri-${plat}.${te}"
+          curl -fsSL -o "$tmp/trunk.$re" "https://github.com/trunk-rs/trunk/releases/download/v${TRUNK_VERSION}/trunk-${plat}.${re}"
+          for f in "$tmp"/cargo-tauri.* "$tmp"/trunk.*; do
+            case "$f" in
+              *.zip) unzip -o -q "$f" -d "$tmp" ;;
+              *.tgz|*.tar.gz) tar -xzf "$f" -C "$tmp" ;;
+            esac
+          done
+          find "$tmp" -maxdepth 2 -type f \( -name 'cargo-tauri' -o -name 'cargo-tauri.exe' -o -name 'trunk' -o -name 'trunk.exe' \) -exec cp {} "$bin/" \;
+          chmod +x "$bin"/* 2>/dev/null || true
+          if [ "$RUNNER_OS" = "Windows" ]; then echo "$(cygpath -w "$bin")" >> "$GITHUB_PATH"; else echo "$bin" >> "$GITHUB_PATH"; fi
+          export PATH="$bin:$PATH"
+          trunk --version
+          cargo tauri --version
+
+      - name: Lint (host)
+        run: cargo clippy -p cold-wallet-gui --all-targets -- -D warnings
+
+      - name: Lint (wasm)
+        run: cargo clippy -p cold-wallet-ui --target wasm32-unknown-unknown -- -D warnings
+
+      - name: Tests
+        run: cargo test -p cold-wallet-gui --lib
+
+      - name: Build del frontend
+        working-directory: GUI/ui
+        run: trunk build --release
+
+  package:
+    name: Paquete (${{ matrix.os }})
+    needs: lint
+    # Empaquetar en cada PR sería caro: solo tag gui-v* o ejecución manual.
+    if: startsWith(github.ref, 'refs/tags/gui-v') || github.event_name == 'workflow_dispatch'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            triple: x86_64-unknown-linux-gnu
+            bundles: deb,rpm,appimage
+          - os: macos-latest
+            triple: aarch64-apple-darwin
+            bundles: dmg
+          - os: macos-13
+            triple: x86_64-apple-darwin
+            bundles: dmg
+          - os: windows-latest
+            triple: x86_64-pc-windows-msvc
+            bundles: msi,nsis
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Dependencias de sistema (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev \
+            libayatana-appindicator3-dev librsvg2-dev patchelf
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown,${{ matrix.triple }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            . -> target
+            GUI -> GUI/target
+          key: ${{ matrix.triple }}
+
+      - name: Instalar trunk y tauri-cli (binarios precompilados)
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "$RUNNER_OS" in
+            Linux)   plat=x86_64-unknown-linux-gnu; te=tgz; re=tar.gz ;;
+            macOS)   if [ "$RUNNER_ARCH" = "ARM64" ]; then plat=aarch64-apple-darwin; else plat=x86_64-apple-darwin; fi; te=zip; re=tar.gz ;;
+            Windows) plat=x86_64-pc-windows-msvc; te=zip; re=zip ;;
+            *) echo "runner no soportado: $RUNNER_OS" >&2; exit 1 ;;
+          esac
+          bin="$HOME/.local/bin"; mkdir -p "$bin"; tmp="$(mktemp -d)"
+          curl -fsSL -o "$tmp/cargo-tauri.$te" "https://github.com/tauri-apps/tauri/releases/download/tauri-cli-v${TAURI_CLI_VERSION}/cargo-tauri-${plat}.${te}"
+          curl -fsSL -o "$tmp/trunk.$re" "https://github.com/trunk-rs/trunk/releases/download/v${TRUNK_VERSION}/trunk-${plat}.${re}"
+          for f in "$tmp"/cargo-tauri.* "$tmp"/trunk.*; do
+            case "$f" in
+              *.zip) unzip -o -q "$f" -d "$tmp" ;;
+              *.tgz|*.tar.gz) tar -xzf "$f" -C "$tmp" ;;
+            esac
+          done
+          find "$tmp" -maxdepth 2 -type f \( -name 'cargo-tauri' -o -name 'cargo-tauri.exe' -o -name 'trunk' -o -name 'trunk.exe' \) -exec cp {} "$bin/" \;
+          chmod +x "$bin"/* 2>/dev/null || true
+          if [ "$RUNNER_OS" = "Windows" ]; then echo "$(cygpath -w "$bin")" >> "$GITHUB_PATH"; else echo "$bin" >> "$GITHUB_PATH"; fi
+          export PATH="$bin:$PATH"
+          trunk --version
+          cargo tauri --version
+
+      - name: Sidecar desde el mismo checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo build --release --bin qwallet-testnet --target ${{ matrix.triple }}
+          exe=""
+          case "$RUNNER_OS" in Windows) exe=".exe" ;; esac
+          mkdir -p GUI/src-tauri/binaries
+          cp "target/${{ matrix.triple }}/release/qwallet-testnet${exe}" \
+             "GUI/src-tauri/binaries/qwallet-testnet-${{ matrix.triple }}${exe}"
+          # cargo tauri exige el sidecar con el sufijo del target antes de empaquetar
+          ls -l GUI/src-tauri/binaries/
+
+      - name: Build del paquete
+        working-directory: GUI
+        run: cargo tauri build --target ${{ matrix.triple }} --bundles ${{ matrix.bundles }}
+
+      - name: Verificar que el sidecar viajó en el paquete
+        shell: bash
+        run: |
+          set -euo pipefail
+          B="GUI/target/${{ matrix.triple }}/release/bundle"
+          if [ "$RUNNER_OS" = "Linux" ]; then
+            deb=$(ls "$B"/deb/*.deb)
+            dpkg-deb -c "$deb" | grep 'usr/bin/qwallet-testnet'
+          elif [ "$RUNNER_OS" = "macOS" ]; then
+            find "$B" -name qwallet-testnet -path '*.app/*' | grep .
+          else
+            ls -l "GUI/target/${{ matrix.triple }}/release/qwallet-testnet.exe"
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: quantum-cold-wallet-${{ matrix.triple }}
+          path: GUI/target/${{ matrix.triple }}/release/bundle/**
+          if-no-files-found: error

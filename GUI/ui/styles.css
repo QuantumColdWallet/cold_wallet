@@ -1,0 +1,148 @@
+:root {
+    --bg: #0f1115;
+    --surface: #171a21;
+    --surface-2: #1f232b;
+    --border: #2a2f3a;
+    --text: #e6e8ec;
+    --text-dim: #9aa3b2;
+    --accent: #4f8cff;
+    --accent-hover: #3a7aef;
+    --danger: #ef4444;
+    --success: #10b981;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+}
+
+.app { display: flex; height: 100vh; }
+
+.nav {
+    width: 230px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.brand {
+    padding: 0.5rem 0.8rem 1.2rem;
+    font-weight: 700;
+    font-size: 1.05rem;
+    letter-spacing: 0.01em;
+}
+
+.brand span { color: var(--text-dim); font-weight: 400; display: block; font-size: 0.75rem; }
+
+.nav button {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text-dim);
+    padding: 0.6rem 0.9rem;
+    border-radius: 8px;
+    text-align: left;
+    cursor: pointer;
+    font-size: 0.92rem;
+    transition: all 0.15s;
+}
+
+.nav button:hover { background: var(--surface-2); color: var(--text); }
+.nav button.active { background: var(--accent); color: white; }
+
+.main { flex: 1; padding: 2rem; overflow-y: auto; }
+
+.page h1 { font-size: 1.55rem; margin-bottom: 1.25rem; font-weight: 600; }
+.page h2 { font-size: 1.05rem; margin: 1.5rem 0 0.75rem; color: var(--text-dim); font-weight: 500; }
+
+.card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+}
+
+.row { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; margin-bottom: 0.75rem; }
+.row label { color: var(--text-dim); font-size: 0.85rem; }
+
+input[type="text"], input[type="password"], select {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 0.55rem 0.7rem;
+    font-size: 0.9rem;
+    min-width: 220px;
+}
+
+input[type="password"] {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 0.8rem;
+    letter-spacing: 0.04em;
+    min-width: 360px;
+}
+
+textarea {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 0.6rem 0.7rem;
+    font-size: 0.88rem;
+    font-family: inherit;
+    width: 100%;
+    min-width: 320px;
+    resize: vertical;
+}
+
+textarea.mono {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 0.78rem;
+    word-break: break-all;
+}
+
+textarea:focus { outline: 1px solid var(--accent); }
+
+input[type="text"]:focus, input[type="password"]:focus, select:focus { outline: 1px solid var(--accent); }
+
+.btn {
+    background: var(--accent);
+    color: white;
+    border: none;
+    padding: 0.6rem 1.2rem;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    font-weight: 500;
+}
+
+.btn:hover { background: var(--accent-hover); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-secondary { background: var(--surface-2); color: var(--text); }
+
+.mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.85rem; word-break: break-all; }
+
+.error { color: var(--danger); background: rgba(239, 68, 68, 0.1); padding: 0.8rem; border-radius: 8px; margin-top: 1rem; }
+.success { color: var(--success); background: rgba(16, 185, 129, 0.1); padding: 0.8rem; border-radius: 8px; margin-top: 1rem; }
+
+pre { background: var(--surface-2); padding: 1rem; border-radius: 8px; overflow-x: auto; font-size: 0.8rem; }
+
+table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+th, td { text-align: left; padding: 0.55rem 0.4rem; border-bottom: 1px solid var(--border); }
+th { color: var(--text-dim); font-weight: 500; }
+
+.qr { background: white; padding: 12px; border-radius: 10px; display: inline-block; margin-top: 1rem; }
+.qr img { display: block; width: 240px; height: 240px; }
+
+.muted { color: var(--text-dim); font-size: 0.85rem; }
+a { color: var(--accent); }
+
+.checkbox-row { display: flex; gap: 1.25rem; flex-wrap: wrap; margin: 0.5rem 0; }
+.checkbox-row label { display: flex; gap: 0.4rem; align-items: center; color: var(--text); font-size: 0.88rem; }

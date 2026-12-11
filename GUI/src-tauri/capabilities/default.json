@@ -1,0 +1,19 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Permisos de la GUI de Quantum Cold Wallet",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    {
+      "identifier": "shell:allow-execute",
+      "allow": [
+        {
+          "name": "qwallet-testnet",
+          "sidecar": true,
+          "args": true
+        }
+      ]
+    }
+  ]
+}

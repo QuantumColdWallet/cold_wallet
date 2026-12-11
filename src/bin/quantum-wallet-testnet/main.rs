@@ -31,6 +31,7 @@ const EXAMPLES: &str = "\
 Examples:
   qwallet-testnet                                  open the guided menu
   qwallet-testnet init                             create a test wallet in ./qwallet
+  qwallet-testnet init --seed-stdin                import an existing seed from stdin
   qwallet-testnet receive --network bitcoin-quantum-testnet
   qwallet-testnet balance --network bitcoin-quantum-testnet
   qwallet-testnet send --network bitcoin-quantum-testnet \\
@@ -68,6 +69,10 @@ enum Commands {
         /// Replace an existing wallet in that folder.
         #[arg(long)]
         force: bool,
+        /// Import an existing seed from stdin (96 hex chars, optional trailing newline).
+        /// The seed is never accepted via argv, so it does not appear in `ps`.
+        #[arg(long)]
+        seed_stdin: bool,
     },
     /// Show the network metadata and the PQ public key.
     Address {
@@ -238,7 +243,11 @@ fn hint_for(message: &str) -> Option<&'static str> {
 
 fn run(command: Commands, lang: Lang) -> Result<(), Box<dyn std::error::Error>> {
     match command {
-        Commands::Init { out_dir, force } => cmd_init::run(out_dir, force),
+        Commands::Init {
+            out_dir,
+            force,
+            seed_stdin,
+        } => cmd_init::run(out_dir, force, seed_stdin),
         Commands::Address { network, wallet } => cmd_address::run(network, wallet),
         Commands::Sign {
             message,
