@@ -4,6 +4,55 @@ Todos los cambios notables de este proyecto se documentan aquí.
 Formato basado en [Keep a Changelog](https://keepachangelog.com/);
 versionado [SemVer](https://semver.org/).
 
+## [Sin publicar] — 2026-12-23
+
+Verificación en testnets públicas y recalibración del modelo G10
+(`crates/g10-pqc-optimizer`).
+
+### Added
+
+- `bin/g10_testnet_probe`: sonda en vivo (sin firmar) contra Bitcoin testnet4
+  (mempool.space API), Ethereum Sepolia (RPC pública) y Solana devnet (RPC):
+  límites de bloque, suelo de calldata, gas intrínseco, intervalo de bloques,
+  frontera de tamaño de tx, presupuesto de CU, escaneo de salidas P2MR y
+  validación de la fórmula de peso contra una tx Bitcoin real (`--btc-tx`).
+- `pqc::bitcoin`: `MAX_BLOCK_WEIGHT_WU`, `MAX_BLOCK_VSIZE_VB`,
+  `base_tx_bytes()`, `serialized_weight()`, `vsize_from_weight()` y
+  `SEGWIT_MARKER_FLAG_BYTES`.
+- `pqc::ethereum`: constantes medidas en Sepolia (EIP-7976 calldata 64 gas/B;
+  EIP-8037/2780 gas de transferencia 12 000 / 15 000 / 21 000 / 204 600) y
+  constructor `EthParams::falcon_nist_eip7623()` con el suelo antiguo de
+  40 gas/B para comparativas.
+
+### Fixed
+
+- `pqc::bitcoin`: el peso trataba el marker/flag SegWit como 4 WU/B y omitía
+  el byte de longitud del scriptSig. Corregido a
+  `weight = 4·base + witness + 2` con `base = 8 + compact(in) +
+  Σ(36+4+1+scriptSig) + compact(out) + Σ(8+1+scriptPubKey)`. Validado con la
+  tx real de testnet4 `824cd93d…`: 222 B, witness 107 B, weight 561 WU,
+  vsize 141 vB (el modelo anterior daba 567 WU / 142 vB).
+
+### Changed
+
+- `pqc::ethereum`: suelo de calldata por defecto 40 → 64 gas/B (EIP-7976,
+  Glamsterdam, medido en Sepolia: 64,04 gas/B para ceros y no ceros).
+- `sim`: `ETH_BLOCK_GAS` 30 M → 200 M (gas limit medido en Sepolia) y
+  `SCHEDULER_AGING_SLOTS` 1,0 → 0,25 (con 200 M gas/bloque el aging de 1 slot
+  daba +23,2 % de p99 en Ethereum; 0,25 deja +7,2 %).
+
+### Verificado en testnets
+
+- Bitcoin testnet4: tx real P2WPKH `824cd93d…` (222 B, 561 WU, 141 vB)
+  confirmada en el bloque 167818; 0 salidas P2MR en el último bloque
+  (BIP-360 en draft).
+- Solana devnet: 4 tx reales (285 B / 437 CU; 1364 B / 1463 CU; 1444 B /
+  1543 CU; 4064 B / 4163 CU), rechazo a 4200 B (máx. 4096 B), frontera legacy
+  1232/1233 B verificada por RPC, slot medido 0,237 s.
+- Ethereum Sepolia: cadena 11155111, gas limit ~200 M, intervalo 12 s,
+  calldata 64,04 gas/B, transferencias 12 000/15 000/21 000/~204 600 gas;
+  sin envío firmado (sin fondos: faucets sin registro exigen mainnet o PoW).
+
 ## [Sin publicar] — 2026-12-22
 
 G10 PQC optimizer: co-procesador de scheduling espectral para agregación PQC

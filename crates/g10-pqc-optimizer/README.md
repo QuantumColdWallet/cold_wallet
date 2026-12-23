@@ -3,7 +3,8 @@
 Co-procesador de scheduling espectral **G10** para agregación PQC en Bitcoin,
 Ethereum y Solana. Implementa la Fase 0–5 del plan *ACTUALIZACION 22-12-26*:
 núcleo G10, bucle de control 0,1 Hz, router PQC, adaptadores de cadena,
-simulador de las tres configuraciones y matriz de falsadores.
+simulador de las tres configuraciones, matriz de falsadores y sonda de
+verificación en testnets públicas.
 
 Línea roja: **G10 se mantiene en 10 vértices y 24 aristas** (planar maximal,
 3n − 6 = 24). Ningún módulo añade aristas; la comunicación extra se resuelve
@@ -25,7 +26,8 @@ crates/g10-pqc-optimizer/
 │   │   └── solana.rs    SIMD-0714/0742/0759, ventanas vectorizadas, Lemur+ asíncrono
 │   ├── metrics.rs       p50/p95/p99, brecha espectral, ledger, falsadores
 │   ├── sim.rs           simulador determinista (a/b/c) y matriz de falsadores
-│   └── bin/g10_sim.rs   CLI de simulación + exportación JSON
+│   ├── bin/g10_sim.rs           CLI de simulación + exportación JSON
+│   └── bin/g10_testnet_probe.rs sonda en vivo contra testnet4 / Sepolia / devnet
 └── tests/falsifiers.rs  pruebas de integración de la API pública
 ```
 
@@ -38,11 +40,15 @@ cargo clippy --all-targets --all-features -- -D warnings
 cargo doc --no-deps --all-features
 cargo run --release --bin g10_sim -- --json informe.json
 cargo run --release --bin g10_sim -- --help
+# Sonda de testnets (no firma ni envía transacciones)
+cargo run --release --bin g10_testnet_probe -- --help
+cargo run --release --bin g10_testnet_probe -- \
+    --btc-tx <txid> --sol-tx <firma> --json probe.json
 ```
 
-Opciones del CLI: `--seed`, `--n`, `--utilization`, `--alpha`, `--btc-scheme`,
-`--eth-batch`, `--btc-batch`, `--r-sol`, `--r-thresh`, `--aging-slots`,
-`--sol-vectorized`, `--json`.
+Opciones de `g10_sim`: `--seed`, `--n`, `--utilization`, `--alpha`,
+`--btc-scheme`, `--eth-batch`, `--btc-batch`, `--r-sol`, `--r-thresh`,
+`--aging-slots`, `--sol-vectorized`, `--json`.
 
 ## Modelo
 
@@ -56,14 +62,18 @@ Opciones del CLI: `--seed`, `--n`, `--utilization`, `--alpha`, `--btc-scheme`,
   `AggregateAsync`; BTC/ETH `R > R_THRESH → AggregateBatch`, si no `FastPath`.
   Umbrales por defecto: `R_SOL = 0,43`, `R_THRESH = 0,38` (calibrados en Fase 4
   con pesos de media 1).
+- **Peso Bitcoin** (BIP-141): `weight = 4·base + witness + 2` (marker/flag
+  SegWit pesa 1 WU/B) y `base = 8 + compact(in) + Σ(36+4+1+scriptSig) +
+  compact(out) + Σ(8+1+scriptPubKey)`. Corregido con una tx real de testnet4.
 - **Scheduler**: prioridad por clase + resistencia + distancia de Fiedler, con
-  envejecimiento de 1 slot (`SCHEDULER_AGING_SLOTS`) para evitar la inanición
-  de la cola Aggregate que detectó el falsador de p99 de Ethereum con prioridad
-  estricta (+108,8 % a ρ = 0,70; +31,8 % a ρ = 0,90).
+  envejecimiento de 0,25 slot (`SCHEDULER_AGING_SLOTS`). Con prioridad estricta
+  el falsador de p99 de Ethereum falló (+108,8 % a ρ = 0,70; +31,8 % con aging
+  de 4 slots); con el gas limit real de Sepolia (200 M) 1 slot daba +23,2 % y
+  0,25 slot deja el delta en +7,2 %.
 - **Simulación**: 10 000 tx (30 % BTC / 40 % ETH / 30 % SOL), llegadas de
   Poisson con utilización 0,90 sobre el coste FastPath, colas por slot:
-  BTC 600 s / 100 000 vB; ETH 12 s / 30 M gas; SOL 0,4 s / 48 M CU.
-  Determinista por semilla (`SplitMix64`).
+  BTC 600 s / 100 000 vB; ETH 12 s / 200 M gas (medido en Sepolia); SOL 0,4 s
+  / 48 M CU. Determinista por semilla (`SplitMix64`).
 
 ## Datos de referencia usados
 
@@ -75,9 +85,13 @@ Opciones del CLI: `--seed`, `--n`, `--utilization`, `--alpha`, `--btc-scheme`,
 | P-521 en hoja P2MR | firma 140 B (DER 139 + sighash), hoja 67 B | estimación DER |
 | Falcon-512 EVM | 3,9 M gas NIST-compliant; 1,55 M EVM-friendly | ZKNox / literatura 2026 |
 | XMSS-TS | firma 3 116 B (hashing-opt), pk 52 B | Drake et al. |
-| Prueba hash-based en EVM | ~5 M gas + 100 KB calldata × 40 gas/B | STARK en Ethereum |
+| Calldata EVM | 64 gas/B (cero y no cero; EIP-7976, Glamsterdam) | EIP-7976 + medido en Sepolia |
+| Prove hash-based en EVM | ~5 M gas + 100 KB calldata × 64 gas/B | STARK en Ethereum + medición |
+| Bloque Ethereum | gas limit 200 M, slot 12 s (EIP-7935 tras Glamsterdam) | medido en Sepolia |
+| Gas intrínseco ETH | 12 000 (auto), 15 000 (sin valor), 21 000 (con valor), ~204 600 (cuenta nueva) | medido en Sepolia (EIP-8037/2780) |
 | Falcon-512 en Solana | 183 000 CU (clave preparada); 21 394 CU con SIMD-0714 | solana-falcon512 / SIMD-0714 |
 | ML-DSA-44 en Solana | ~260 000 CU; firma 2 420 B; tx ~3,9 KB | mediciones 2026 |
+| Límite tx Solana | 1232 B legacy (paquete); 4096 B tx v1 | medido en devnet |
 | Lemur+ | 57 344 B (~56 KB) hasta 10⁶ firmantes; 7,75 s agregación; 0,29 s verificación con 2¹³ firmantes | ePrint 2026/2054 |
 
 ## Resultados por defecto (semilla 0x6731305051433236, n = 10 000, ρ = 0,90)
@@ -85,32 +99,53 @@ Opciones del CLI: `--seed`, `--n`, `--utilization`, `--alpha`, `--btc-scheme`,
 | Cadena | p99 (a) | p99 (b) | p99 (c) | Δp99 scheduling | Δp99 agregación |
 |---|---|---|---|---|---|
 | Bitcoin | 593,28 s | 593,28 s | 593,28 s | +0,0 % | +0,0 % |
-| Ethereum | 88,93 s | 93,29 s | 17,07 s | +4,9 % | −80,8 % |
+| Ethereum | 14,26 s | 15,29 s | 11,89 s | +7,2 % | −16,6 % |
 | Solana | 0,40 s | 0,42 s | 0,42 s | +3,3 % | +3,3 % |
 
 Falsadores que **pasan**: p99 en las tres cadenas, λ2 ≥ 0,1 (mín. 1,437 en
-360 ticks), coste/ledger Ethereum (−96,2 % / −52,8 %), coste/ledger Bitcoin
-con P-521 (−32,6 %), ratio Aggregate/FastPath de Solana (0,404 ≤ 0,8), regla
-de desactivación de Ethereum (N = 1 ratio 2,42 ⇒ desactivar; N = 64 ratio
-0,038).
+360 ticks), coste/ledger Ethereum (−95,3 % / −52,8 %), coste/ledger Bitcoin
+con P-521 (−32,1 %), ratio Aggregate/FastPath de Solana (0,404 ≤ 0,8), regla
+de desactivación de Ethereum (N = 1 ratio 3,02 ⇒ desactivar; N = 64 ratio
+0,047).
 
 Falsadores que **fallan** (hallazgos, no defectos):
 
-1. Bitcoin con SHRINCS (stateful 18,3 %; stateless 3,1 %) no alcanza el 30 %
+1. Bitcoin con SHRINCS (stateful 18,0 %; stateless 3,0 %) no alcanza el 30 %
    de reducción de vbytes por UTXO: el witness domina el peso y la agregación
    de entradas solo amortiza el overhead no-witness. La agregación de entradas
-   solo se justifica con P-521 (32,6 % a lote 8; 35–37 % a lotes mayores).
+   solo se justifica con P-521 (32,1 % a lote 8; 36–37 % a lotes mayores).
 2. Solana: la agregación asíncrona (Lemur+) no reduce el CU de la ruta crítica
    ni el crecimiento del ledger; su valor es de estado final del slot. El
    falsador aplicable es el ratio Aggregate/FastPath (0,404 con R_SOL = 0,43;
    con el valor inicial 0,36 daba 1,381 y fallaba).
 
+## Verificación en testnets (g10_testnet_probe)
+
+| Cadena | Red | Comprobado en vivo |
+|---|---|---|
+| Bitcoin | testnet4 | límite 4 000 000 WU; 0 salidas P2MR (BIP-360 draft); tx real P2WPKH de 222 B / 561 WU / 141 vB con base 113 B y witness 107 B = fórmula del modelo |
+| Ethereum | Sepolia | chainId 11155111; gas limit ~200 M; slot 12 s; calldata 64,04 gas/B (cero = no cero); transferencias 12 000 / 15 000 / 21 000 / ~204 600 gas |
+| Solana | devnet | slot medido ~0,24 s (mainnet nominal 0,4 s); frontera legacy 1232 B (1233 rechazada); tx v1 real de 4064 B aceptada; CU por bloque ≤ 48 M; tx real 285 B / 437 CU |
+
+Resultados de `g10_testnet_probe` en la última ejecución: **16 PASA, 0 FALLA,
+3 INFO**. Las INFO cubren lo que no se puede medir en testnet: envío firmado en
+Sepolia (sin fondos), tiempo de slot de mainnet y verificación PQC en devnet
+(no hay programa verificador desplegado). Detalles y evidencia en
+`resultados cold_wallet_points_G10_testnets.md`.
+
 ## Límites conocidos
 
-- Todos los adaptadores son estimadores paramétricos en modo simulación:
+- Los adaptadores PQC son estimadores paramétricos en modo simulación:
   BIP-360 sigue en draft (~2027) y la agregación SNARK hash-based de Ethereum
-  no está en producción. No se firman ni se envían transacciones.
+  no está en producción. La sonda solo consulta RPC/exploradores; no firma.
+- Tx firmadas reales ejecutadas en esta ronda: testnet4 (P2WPKH del CLI del
+  cold wallet) y devnet (transferencias con memo, 285/1364/4064 B). En
+  Sepolia no se pudo firmar: la wallet de prueba no tiene ETH y los faucets
+  sin registro exigen ≥0,001 ETH en mainnet (Alchemy) o minería PoW (~70 H/s).
 - La simulación no modela red/propagación, ni forks, ni MEV, ni el coste de
   probar el SNARK (fuera de la cadena).
 - Umbrales R absolutos calibrados con pesos de media 1; si se cambia la
   normalización de pesos hay que recalibrarlos (documentado en `router.rs`).
+- El envejecimiento del scheduler (0,25 slot) está calibrado para bloques de
+  200 M gas; con bloques de 30 M (modelo previo) 1 slot bastaba. Si cambia el
+  gas limit hay que recalibrarlo con `--aging-slots`.

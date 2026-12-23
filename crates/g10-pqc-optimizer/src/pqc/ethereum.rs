@@ -41,8 +41,18 @@ pub const FALCON_NIST_VERIFY_GAS: u64 = 3_900_000;
 pub const FALCON_EVM_FRIENDLY_VERIFY_GAS: u64 = 1_550_000;
 /// Verificación XMSS en EVM (Kysil et al., Keccak).
 pub const XMSS_EVM_VERIFY_GAS: u64 = 4_360_000;
-/// Gas por byte de calldata (suelo EIP-7623).
-pub const CALLDATA_GAS_PER_BYTE: u64 = 40;
+/// Gas por byte de calldata con el suelo EIP-7976 (Glamsterdam): 64 gas/B
+/// para bytes cero y no cero por igual (sustituye al 10/40 de EIP-7623).
+pub const CALLDATA_GAS_PER_BYTE: u64 = 64;
+/// Suelo anterior de EIP-7623 (no-cero) para comparativas.
+pub const EIP7623_CALLDATA_GAS_PER_BYTE: u64 = 40;
+/// Gas intrínseco medido en Sepolia post-Glamsterdam (EIP-8037/2780):
+/// transferencia a cuenta existente sin valor (15 000), con valor (21 000),
+/// a la propia cuenta (12 000) y a cuenta nueva con valor (~204 600).
+pub const TRANSFER_GAS_EXISTING_NO_VALUE: u64 = 15_000;
+pub const TRANSFER_GAS_EXISTING: u64 = 21_000;
+pub const TRANSFER_GAS_SELF: u64 = 12_000;
+pub const TRANSFER_GAS_NEW_ACCOUNT: u64 = 204_600;
 /// Calldata base de una tx individual (cabecera + destino + datos mínimos).
 pub const TX_BASE_CALLDATA_BYTES: u32 = 200;
 
@@ -76,6 +86,15 @@ impl EthParams {
             calldata_gas_per_byte: CALLDATA_GAS_PER_BYTE,
             batch_overhead_gas: BATCH_OVERHEAD_GAS,
             max_batch_size: 4_096,
+        }
+    }
+
+    /// Variante con el suelo EIP-7623 (40 gas/byte no-cero) para comparar con
+    /// el estado previo a Glamsterdam.
+    pub fn falcon_nist_eip7623() -> Self {
+        Self {
+            calldata_gas_per_byte: EIP7623_CALLDATA_GAS_PER_BYTE,
+            ..Self::falcon_nist()
         }
     }
 
@@ -214,23 +233,32 @@ mod tests {
     #[test]
     fn batch_gas_and_amortization() {
         let p = EthParams::falcon_nist();
-        assert_eq!(p.batch_total_gas(), 9_500_000);
-        assert_eq!(p.fastpath_gas(), 3_926_640);
+        // EIP-7976: prueba 100 000 B × 64 + verificación 5 M + overhead 0,5 M.
+        assert_eq!(p.batch_total_gas(), 11_900_000);
+        assert_eq!(p.fastpath_gas(), 3_942_624);
         let small = snark_batch_cost(&p, 4);
         let large = snark_batch_cost(&p, 64);
         assert!(large.amortized_gas_per_sig < small.amortized_gas_per_sig);
-        assert!((small.amortized_gas_per_sig - 2_375_000.0).abs() < 1e-6);
+        assert!((small.amortized_gas_per_sig - 2_975_000.0).abs() < 1e-6);
         let one = snark_batch_cost(&p, 1);
         assert!(one.falsifier_disable, "lote de 1 debe desactivarse");
         assert!(one.reduction_pct < 0.0);
         assert!(!snark_batch_cost(&p, 2).falsifier_disable);
+        // El constructor EIP-7623 conserva el comportamiento anterior (40 gas/B).
+        let old = EthParams::falcon_nist_eip7623();
+        assert_eq!(old.batch_total_gas(), 9_500_000);
+        assert_eq!(old.fastpath_gas(), 3_926_640);
+        assert_eq!(
+            old.fastpath_gas(),
+            FALCON_NIST_VERIFY_GAS + u64::from(FALCON512_SIG_BYTES) * EIP7623_CALLDATA_GAS_PER_BYTE
+        );
     }
 
     #[test]
     fn break_even_and_target_batch_sizes() {
         let p = EthParams::falcon_nist();
         assert_eq!(disable_batch_size(&p), Some(2));
-        assert_eq!(break_even_batch_size(&p), Some(3));
+        assert_eq!(break_even_batch_size(&p), Some(4));
         let target = target_reduction_batch_size(&p).expect("alcanzable");
         assert_eq!(target, 4);
         let cost = snark_batch_cost(&p, target);
@@ -239,10 +267,14 @@ mod tests {
         assert!(prev.reduction_pct < COST_REDUCTION_TARGET_PCT);
         // Con Falcon EVM-friendly (más barato) el lote necesita más firmas.
         let evm = EthParams::falcon_evm_friendly();
-        assert!(break_even_batch_size(&evm).expect("alcanzable") > 3);
+        assert!(break_even_batch_size(&evm).expect("alcanzable") > 4);
         // Lote de 64: reducción drástica.
         let big = snark_batch_cost(&p, 64);
-        assert!(reduction_pct(3_926_640.0, big.amortized_gas_per_sig) > 90.0);
+        assert!(reduction_pct(p.fastpath_gas() as f64, big.amortized_gas_per_sig) > 90.0);
+        // Comparativa EIP-7623: mismo lote con suelo antiguo (40 gas/B).
+        let old = EthParams::falcon_nist_eip7623();
+        assert_eq!(break_even_batch_size(&old), Some(3));
+        assert_eq!(target_reduction_batch_size(&old), Some(4));
     }
 
     #[test]

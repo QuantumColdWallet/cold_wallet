@@ -49,15 +49,18 @@ pub const CONTROL_PERIOD_S: f64 = 10.0;
 /// Escala de envejecimiento del scheduler (en slots): una tx Aggregate que
 /// espera este número de slots alcanza la prioridad de una FastPath recién
 /// llegada. Con prioridad estricta (sin envejecimiento) el falsador de p99 de
-/// Ethereum falló con +108,8 % a ρ=0,70 y +31,8 % a ρ=0,90 (inanición de la
-/// cola Aggregate); con 1 slot de envejecimiento el delta queda en +4,9 %.
-pub const SCHEDULER_AGING_SLOTS: f64 = 1.0;
+/// Ethereum falló (+108,8 % a ρ=0,70; +31,8 % con 4 slots a ρ=0,90). Con el
+/// gas limit real de Sepolia (200 M gas/bloque, EIP-7935/Glamsterdam) el
+/// envejecimiento debe ser ≤0,25 slot para que el delta de p99 quede dentro
+/// del +10 %; con 0,25 el delta es +7,2 % y con 1 slot sería +23,2 %.
+pub const SCHEDULER_AGING_SLOTS: f64 = 0.25;
 /// Capacidad de Bitcoin: 10 % de ~1 M vB por bloque ≈ 100 000 vB.
 pub const BTC_SLOT_SECS: f64 = 600.0;
 pub const BTC_BLOCK_VBYTES_ALLOC: f64 = 100_000.0;
-/// Capacidad de Ethereum: 30 M gas por bloque.
+/// Capacidad de Ethereum: gas limit medido en Sepolia (dic. 2026, post-
+/// Glamsterdam) = 200 M gas por bloque; el slot observado es de 12 s.
 pub const ETH_SLOT_SECS: f64 = 12.0;
-pub const ETH_BLOCK_GAS: f64 = 30_000_000.0;
+pub const ETH_BLOCK_GAS: f64 = 200_000_000.0;
 /// Capacidad de Solana: 48 M CU por slot de 400 ms.
 pub const SOL_SLOT_SECS: f64 = 0.4;
 pub const SOL_BLOCK_CU: f64 = 48_000_000.0;
