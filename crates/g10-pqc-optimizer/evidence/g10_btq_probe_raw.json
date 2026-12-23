@@ -1,0 +1,173 @@
+{
+  "collected_at_utc": "2026-12-23T16:10:54.244026Z",
+  "node": {
+    "subversion": "/BTQ:0.6.0/",
+    "version": 600,
+    "protocolversion": 70016,
+    "connections": 8,
+    "chain": "test",
+    "blocks": 37809,
+    "headers": 37809,
+    "bestblockhash": "00000000000019169f52c21f10f05cac3f023adbfc5c595bb6392d68567740d6",
+    "difficulty": 210212.6648150531,
+    "verificationprogress": 1,
+    "initialblockdownload": false,
+    "size_on_disk": 162832453
+  },
+  "mempool": {
+    "size": 0,
+    "bytes": 0,
+    "usage": 96
+  },
+  "blocks_sample": {
+    "count": 200,
+    "from_height": 37610,
+    "to_height": 37809,
+    "interval_secs": {
+      "mean": 64.47738693467336,
+      "median": 49,
+      "p95": 192,
+      "min": -1,
+      "max": 302
+    },
+    "tx_count": {
+      "total": 293,
+      "mean": 1.465,
+      "max": 5,
+      "nonzero_blocks": 35
+    },
+    "max_block_weight": 238569,
+    "avg_block_weight": 10931.695
+  },
+  "p2mr_funding_tx": {
+    "txid": "5b4dc62073b2a7521eaa86bdd1c31cf109c101db69236db4b37fa8cf7fc50dc2",
+    "blockhash": "0000000000000c073453ff65d50eec23c4860fe4029d98914a8d4449e3a6e924",
+    "confirmations": 24,
+    "size": 234,
+    "weight": 2109,
+    "outputs": [
+      {
+        "vout": 0,
+        "value_sat": 2483333,
+        "type": "witness_v2_p2mr",
+        "addresses": null
+      },
+      {
+        "vout": 1,
+        "value_sat": 487566668,
+        "type": "witness_v0_keyhash",
+        "addresses": null
+      }
+    ]
+  },
+  "p2mr_spend_tx": {
+    "txid": "c0dae09d44d239e3033e9577fbf63d280ecf7dd07b650e954c734b9fc8761736",
+    "blockhash": "00000000000034a6c06dd0086db36046c2b15d53064e8b3dbc6f3b50e173e62c",
+    "confirmations": 3,
+    "size": 7360,
+    "vsize": 578,
+    "weight": 9235,
+    "input": {
+      "prev_txid": "5b4dc62073b2a7521eaa86bdd1c31cf109c101db69236db4b37fa8cf7fc50dc2",
+      "prev_vout": 0,
+      "sequence": 4294967295,
+      "witness_items": 3,
+      "witness_hex_bytes": [
+        4628,
+        2596,
+        1
+      ]
+    },
+    "outputs": [
+      {
+        "vout": 0,
+        "value_sat": 1000000,
+        "type": "witness_v0_keyhash",
+        "addresses": null
+      },
+      {
+        "vout": 1,
+        "value_sat": 1478333,
+        "type": "witness_v2_p2mr",
+        "addresses": null
+      }
+    ],
+    "fee_sat": 0,
+    "block": {
+      "height": 37807,
+      "hash": "00000000000034a6c06dd0086db36046c2b15d53064e8b3dbc6f3b50e173e62c",
+      "time": 1798042146,
+      "tx_count": 2,
+      "size": 7712,
+      "weight": 14327
+    }
+  },
+  "p2mr_address": {
+    "address": "tbtq1zrsxjujjdn2te65httmjynex5hwl3jq8u9qdy8rf40m0p7zhx6erq4ku4au",
+    "explorer_utxos": {
+      "items": [
+        {
+          "txid": "c0dae09d44d239e3033e9577fbf63d280ecf7dd07b650e954c734b9fc8761736",
+          "vout": 1,
+          "block_height": 37807,
+          "value": "1478333",
+          "script_pub_key": {
+            "type": "Buffer",
+            "data": [
+              82,
+              32,
+              28,
+              13,
+              46,
+              74,
+              77,
+              154,
+              151,
+              157,
+              82,
+              235,
+              94,
+              228,
+              73,
+              228,
+              212,
+              187,
+              191,
+              25,
+              0,
+              252,
+              40,
+              26,
+              67,
+              141,
+              53,
+              126,
+              222,
+              31,
+              10,
+              230,
+              214,
+              70
+            ]
+          },
+          "script_type": "witness_v2_p2mr",
+          "spent_txid": null,
+          "spent_vin": null
+        }
+      ]
+    },
+    "explorer_address": {
+      "address": "tbtq1zrsxjujjdn2te65httmjynex5hwl3jq8u9qdy8rf40m0p7zhx6erq4ku4au",
+      "script_type": "witness_v2_p2mr",
+      "first_seen_height": 37786,
+      "first_seen": "2026-12-23T15:48:35.000Z",
+      "last_seen": "2026-12-23T16:09:06.000Z",
+      "tx_count": 2,
+      "total_received": "3961666",
+      "total_sent": "2483333",
+      "balance": "1478333",
+      "unspent_count": 1,
+      "isDilithium": true
+    }
+  }
+}

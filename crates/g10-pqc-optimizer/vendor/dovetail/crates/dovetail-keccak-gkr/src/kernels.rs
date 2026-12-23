@@ -1,0 +1,540 @@
+// Adapted from leanEthereum/leanVM at 5bd58de3; includes 8216589d, dd51f0f5.
+// SPDX-License-Identifier: MIT OR Apache-2.0
+//! The bit-level kernels of the layer prover, over one block position at a time: the 32 packs of
+//! one bit position of one block.
+//!
+//! Portable, NEON (PMULL) and x86-64 forms agree bit for bit. The functions here run the NEON or
+//! the portable form. On x86-64 the passes call [`x86_rt`] at a level selected at run time.
+
+#[cfg(any(test, not(all(aarch64_neon_le, target_feature = "aes"))))]
+use crate::primitives::field::gf2_64::mul_wide;
+
+use crate::primitives::field::FIELD_WORDS;
+use crate::rmfe::RMFE;
+use crate::witness::BLOCK_WORDS;
+
+/// Groups per 32-pack block (`PACKS / GROUP = 4` for `SKIP = 3`).
+pub const GROUPS_PER_BLOCK: usize = 4;
+/// Packs in a block position.
+pub const PACKS: usize = GROUPS_PER_BLOCK * GROUP;
+/// Packs the bit-level rounds fold together: one quarter of a block (`8` packs).
+pub const GROUP: usize = 1 << SKIP;
+/// Variables indexing the packs of a group.
+pub const SKIP: usize = 3;
+/// Points of `{0, 1, infinity}^SKIP`, and those of them with a coordinate at infinity.
+pub const TERNARY: usize = 3usize.pow(3);
+pub const MIXED: usize = TERNARY - GROUP;
+/// Total mixed slots across all groups of a block (`4 * 19 = 76`).
+pub const TOTAL_MIXED: usize = GROUPS_PER_BLOCK * MIXED;
+/// The mixed points of a block position's groups, rounded up to whole vectors.
+pub const MIXED_PADDED: usize = TOTAL_MIXED.next_multiple_of(8);
+/// Lanes in each vector of values on the low two Boolean variables.
+const VECTOR_LANES: usize = 4;
+/// Start of the low-variable mixed points after `w2 = v0 ^ v1`'s binary points.
+const LOW_AT: usize = VECTOR_LANES;
+/// Start of each high-variable vector's sum over all four low-variable lanes.
+const SUMS_AT: usize = LOW_AT + VECTOR_LANES * 3;
+/// Whole-vector outputs per group (`16` slots = 4 NEON vectors); the 3 lane sums sit at `LAST_AT`.
+const VECTOR_OUTPUTS: usize = SUMS_AT;
+/// Start of the 12 lane-sum outputs (`3` per group x `4` groups).
+const LAST_AT: usize = GROUPS_PER_BLOCK * VECTOR_OUTPUTS;
+// The extension equations are fixed to three variables, split two low + one high.
+const _: () = assert!(SKIP == 3 && SUMS_AT + 3 == MIXED);
+const _: () = assert!(VECTOR_OUTPUTS.is_multiple_of(VECTOR_LANES) && LAST_AT + 12 == TOTAL_MIXED);
+const _: () = assert!(TOTAL_MIXED.is_multiple_of(4) && TOTAL_MIXED <= MIXED_PADDED);
+
+/// Sums of `value * weight word`, a 128-bit product each, laid out as the vector kernel leaves
+/// them: entry `i` of a run of eight sits at `[2 * (i / 8) + i % 2][(i % 8) / 2]`.
+#[cfg(not(aarch64_neon_le))]
+#[derive(Clone, Copy)]
+#[repr(C, align(64))]
+pub struct Lanes(pub [u128; 4]);
+
+/// Per mixed point of each group, the sum over positions of `weight * product`, as two
+/// partial products.
+#[cfg(not(aarch64_neon_le))]
+pub struct SkipAcc(pub [[Lanes; MIXED_PADDED / 4]; FIELD_WORDS]);
+
+/// Per mixed point of each group, the sum over positions of `weight * product`, as two
+/// partial products laid out contiguously per slot for paired NEON loads and stores.
+#[cfg(aarch64_neon_le)]
+#[repr(C, align(64))]
+pub struct SkipAcc(pub [[u128; MIXED_PADDED]; FIELD_WORDS]);
+
+impl SkipAcc {
+    pub fn new() -> Box<Self> {
+        #[cfg(not(aarch64_neon_le))]
+        {
+            Box::new(Self([[Lanes([0; 4]); MIXED_PADDED / 4]; FIELD_WORDS]))
+        }
+        #[cfg(aarch64_neon_le)]
+        {
+            Box::new(Self([[0u128; MIXED_PADDED]; FIELD_WORDS]))
+        }
+    }
+
+    pub fn clear(&mut self) {
+        #[cfg(not(aarch64_neon_le))]
+        {
+            self.0 = [[Lanes([0; 4]); MIXED_PADDED / 4]; FIELD_WORDS];
+        }
+        #[cfg(aarch64_neon_le)]
+        {
+            self.0 = [[0u128; MIXED_PADDED]; FIELD_WORDS];
+        }
+    }
+
+    /// The two partial products of slot `i`.
+    pub fn get(&self, i: usize) -> [u128; FIELD_WORDS] {
+        #[cfg(not(aarch64_neon_le))]
+        {
+            std::array::from_fn(|k| self.0[k][2 * (i / 8) + i % 2].0[(i % 8) / 2])
+        }
+        #[cfg(aarch64_neon_le)]
+        {
+            std::array::from_fn(|k| self.0[k][i])
+        }
+    }
+}
+
+/// The mixed points of the low two variables, in the order their values fill a vector.
+const LOW_MIXED: [(usize, usize); 4] = [(2, 0), (2, 1), (0, 2), (1, 2)];
+
+/// The mixed slot of output `i` of group `grp` (`0..4`) of a block position: each group's first
+/// 16 outputs are whole vectors (`0..64`), and its 3 lane sums sit contiguously at `64..76`.
+#[inline(always)]
+pub const fn mixed_slot(grp: usize, i: usize) -> usize {
+    if i < VECTOR_OUTPUTS {
+        VECTOR_OUTPUTS * grp + i
+    } else {
+        LAST_AT + 3 * grp + (i - VECTOR_OUTPUTS)
+    }
+}
+
+/// Extend one group's 8 values on `{0, 1}^3` to the 19 mixed points of `{0, 1, infinity}^3`:
+/// writes the 16 vector slots into `out` and returns the 3 lane sums `(2, 2, c2)`.
+#[cfg(any(test, not(aarch64_neon_le)))]
+#[inline(always)]
+fn extend_into_group(v: &[u32; GROUP], out: &mut [u32; VECTOR_OUTPUTS]) -> [u32; 3] {
+    let q0: [u32; 4] = v[0..4].try_into().unwrap();
+    let q1: [u32; 4] = v[4..8].try_into().unwrap();
+    let q2: [u32; 4] = [q0[0] ^ q1[0], q0[1] ^ q1[1], q0[2] ^ q1[2], q0[3] ^ q1[3]];
+    out[0..4].copy_from_slice(&q2);
+    let w = [q0, q1, q2];
+    let mut sums = [0u32; 3];
+    for (k, wk) in w.iter().enumerate() {
+        let m0 = wk[0] ^ wk[1];
+        let m1 = wk[2] ^ wk[3];
+        out[LOW_AT + VECTOR_LANES * k..][..4].copy_from_slice(&[
+            m0,
+            m1,
+            wk[0] ^ wk[2],
+            wk[1] ^ wk[3],
+        ]);
+        sums[k] = m0 ^ m1;
+    }
+    sums
+}
+
+#[cfg(test)]
+pub fn extend_group(v: &[u32; GROUP]) -> [u32; MIXED] {
+    let mut out = [0u32; MIXED];
+    let sums = extend_into_group(v, (&mut out[..VECTOR_OUTPUTS]).try_into().unwrap());
+    out[VECTOR_OUTPUTS..].copy_from_slice(&sums);
+    out
+}
+
+/// The ternary index of each output of [`extend_group`]: variable `k`'s point is its `k`-th
+/// digit, with infinity as 2.
+pub fn mixed_points() -> [usize; MIXED] {
+    let index = |(c0, c1): (usize, usize), c2: usize| c0 + 3 * c1 + 9 * c2;
+    std::array::from_fn(|i| match i {
+        0..LOW_AT => index(((i % 4) & 1, (i % 4) >> 1), 2),
+        LOW_AT..SUMS_AT => index(LOW_MIXED[(i - LOW_AT) % 4], (i - LOW_AT) / 4),
+        _ => index((2, 2), i - SUMS_AT),
+    })
+}
+
+/// All four groups of a block position, at their [`mixed_slot`]s.
+#[cfg(any(test, not(aarch64_neon_le)))]
+#[inline(always)]
+pub fn extend(packs: &[u32; PACKS], out: &mut [u32; MIXED_PADDED]) {
+    for grp in 0..GROUPS_PER_BLOCK {
+        let sums = extend_into_group(
+            packs[grp * GROUP..(grp + 1) * GROUP].try_into().unwrap(),
+            (&mut out[grp * VECTOR_OUTPUTS..(grp + 1) * VECTOR_OUTPUTS])
+                .try_into()
+                .unwrap(),
+        );
+        out[LAST_AT + 3 * grp..LAST_AT + 3 * grp + 3].copy_from_slice(&sums);
+    }
+}
+
+/// [`extend`] of [`embed`].
+#[inline(always)]
+pub fn embed_extend(words: &[u64; BLOCK_WORDS], out: &mut [u32; MIXED_PADDED]) {
+    #[cfg(aarch64_neon_le)]
+    neon::embed_extend(words, out);
+    #[cfg(not(aarch64_neon_le))]
+    extend(&embed(words), out);
+}
+
+/// The 32 packs of a block position, embedded.
+#[inline(always)]
+pub fn embed(words: &[u64; BLOCK_WORDS]) -> [u32; PACKS] {
+    #[cfg(aarch64_neon_le)]
+    {
+        neon::embed(words)
+    }
+    #[cfg(not(aarch64_neon_le))]
+    embed_portable(words)
+}
+
+#[cfg(any(test, not(aarch64_neon_le)))]
+pub fn embed_portable(words: &[u64; BLOCK_WORDS]) -> [u32; PACKS] {
+    std::array::from_fn(|q| RMFE.embed((words[q / 4] >> (16 * (q % 4))) as u16))
+}
+
+/// The unprojected `chi` of 32 packs: `ones * (a + c) + b * c`.
+#[inline(always)]
+pub fn products(a: &[u32; PACKS], b: &[u32; PACKS], c: &[u32; PACKS]) -> [u64; PACKS] {
+    #[cfg(all(aarch64_neon_le, target_feature = "aes"))]
+    {
+        // SAFETY: AES/PMULL is enabled at compile time.
+        unsafe { neon::products(a, b, c) }
+    }
+    #[cfg(all(aarch64_neon_le, not(target_feature = "aes")))]
+    {
+        if std::arch::is_aarch64_feature_detected!("aes") {
+            // SAFETY: AES/PMULL was verified at runtime above.
+            unsafe { neon::products(a, b, c) }
+        } else {
+            products_portable(a, b, c)
+        }
+    }
+    #[cfg(not(aarch64_neon_le))]
+    products_portable(a, b, c)
+}
+
+#[cfg(any(test, not(all(aarch64_neon_le, target_feature = "aes"))))]
+pub fn products_portable(a: &[u32; PACKS], b: &[u32; PACKS], c: &[u32; PACKS]) -> [u64; PACKS] {
+    let ones = u64::from(RMFE.ones);
+    std::array::from_fn(|q| {
+        (mul_wide(ones, u64::from(a[q] ^ c[q])) ^ mul_wide(u64::from(b[q]), u64::from(c[q]))) as u64
+    })
+}
+
+/// One row of five positions, which `chi` mixes cyclically: for every pattern,
+/// `acc[p] += sum over x of weights[x] * e[x + 1][p] * e[x + 2][p]`.
+#[inline(always)]
+pub fn skip_row(
+    acc: &mut SkipAcc,
+    e: &[[u32; MIXED_PADDED]; 5],
+    weights: [&[u64; FIELD_WORDS]; 5],
+) {
+    #[cfg(all(aarch64_neon_le, target_feature = "aes"))]
+    {
+        // SAFETY: AES/PMULL is enabled at compile time.
+        unsafe { neon::skip_row(acc, e, weights) };
+    }
+    #[cfg(all(aarch64_neon_le, not(target_feature = "aes")))]
+    {
+        if std::arch::is_aarch64_feature_detected!("aes") {
+            // SAFETY: AES/PMULL was verified at runtime above.
+            unsafe { neon::skip_row(acc, e, weights) };
+        } else {
+            skip_row_portable(acc, e, weights);
+        }
+    }
+    #[cfg(not(aarch64_neon_le))]
+    skip_row_portable(acc, e, weights);
+}
+
+#[cfg(any(test, not(all(aarch64_neon_le, target_feature = "aes"))))]
+pub fn skip_row_portable(
+    acc: &mut SkipAcc,
+    e: &[[u32; MIXED_PADDED]; 5],
+    weights: [&[u64; FIELD_WORDS]; 5],
+) {
+    for x in 0..5 {
+        let (b, c) = (&e[(x + 1) % 5], &e[(x + 2) % 5]);
+        for p in 0..MIXED_PADDED {
+            let product = mul_wide(u64::from(b[p]), u64::from(c[p])) as u64;
+            for (k, &weight) in weights[x].iter().enumerate() {
+                #[cfg(not(aarch64_neon_le))]
+                {
+                    acc.0[k][2 * (p / 8) + p % 2].0[(p % 8) / 2] ^= mul_wide(product, weight);
+                }
+                #[cfg(aarch64_neon_le)]
+                {
+                    acc.0[k][p] ^= mul_wide(product, weight);
+                }
+            }
+        }
+    }
+}
+
+/// `sum over a group's packs of weights[.][q] * e[q]`, as two partial products.
+#[cfg(test)]
+#[inline(always)]
+pub fn fold_group(e: &[u32; GROUP], weights: &[[u64; GROUP]; FIELD_WORDS]) -> [u128; FIELD_WORDS] {
+    #[cfg(all(aarch64_neon_le, target_feature = "aes"))]
+    {
+        // SAFETY: AES/PMULL is enabled at compile time.
+        unsafe { neon::fold_group(e, weights) }
+    }
+    #[cfg(all(aarch64_neon_le, not(target_feature = "aes")))]
+    {
+        if std::arch::is_aarch64_feature_detected!("aes") {
+            // SAFETY: AES/PMULL was verified at runtime above.
+            unsafe { neon::fold_group(e, weights) }
+        } else {
+            fold_group_portable(e, weights)
+        }
+    }
+    #[cfg(not(aarch64_neon_le))]
+    fold_group_portable(e, weights)
+}
+
+#[cfg(test)]
+pub fn fold_group_portable(
+    e: &[u32; GROUP],
+    weights: &[[u64; GROUP]; FIELD_WORDS],
+) -> [u128; FIELD_WORDS] {
+    std::array::from_fn(|k| {
+        (0..GROUP).fold(0, |acc, q| acc ^ mul_wide(u64::from(e[q]), weights[k][q]))
+    })
+}
+
+#[cfg(aarch64_neon_le)]
+pub(crate) mod neon;
+
+/// The kernels of every x86-64 level. The passes take a level when the program runs.
+#[cfg(target_arch = "x86_64")]
+pub(crate) mod x86_rt;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::primitives::test_rng::Rng;
+
+    #[test]
+    fn extension_follows_the_ternary_digits() {
+        let mut rng = Rng::new(31);
+        let v: [u32; GROUP] = std::array::from_fn(|_| {
+            u32::from_le_bytes(rng.next_u64().to_le_bytes()[..4].try_into().unwrap())
+        });
+        let out = extend_group(&v);
+        let points = mixed_points();
+        let mut seen = [false; TERNARY];
+        for (mixed_slot, &p) in points.iter().enumerate() {
+            // A digit at infinity sums both points of its variable.
+            let digits: [usize; SKIP] =
+                std::array::from_fn(|k| p / 3usize.pow(u32::try_from(k).unwrap()) % 3);
+            assert!(digits.contains(&2) && !seen[p]);
+            seen[p] = true;
+            let expected = (0..GROUP)
+                .filter(|q| (0..SKIP).all(|k| digits[k] == 2 || digits[k] == q >> k & 1))
+                .fold(0, |acc, q| acc ^ v[q]);
+            assert_eq!(out[mixed_slot], expected, "mixed_slot {mixed_slot}");
+        }
+    }
+
+    #[test]
+    fn mixed_slots_cover_every_group_once() {
+        let slots: std::collections::BTreeSet<usize> = (0..GROUPS_PER_BLOCK)
+            .flat_map(|h| (0..MIXED).map(move |i| mixed_slot(h, i)))
+            .collect();
+        assert_eq!(slots, (0..TOTAL_MIXED).collect());
+    }
+
+    #[test]
+    fn vector_kernels_match_the_portable_ones() {
+        let mut rng = Rng::new(32);
+        for _ in 0..20 {
+            let words: [u64; BLOCK_WORDS] = std::array::from_fn(|_| rng.next_u64());
+            let e = embed(&words);
+            assert_eq!(e, embed_portable(&words));
+            let (b, c) = (
+                embed(&std::array::from_fn(|_| rng.next_u64())),
+                embed(&std::array::from_fn(|_| rng.next_u64())),
+            );
+            assert_eq!(products(&e, &b, &c), products_portable(&e, &b, &c));
+
+            let (mut xe, mut xp) = ([0u32; MIXED_PADDED], [0u32; MIXED_PADDED]);
+            embed_extend(&words, &mut xe);
+            extend(&embed_portable(&words), &mut xp);
+            assert_eq!(xe[..TOTAL_MIXED], xp[..TOTAL_MIXED]);
+            let (mut xb, mut xc) = ([0u32; MIXED_PADDED], [0u32; MIXED_PADDED]);
+            extend(&b, &mut xb);
+            extend(&c, &mut xc);
+            let (mut fast, mut slow) = (SkipAcc::new(), SkipAcc::new());
+            let row = [xb, xc, xb, xc, xb];
+            for _ in 0..2 {
+                let weights: [[u64; FIELD_WORDS]; 5] =
+                    std::array::from_fn(|_| std::array::from_fn(|_| rng.next_u64()));
+                let row_weights = std::array::from_fn(|i| &weights[i]);
+                skip_row(&mut fast, &row, row_weights);
+                skip_row_portable(&mut slow, &row, row_weights);
+                assert!(
+                    (0..MIXED_PADDED).any(|mixed_slot| slow.get(mixed_slot) != [0; FIELD_WORDS])
+                );
+                for mixed_slot in 0..MIXED_PADDED {
+                    assert_eq!(fast.get(mixed_slot), slow.get(mixed_slot));
+                }
+            }
+            let fold: [[u64; GROUP]; FIELD_WORDS] =
+                std::array::from_fn(|_| std::array::from_fn(|_| rng.next_u64()));
+            let group: &[u32; GROUP] = e[..GROUP].try_into().unwrap();
+            assert_eq!(fold_group(group, &fold), fold_group_portable(group, &fold));
+        }
+    }
+
+    #[cfg(aarch64_neon_le)]
+    fn aarch64_test_word_cases(seed: u64) -> Vec<[u64; BLOCK_WORDS]> {
+        let mut rng = Rng::new(seed);
+        let mut word_cases: Vec<[u64; BLOCK_WORDS]> = vec![
+            [0u64; BLOCK_WORDS],
+            [u64::MAX; BLOCK_WORDS],
+            [1u64; BLOCK_WORDS],
+            [0x5555_5555_5555_5555; BLOCK_WORDS],
+            [0xaaaa_aaaa_aaaa_aaaa; BLOCK_WORDS],
+        ];
+        for _ in 0..32 {
+            word_cases.push(std::array::from_fn(|_| rng.next_u64()));
+        }
+        word_cases
+    }
+
+    #[cfg(aarch64_neon_le)]
+    #[test]
+    fn aarch64_neon_and_sha3_embed_kernels_match_portable() {
+        let has_aes = std::arch::is_aarch64_feature_detected!("aes");
+        let has_sha3 = std::arch::is_aarch64_feature_detected!("sha3");
+        eprintln!("aarch64_kernels: has_aes={has_aes} has_sha3={has_sha3}");
+        if std::env::var_os("DOVETAIL_REQUIRE_SHA3").as_deref() == Some("1".as_ref()) {
+            assert!(
+                has_sha3,
+                "DOVETAIL_REQUIRE_SHA3=1 set but aarch64 sha3 feature was not detected"
+            );
+        }
+
+        for (idx, words) in aarch64_test_word_cases(7733).iter().enumerate() {
+            let expected_embed = embed_portable(words);
+            assert_eq!(
+                neon::embed_neon(words),
+                expected_embed,
+                "embed_neon case {idx}"
+            );
+            assert_eq!(embed(words), expected_embed, "embed dispatch case {idx}");
+
+            let mut expected_ext = [0u32; MIXED_PADDED];
+            extend(&expected_embed, &mut expected_ext);
+            let mut got_ext_neon = [u32::MAX; MIXED_PADDED];
+            neon::embed_extend_neon(words, &mut got_ext_neon);
+            assert_eq!(
+                got_ext_neon[..TOTAL_MIXED],
+                expected_ext[..TOTAL_MIXED],
+                "embed_extend_neon case {idx}"
+            );
+
+            if has_sha3 {
+                // SAFETY: `sha3` was verified above.
+                let got_embed_sha3 = unsafe { neon::embed_sha3(words) };
+                assert_eq!(got_embed_sha3, expected_embed, "embed_sha3 case {idx}");
+                let mut got_ext_sha3 = [u32::MAX; MIXED_PADDED];
+                // SAFETY: `sha3` was verified above.
+                unsafe { neon::embed_extend_sha3(words, &mut got_ext_sha3) };
+                assert_eq!(
+                    got_ext_sha3[..TOTAL_MIXED],
+                    expected_ext[..TOTAL_MIXED],
+                    "embed_extend_sha3 case {idx}"
+                );
+            }
+        }
+    }
+
+    #[cfg(aarch64_neon_le)]
+    #[test]
+    fn aarch64_neon_and_sha3_pmull_kernels_match_portable() {
+        let has_aes = std::arch::is_aarch64_feature_detected!("aes");
+        let has_sha3 = std::arch::is_aarch64_feature_detected!("sha3");
+        if !has_aes {
+            return;
+        }
+
+        let mut rng = Rng::new(7739);
+        let word_cases = aarch64_test_word_cases(7733);
+        for (idx, words) in word_cases.iter().enumerate() {
+            let expected_embed = embed_portable(words);
+            let b = embed_portable(&word_cases[(idx + 1) % word_cases.len()]);
+            let c = embed_portable(&word_cases[(idx + 2) % word_cases.len()]);
+            let expected_prod = products_portable(&expected_embed, &b, &c);
+            // SAFETY: `aes` was verified above.
+            let got_prod = unsafe { neon::products(&expected_embed, &b, &c) };
+            assert_eq!(got_prod, expected_prod, "products_neon case {idx}");
+            assert_eq!(
+                products(&expected_embed, &b, &c),
+                expected_prod,
+                "products dispatch case {idx}"
+            );
+
+            let row: [[u32; MIXED_PADDED]; 5] = std::array::from_fn(|k| {
+                let e = embed_portable(&word_cases[(idx + k) % word_cases.len()]);
+                let mut out = [0u32; MIXED_PADDED];
+                extend(&e, &mut out);
+                out
+            });
+            let weights: [[u64; FIELD_WORDS]; 5] = match idx {
+                0 => [[0u64; FIELD_WORDS]; 5],
+                1 => [[u64::MAX; FIELD_WORDS]; 5],
+                2 => [[1, 0]; 5],
+                _ => std::array::from_fn(|_| std::array::from_fn(|_| rng.next_u64())),
+            };
+            let row_w = std::array::from_fn(|k| &weights[k]);
+
+            let (mut acc_port, mut acc_neon, mut acc_sha3) =
+                (SkipAcc::new(), SkipAcc::new(), SkipAcc::new());
+            // Exercise two consecutive accumulations on non-zero state.
+            for _ in 0..2 {
+                skip_row_portable(&mut acc_port, &row, row_w);
+                // SAFETY: `aes` was verified above.
+                unsafe { neon::skip_row_neon(&mut acc_neon, &row, row_w) };
+                if has_sha3 {
+                    // SAFETY: `aes` and `sha3` were verified above.
+                    unsafe { neon::skip_row_sha3(&mut acc_sha3, &row, row_w) };
+                }
+            }
+            for slot in 0..MIXED_PADDED {
+                assert_eq!(
+                    acc_neon.get(slot),
+                    acc_port.get(slot),
+                    "skip_row_neon case {idx} slot {slot}"
+                );
+                if has_sha3 {
+                    assert_eq!(
+                        acc_sha3.get(slot),
+                        acc_port.get(slot),
+                        "skip_row_sha3 case {idx} slot {slot}"
+                    );
+                }
+            }
+
+            let fold_w: [[u64; GROUP]; FIELD_WORDS] = match idx {
+                0 => [[0u64; GROUP]; FIELD_WORDS],
+                1 => [[u64::MAX; GROUP]; FIELD_WORDS],
+                _ => std::array::from_fn(|_| std::array::from_fn(|_| rng.next_u64())),
+            };
+            let group: &[u32; GROUP] = expected_embed[..GROUP].try_into().unwrap();
+            let expected_fold = fold_group_portable(group, &fold_w);
+            // SAFETY: `aes` was verified above.
+            let got_fold_neon = unsafe { neon::fold_group_neon(group, &fold_w) };
+            assert_eq!(got_fold_neon, expected_fold, "fold_group_neon case {idx}");
+            if has_sha3 {
+                // SAFETY: `aes` and `sha3` were verified above.
+                let got_fold_sha3 = unsafe { neon::fold_group_sha3(group, &fold_w) };
+                assert_eq!(got_fold_sha3, expected_fold, "fold_group_sha3 case {idx}");
+            }
+        }
+    }
+}

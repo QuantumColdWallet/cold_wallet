@@ -18,6 +18,7 @@
 //! Línea roja: G10 se mantiene en 10 vértices y 24 aristas. Ningún módulo
 //! añade aristas: la comunicación extra se resuelve modulando los 24 pesos.
 
+pub mod aerie;
 pub mod attest;
 pub mod control_loop;
 pub mod laplacian;

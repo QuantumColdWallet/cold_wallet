@@ -6,6 +6,32 @@ versionado [SemVer](https://semver.org/).
 
 ## [Sin publicar] — 2026-12-23
 
+- **Backend real ML-DSA-87 (Dovetail) + BTQ v0.6**:
+  - `src/aerie.rs` + `bin/g10_aerie_round.rs` con Dovetail vendorizado
+    (`vendor/dovetail`, commit `fe0def4`, ePrint 2026/3543, MIT OR
+    Apache-2.0; `a16z/aerie` solo agrega Falcon y 2026/2936 no tiene código
+    público). N=8192 claves ML-DSA-87 distintas del cold wallet, FIPS 204
+    contexto vacío, 0 reemplazos por límites acotados: prueba **113 080 B**
+    (13,80 B/firma, 335,2×), prove **43,489 s** (2 vCPU; paper 0,726 s en
+    18 núcleos), verify 2,775 s, generación+firma 16,331 s, setup 0,188 s,
+    verified true. Umbral tamaño ≤700 KB **PASA**; tiempo ≤1,5 s **FALLA**
+    en 2 vCPU. Dovetail es release de investigación sin auditar
+    (`production_admitted: false`).
+  - `bin/g10_btq_probe.rs` contra BTQ Core v0.6.0-testnet (Dilithium5,
+    BIP-360 P2MR) con nodo local (`btqd -testnet`, explorer sin broadcast):
+    P2MR fondeada vía faucet PoW sin captcha (tx `5b4dc620…`, bloque 37786,
+    2 483 333 sat) y gasto P2MR real firmado con el cold wallet (tx
+    `c0dae09d…`, bloque 37807, 7 360 B, vsize 578, weight 9 235, fee 5 000
+    sat, `is_dilithium: true`, modos [5]). Muestra de 200 bloques: intervalo
+    medio 65,73 s, p95 196 s, p99 275 s; 270 tx observadas; peso máximo
+    238 569 WU de 8 000 000 WU; router G10: FastPath 65, AggregateBatch
+    205, ratio 3,154.
+  - Edgenet Solana (SIMD-0759): RPC `edgenet.solana.com` vivo (Agave
+    5.0.0-alpha.2, feature-set 1495167912); envío de tx v2 ML-DSA-44 no
+    ejecutado. pq-orbit/EIP-8288: Q1 2027 sin testnet pública.
+  - Evidencia: `crates/g10-pqc-optimizer/evidence/g10_aerie_round.json`,
+    `g10_btq_probe.json`, `g10_btq_explorer.json`, `g10_btq_chain_stats.json`.
+
 - **F3 revisión — Lemur real integrado y medido** (`lemur-rs` vendorizado,
   commit `0a32529`, MIT; `src/lemur_real.rs`, `bin/g10_lemur_real.rs`):
   ronda real N=8192 con perfil `D256_K4` (2 claves reales replicadas,

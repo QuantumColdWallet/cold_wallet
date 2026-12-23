@@ -28,16 +28,20 @@ crates/g10-pqc-optimizer/
 │   ├── attest.rs        sobre G10PQC1: mensaje canónico y digest SHA-256 de (pk, firma ML-DSA-87, mensaje)
 │   ├── lemur.rs         backend Lemur+ sobre árbol generador de G10 (ronda 2^13, modelo ePrint 2026/2054)
 │   ├── lemur_real.rs    integración de Lemur real (lemur-rs vendorizado, perfil D256_K4, N=8192)
+│   ├── aerie.rs         backend REAL ML-DSA-87 (Dovetail vendorizado, ePrint 2026/3543, N=8192)
 │   ├── tetra.rs         grupo T ≅ A4 en Z^4 y benchmark ML-DSA-87 con/sin embedding
 │   ├── sim.rs           simulador determinista (a/b/c) y matriz de falsadores
 │   ├── bin/g10_sim.rs           CLI de simulación + exportación JSON
 │   ├── bin/g10_testnet_probe.rs sonda en vivo contra testnet4 / Sepolia / devnet
+│   ├── bin/g10_btq_probe.rs     sonda del router G10 sobre BTQ v0.6 testnet (nodo local)
+│   ├── bin/g10_aerie_round.rs   ronda REAL de agregación ML-DSA-87 con Dovetail
 │   ├── bin/g10_pqc_tx.rs        emisor de tx híbridas con atestación ML-DSA-87 (BTC/ETH/SOL)
 │   ├── bin/g10_route_receipt.rs router G10 sobre las tx híbridas ya emitidas (F2)
 │   ├── bin/g10_lemur_round.rs   ronda Lemur+ paramétrica de 2^13 sobre el árbol de G10 (F3)
 │   ├── bin/g10_lemur_real.rs    ronda REAL de Lemur (lemur-rs) de 2^13 firmantes (F3-revisión)
 │   └── bin/g10_tetra_bench.rs   benchmark tetraédrico ML-DSA-87 std vs T (F4)
 ├── vendor/lemur-rs/     Lemur real (github.com/lemur-sig/lemur, licencia MIT)
+├── vendor/dovetail/     Dovetail real ML-DSA (github.com/a16z/dovetail, MIT OR Apache-2.0)
 └── tests/falsifiers.rs  pruebas de integración de la API pública
 ```
 
@@ -65,6 +69,10 @@ cargo run --release --bin g10_lemur_round -- --n 8192 --json lemur.json
 cargo run --release --bin g10_lemur_real -- --n 8192 --unique 2 --json lemur_real.json
 # Benchmark tetraédrico ML-DSA-87 std vs T en Z^4 (F4)
 cargo run --release --bin g10_tetra_bench -- --n 8192 --json tetra.json
+# Ronda REAL de agregación ML-DSA-87 con Dovetail (backend operativo de G10)
+cargo run --release --bin g10_aerie_round -- --n 8192 --json aerie.json
+# Sonda del router G10 sobre BTQ Core v0.6 testnet (requiere btqd -testnet local)
+cargo run --release --bin g10_btq_probe -- --blocks 200 --tx <txid> --json btq.json
 ```
 
 Opciones de `g10_sim`: `--seed`, `--n`, `--utilization`, `--alpha`,
@@ -253,6 +261,51 @@ mantiene `g10_lemur_round` (modelo) solo como comparativa teórica y
 `g10_lemur_real` como línea base ejecutable. Evidencia:
 `evidencia G10 lemur_real.json`.
 
+### Backend real ML-DSA-87: Dovetail (`g10_aerie_round`) y BTQ v0.6 (`g10_btq_probe`)
+
+El plan pedía "Aerie" para ML-DSA-87, pero `a16z/aerie` (ePrint 2026/2501)
+solo agrega Falcon; el paper ML-DSA de ePrint 2026/2936 (Zhang & Zhang) no
+tiene código público. La implementación real disponible es **Dovetail**
+(`a16z/dovetail`, ePrint 2026/3543, MIT OR Apache-2.0), vendorizada en
+`vendor/dovetail`: proof de 106–117 KB para 256–65 536 firmas ML-DSA-44/65/87.
+`src/aerie.rs` + `bin/g10_aerie_round` generan 8 192 claves ML-DSA-87
+distintas con el cold wallet (FIPS 204, contexto vacío), pasan los límites
+acotados de Dovetail (0 reemplazos), construyen el `Statement`, prueban y
+verifican. Medido en 2 vCPU (release sin LTO):
+
+| magnitud | valor real | paper (18 núcleos) |
+|---|---:|---:|
+| firmantes / claves distintas | 8 192 / 8 192 | 8 192 |
+| prueba agregada | **113 080 B** (13,80 B/firma, 335,2×) | 113 178 B |
+| prove | **43,489 s** | 0,726 s |
+| verify | 2,775 s | 0,208 s |
+| generación + firma (cold wallet) | 16,331 s | — |
+| umbral tamaño ≤ 700 KB | **PASA** | — |
+| umbral tiempo ≤ 1,5 s (2 vCPU) | **FALLA** (hardware) | — |
+
+Dovetail es release de investigación **sin auditar** (`production_admitted:
+false`). Frente a Lemur real (F3): 1,88× menos tamaño y 3,86× menos tiempo.
+Una prueba de 113 KB no cabe en una tx estándar de BTC ni en Solana (4–8 KB);
+el patrón operativo sigue siendo publicar el digest on-chain y la prueba en
+un recibo/capa de datos (cabe en calldata de Ethereum: ~7,2 M gas a 64 gas/B).
+
+**BTQ testnet v0.6.0 (Dilithium5, BIP-360 P2MR)**: `bin/g10_btq_probe`
+consulta el nodo local `btqd -testnet` (el explorer no difunde:
+`broadcast_disabled`). Se fondeó la dirección P2MR con el faucet PoW sin
+captcha (tx `5b4dc620…`, 2 483 333 sat, bloque 37786), se firmó y difundió
+un gasto P2MR real con el cold wallet (tx `c0dae09d…`, bloque 37807, 7 360 B,
+vsize 578, weight 9 235, fee 5 000 sat, `is_dilithium: true`, modos [5];
+cambio P2MR 1 478 333 sat) y se muestrearon 200 bloques (37 696–37 895):
+intervalo medio 65,73 s, p95 196 s, p99 275 s, 270 tx observadas (máx 5 por
+bloque), peso máximo 238 569 WU de 8 000 000 WU (2,98 %). Router G10 sobre
+esas 270 txid reales: FastPath 65, AggregateBatch 205, ratio 3,154.
+**Edgenet Solana (SIMD-0759)**: RPC `https://edgenet.solana.com` vivo
+(`5.0.0-alpha.2`, feature-set 1495167912); envío real de tx v2 ML-DSA-44
+pendiente de SDK experimental. `pq-orbit`/EIP-8288 son Q1 2027 sin testnet
+pública. Evidencias: `evidencia G10 aerie_round.json`,
+`evidencia G10 btq probe.json`, `evidencia G10 btq explorer.json`,
+`evidencia G10 btq chain stats.json`.
+
 ## Límites conocidos
 
 - Los adaptadores PQC son estimadores paramétricos en modo simulación:
@@ -279,6 +332,21 @@ mantiene `g10_lemur_round` (modelo) solo como comparativa teórica y
   en N=16 en cada ejecución. El tiempo real depende del hardware (2 vCPU
   aquí): no es un límite criptográfico, pero el tamaño (213 108 B) sí es
   estructural para este perfil.
+- **Dovetail (ML-DSA real)**: release de investigación sin auditar;
+  integración vía `vendor/dovetail` (excluido del workspace); requiere
+  Akita/Jolt por git la primera vez y stacks rayon de 8 MiB. En 7 GiB de RAM
+  compilar con `CARGO_PROFILE_RELEASE_LTO=false`; el `dovetail-proof-prover`
+  tarda ~38 min en 2 vCPU con `codegen-units=1` (se añadió override 16 para
+  el benchmark). El tiempo de prueba a N=8192 (43,49 s en 2 vCPU) supera el
+  umbral de 1,5 s del plan, que asume 16–18 núcleos (paper: 0,726 s).
+- **BTQ v0.6**: el explorer no difunde; se necesita `btqd -testnet` local
+  (puerto 18332) sincronizado (~164 MB, 37,9k bloques). La carga de la
+  testnet es baja (1–5 tx/bloque); el ratio Aggregate/FastPath es sobre los
+  txid reales observados con estado espectral uniforme, no una medición de
+  latencia bajo carga programable. El faucet público usa PoW sin captcha.
+- **Edgenet/SIMD-0759**: sonda RPC y formato v2 documentados; no se envió una
+  tx v2 ML-DSA-44 real (requiere SDK experimental y cuenta fondeada). No hay
+  testnet pública de pq-orbit/EIP-8288.
 - La simulación no modela red/propagación, ni forks, ni MEV, ni el coste de
   probar el SNARK (fuera de la cadena).
 - Umbrales R absolutos calibrados con pesos de media 1; si se cambia la

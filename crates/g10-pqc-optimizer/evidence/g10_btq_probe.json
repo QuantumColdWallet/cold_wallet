@@ -1,0 +1,74 @@
+{
+  "blocks_sample": {
+    "avg_block_weight_wu": 9764.87,
+    "count": 200,
+    "documented_block_weight_limit_wu": 8000000,
+    "from_height": 37696,
+    "interval_secs": {
+      "max": 302.0,
+      "mean": 65.73096446700508,
+      "p95": 196.0,
+      "p99": 275.0
+    },
+    "max_block_weight_wu": 238569,
+    "max_utilization_pct": 2.9821125,
+    "to_height": 37895,
+    "tx_count": {
+      "max_per_block": 5,
+      "total": 270
+    }
+  },
+  "generator": "g10_btq_probe",
+  "node": {
+    "bestblockhash": "000000000000025c401ede91cdcbd8cb3bfc9932dded32072363198a46a035fe",
+    "blocks": 37895,
+    "chain": "test",
+    "connections": 8,
+    "difficulty": 192122.9820981431,
+    "headers": 37895,
+    "initialblockdownload": false,
+    "size_on_disk": 163231660,
+    "subversion": "/BTQ:0.6.0/",
+    "version": 600
+  },
+  "p2mr_tx": {
+    "blockhash": "00000000000034a6c06dd0086db36046c2b15d53064e8b3dbc6f3b50e173e62c",
+    "confirmations": 89,
+    "outputs": [
+      {
+        "type": "witness_v0_keyhash",
+        "value_sat": 1000000,
+        "vout": 0
+      },
+      {
+        "type": "witness_v2_p2mr",
+        "value_sat": 1478333,
+        "vout": 1
+      }
+    ],
+    "prev_txid": "5b4dc62073b2a7521eaa86bdd1c31cf109c101db69236db4b37fa8cf7fc50dc2",
+    "prev_vout": 0,
+    "size": 7360,
+    "txid": "c0dae09d44d239e3033e9577fbf63d280ecf7dd07b650e954c734b9fc8761736",
+    "vsize": 578,
+    "weight": 9235,
+    "witness_hex_bytes": [
+      4628,
+      2596,
+      1
+    ],
+    "witness_items": 3
+  },
+  "router_g10": {
+    "aggregate_async": 0,
+    "aggregate_batch": 205,
+    "aggregate_to_fast_ratio": 3.1538461538461537,
+    "chain": "bitcoin (BTQ testnet, UTXO)",
+    "fast_path": 65,
+    "observed_txs": 270,
+    "state": "uniform",
+    "thresholds": {
+      "r_thresh": 0.38
+    }
+  }
+}

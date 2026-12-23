@@ -14,7 +14,7 @@ categories = ["cryptography", "algorithms"]
 [workspace]
 # Lemur vendorizado (MIT) no es miembro del workspace: se compila como
 # dependencia de ruta y no se le aplican rustfmt/clippy del crate.
-exclude = ["vendor/lemur-rs"]
+exclude = ["vendor/lemur-rs", "vendor/dovetail"]
 
 [dependencies]
 # Autovalores/autovectores simétricos 10x10. Solo std (sin macros).
@@ -32,6 +32,10 @@ quantum-wallet = { path = "../.." }
 # Implementación real y abierta de Lemur (github.com/lemur-sig/lemur, MIT),
 # vendorizada para medir agregación con criptografía real (F3-revisión).
 lemur-rs = { path = "vendor/lemur-rs" }
+# Backend REAL de agregación ML-DSA-87 (Dovetail, a16z/LayerZero Labs,
+# ePrint 2026/3543, MIT OR Apache-2.0), vendorizado en vendor/dovetail.
+dovetail = { path = "vendor/dovetail/crates/dovetail", features = ["prover", "parallel"] }
+dovetail-mldsa = { path = "vendor/dovetail/crates/dovetail-mldsa" }
 rayon = "1.10"
 sha2 = "0.10"
 ripemd = "0.1"
@@ -47,6 +51,27 @@ tokio = { version = "1", features = ["test-util"] }
 lto = true
 opt-level = 3
 codegen-units = 1
+
+# En máquinas de poca RAM/CPU, Dovetail (proof-prover) con un solo codegen-unit
+# tarda decenas de minutos y consume >3 GB; para el benchmark se permite
+# paralelizar su codegen sin cambiar el resto del perfil.
+[profile.release.package.dovetail-proof-prover]
+codegen-units = 16
+
+[profile.release.package.dovetail]
+codegen-units = 16
+
+[profile.release.package.lemur-rs]
+codegen-units = 16
+
+[profile.release.package.g10-pqc-optimizer]
+codegen-units = 16
+
+# En dev/tests no se mide rendimiento y el prover de Dovetail consume >3 GB con
+# opt-level 1; sin optimizar compila y enlaza con mucha menos RAM.
+[profile.dev.package.dovetail-proof-prover]
+opt-level = 0
+codegen-units = 16
 
 [profile.dev]
 opt-level = 1

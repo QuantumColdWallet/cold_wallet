@@ -38,6 +38,242 @@ dependencies = [
 ]
 
 [[package]]
+name = "akita-algebra"
+version = "0.1.0"
+source = "git+https://github.com/LayerZero-Labs/akita?rev=e70338cdad5a6e664aa6af0f4f8e2fabc2f79d0f#e70338cdad5a6e664aa6af0f4f8e2fabc2f79d0f"
+dependencies = [
+ "akita-error",
+ "akita-serialization",
+ "jolt-field",
+ "jolt-poly",
+ "rand_core 0.6.4",
+ "rayon",
+ "tracing",
+]
+
+[[package]]
+name = "akita-challenges"
+version = "0.1.0"
+source = "git+https://github.com/LayerZero-Labs/akita?rev=e70338cdad5a6e664aa6af0f4f8e2fabc2f79d0f#e70338cdad5a6e664aa6af0f4f8e2fabc2f79d0f"
+dependencies = [
+ "akita-error",
+ "akita-transcript",
+ "jolt-field",
+ "keccak 0.2.2",
+ "num-bigint 0.5.1",
+ "serde",
+ "shake",
+ "smallvec",
+]
+
+[[package]]
+name = "akita-config"
+version = "0.1.0"
+source = "git+https://github.com/LayerZero-Labs/akita?rev=e70338cdad5a6e664aa6af0f4f8e2fabc2f79d0f#e70338cdad5a6e664aa6af0f4f8e2fabc2f79d0f"
+dependencies = [
+ "akita-challenges",
+ "akita-error",
+ "akita-params",
+ "akita-schedules",
+ "akita-serialization",
+ "akita-transcript",
+ "akita-types",
+ "jolt-field",
+]
+
+[[package]]
+name = "akita-cpu-backend"
+version = "0.1.0"
+source = "git+https://github.com/LayerZero-Labs/akita?rev=e70338cdad5a6e664aa6af0f4f8e2fabc2f79d0f#e70338cdad5a6e664aa6af0f4f8e2fabc2f79d0f"
+dependencies = [
+ "akita-algebra",
+ "akita-challenges",
+ "akita-config",
+ "akita-error",
+ "akita-params",
+ "akita-prover",
+ "akita-serialization",
+ "akita-sumcheck",
+ "akita-transcript",
+ "akita-types",
+ "jolt-field",
+ "jolt-poly",
+ "rayon",
+ "tracing",
+]
+
+[[package]]
+name = "akita-error"
+version = "0.1.0"
+source = "git+https://github.com/LayerZero-Labs/akita?rev=e70338cdad5a6e664aa6af0f4f8e2fabc2f79d0f#e70338cdad5a6e664aa6af0f4f8e2fabc2f79d0f"
+dependencies = [
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "akita-params"
+version = "0.1.0"
+source = "git+https://github.com/LayerZero-Labs/akita?rev=e70338cdad5a6e664aa6af0f4f8e2fabc2f79d0f#e70338cdad5a6e664aa6af0f4f8e2fabc2f79d0f"
+dependencies = [
+ "akita-algebra",
+ "akita-challenges",
+ "akita-error",
+ "akita-serialization",
+ "akita-sumcheck",
+ "akita-transcript",
+ "jolt-field",
+ "jolt-transcript",
+ "keccak 0.2.2",
+ "serde",
+ "sha3 0.12.0",
+]
+
+[[package]]
+name = "akita-pcs"
+version = "0.1.0"
+source = "git+https://github.com/LayerZero-Labs/akita?rev=e70338cdad5a6e664aa6af0f4f8e2fabc2f79d0f#e70338cdad5a6e664aa6af0f4f8e2fabc2f79d0f"
+dependencies = [
+ "akita-algebra",
+ "akita-challenges",
+ "akita-config",
+ "akita-cpu-backend",
+ "akita-error",
+ "akita-params",
+ "akita-prover",
+ "akita-serialization",
+ "akita-setup",
+ "akita-transcript",
+ "akita-types",
+ "akita-verifier",
+ "jolt-field",
+ "rayon",
+ "tracing",
+]
+
+[[package]]
+name = "akita-prover"
+version = "0.1.0"
+source = "git+https://github.com/LayerZero-Labs/akita?rev=e70338cdad5a6e664aa6af0f4f8e2fabc2f79d0f#e70338cdad5a6e664aa6af0f4f8e2fabc2f79d0f"
+dependencies = [
+ "akita-algebra",
+ "akita-challenges",
+ "akita-config",
+ "akita-error",
+ "akita-params",
+ "akita-serialization",
+ "akita-sumcheck",
+ "akita-transcript",
+ "akita-types",
+ "jolt-field",
+ "jolt-poly",
+ "tracing",
+]
+
+[[package]]
+name = "akita-schedules"
+version = "0.1.0"
+source = "git+https://github.com/LayerZero-Labs/akita?rev=e70338cdad5a6e664aa6af0f4f8e2fabc2f79d0f#e70338cdad5a6e664aa6af0f4f8e2fabc2f79d0f"
+dependencies = [
+ "akita-challenges",
+ "akita-error",
+ "akita-params",
+ "postcard",
+ "serde",
+ "serde_bytes",
+ "serde_json",
+]
+
+[[package]]
+name = "akita-serialization"
+version = "0.1.0"
+source = "git+https://github.com/LayerZero-Labs/akita?rev=e70338cdad5a6e664aa6af0f4f8e2fabc2f79d0f#e70338cdad5a6e664aa6af0f4f8e2fabc2f79d0f"
+dependencies = [
+ "jolt-field",
+ "jolt-poly",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "akita-setup"
+version = "0.1.0"
+source = "git+https://github.com/LayerZero-Labs/akita?rev=e70338cdad5a6e664aa6af0f4f8e2fabc2f79d0f#e70338cdad5a6e664aa6af0f4f8e2fabc2f79d0f"
+dependencies = [
+ "akita-config",
+ "akita-cpu-backend",
+ "akita-error",
+ "akita-params",
+ "akita-serialization",
+ "akita-types",
+ "jolt-field",
+ "tracing",
+]
+
+[[package]]
+name = "akita-sumcheck"
+version = "0.1.0"
+source = "git+https://github.com/LayerZero-Labs/akita?rev=e70338cdad5a6e664aa6af0f4f8e2fabc2f79d0f#e70338cdad5a6e664aa6af0f4f8e2fabc2f79d0f"
+dependencies = [
+ "akita-algebra",
+ "akita-error",
+ "akita-serialization",
+ "akita-transcript",
+ "jolt-field",
+ "jolt-poly",
+]
+
+[[package]]
+name = "akita-transcript"
+version = "0.1.0"
+source = "git+https://github.com/LayerZero-Labs/akita?rev=e70338cdad5a6e664aa6af0f4f8e2fabc2f79d0f#e70338cdad5a6e664aa6af0f4f8e2fabc2f79d0f"
+dependencies = [
+ "akita-error",
+ "jolt-field",
+ "jolt-transcript",
+ "rayon",
+ "sha3 0.12.0",
+ "spongefish",
+]
+
+[[package]]
+name = "akita-types"
+version = "0.1.0"
+source = "git+https://github.com/LayerZero-Labs/akita?rev=e70338cdad5a6e664aa6af0f4f8e2fabc2f79d0f#e70338cdad5a6e664aa6af0f4f8e2fabc2f79d0f"
+dependencies = [
+ "akita-algebra",
+ "akita-challenges",
+ "akita-error",
+ "akita-params",
+ "akita-serialization",
+ "akita-sumcheck",
+ "akita-transcript",
+ "jolt-field",
+ "jolt-poly",
+ "rand_core 0.6.4",
+ "shake",
+ "tracing",
+]
+
+[[package]]
+name = "akita-verifier"
+version = "0.1.0"
+source = "git+https://github.com/LayerZero-Labs/akita?rev=e70338cdad5a6e664aa6af0f4f8e2fabc2f79d0f#e70338cdad5a6e664aa6af0f4f8e2fabc2f79d0f"
+dependencies = [
+ "akita-algebra",
+ "akita-challenges",
+ "akita-config",
+ "akita-error",
+ "akita-params",
+ "akita-serialization",
+ "akita-sumcheck",
+ "akita-transcript",
+ "akita-types",
+ "jolt-field",
+ "jolt-poly",
+ "rayon",
+ "tracing",
+]
+
+[[package]]
 name = "anstream"
 version = "1.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -175,6 +411,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b0f73270c90b44a606fe795a9343b4dcdde2ba004e100a2657480afc6c70dfd7"
 dependencies = [
  "hybrid-array",
+ "zeroize",
 ]
 
 [[package]]
@@ -299,6 +536,15 @@ name = "cmov"
 version = "0.5.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0c9ea0ac24bc397ab3c98583a3c9ba74fa56b09a4449bbe172b9b1ddb016027a"
+
+[[package]]
+name = "cobs"
+version = "0.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0fa961b519f0b462e3a3b4a34b64d119eeaca1d59af726fe450bbba07a9fc0a1"
+dependencies = [
+ "thiserror 2.0.21",
+]
 
 [[package]]
 name = "colorchoice"
@@ -481,8 +727,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f1dd6dbb5841937940781866fa1281a1ff7bd3bf827091440879f9994983d5c2"
 dependencies = [
  "block-buffer 0.12.2",
+ "const-oid 0.10.3",
  "crypto-common 0.2.2",
  "ctutils",
+ "zeroize",
 ]
 
 [[package]]
@@ -494,6 +742,228 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 3.0.10",
+]
+
+[[package]]
+name = "dovetail"
+version = "1.0.0"
+dependencies = [
+ "akita-pcs",
+ "akita-transcript",
+ "dovetail-bit-test",
+ "dovetail-commitment",
+ "dovetail-hash",
+ "dovetail-mldsa",
+ "dovetail-mldsa-arith",
+ "dovetail-proof",
+ "dovetail-proof-prover",
+ "dovetail-protocol",
+ "dovetail-prover",
+ "dovetail-tables",
+ "dovetail-types",
+ "dovetail-verifier",
+]
+
+[[package]]
+name = "dovetail-bit-test"
+version = "1.0.0"
+dependencies = [
+ "aes",
+ "ctr",
+ "jolt-field",
+ "rayon",
+ "serde",
+ "shake",
+]
+
+[[package]]
+name = "dovetail-commitment"
+version = "1.0.0"
+dependencies = [
+ "akita-challenges",
+ "akita-config",
+ "akita-error",
+ "akita-params",
+ "akita-schedules",
+ "akita-serialization",
+ "akita-types",
+ "jolt-field",
+ "sha2 0.11.3",
+]
+
+[[package]]
+name = "dovetail-hash"
+version = "1.0.0"
+dependencies = [
+ "dovetail-keccak-gkr",
+ "dovetail-mldsa",
+ "rayon",
+]
+
+[[package]]
+name = "dovetail-keccak"
+version = "1.0.0"
+dependencies = [
+ "hybrid-array",
+ "keccak 0.2.2",
+]
+
+[[package]]
+name = "dovetail-keccak-gkr"
+version = "1.0.0"
+dependencies = [
+ "rayon",
+ "tracing",
+]
+
+[[package]]
+name = "dovetail-mldsa"
+version = "1.0.0"
+dependencies = [
+ "dovetail-keccak",
+ "rayon",
+ "shake",
+]
+
+[[package]]
+name = "dovetail-mldsa-arith"
+version = "1.0.0"
+dependencies = [
+ "dovetail-keccak",
+ "dovetail-mldsa",
+]
+
+[[package]]
+name = "dovetail-proof"
+version = "1.0.0"
+dependencies = [
+ "akita-error",
+ "akita-params",
+ "akita-serialization",
+ "akita-sumcheck",
+ "akita-transcript",
+ "akita-types",
+ "akita-verifier",
+ "dovetail-commitment",
+ "dovetail-keccak-gkr",
+ "jolt-field",
+ "jolt-poly",
+ "jolt-transcript",
+ "rayon",
+ "spongefish",
+ "tracing",
+]
+
+[[package]]
+name = "dovetail-proof-prover"
+version = "1.0.0"
+dependencies = [
+ "akita-cpu-backend",
+ "akita-error",
+ "akita-params",
+ "akita-pcs",
+ "akita-prover",
+ "akita-serialization",
+ "akita-types",
+ "dovetail-commitment",
+ "dovetail-keccak-gkr",
+ "dovetail-proof",
+ "jolt-field",
+ "rayon",
+ "tracing",
+]
+
+[[package]]
+name = "dovetail-protocol"
+version = "1.0.0"
+dependencies = [
+ "akita-error",
+ "akita-transcript",
+ "dovetail-bit-test",
+ "dovetail-hash",
+ "dovetail-keccak-gkr",
+ "dovetail-mldsa",
+ "dovetail-mldsa-arith",
+ "dovetail-proof",
+ "dovetail-types",
+ "jolt-field",
+]
+
+[[package]]
+name = "dovetail-prover"
+version = "1.0.0"
+dependencies = [
+ "akita-error",
+ "akita-pcs",
+ "akita-serialization",
+ "akita-transcript",
+ "akita-types",
+ "dovetail-bit-test",
+ "dovetail-commitment",
+ "dovetail-hash",
+ "dovetail-keccak-gkr",
+ "dovetail-mldsa",
+ "dovetail-mldsa-arith",
+ "dovetail-proof",
+ "dovetail-proof-prover",
+ "dovetail-protocol",
+ "dovetail-tables",
+ "dovetail-types",
+ "jolt-field",
+ "rayon",
+ "tracing",
+]
+
+[[package]]
+name = "dovetail-tables"
+version = "1.0.0"
+dependencies = [
+ "akita-error",
+ "dovetail-commitment",
+ "dovetail-keccak",
+ "dovetail-mldsa",
+ "dovetail-proof",
+ "jolt-field",
+ "rayon",
+ "tracing",
+]
+
+[[package]]
+name = "dovetail-types"
+version = "1.0.0"
+dependencies = [
+ "dovetail-bit-test",
+ "dovetail-commitment",
+ "dovetail-hash",
+ "dovetail-keccak",
+ "dovetail-mldsa",
+ "dovetail-mldsa-arith",
+ "dovetail-proof",
+ "dovetail-tables",
+ "jolt-field",
+ "rayon",
+]
+
+[[package]]
+name = "dovetail-verifier"
+version = "1.0.0"
+dependencies = [
+ "akita-error",
+ "akita-serialization",
+ "akita-types",
+ "dovetail-bit-test",
+ "dovetail-commitment",
+ "dovetail-hash",
+ "dovetail-keccak-gkr",
+ "dovetail-mldsa",
+ "dovetail-mldsa-arith",
+ "dovetail-proof",
+ "dovetail-protocol",
+ "dovetail-tables",
+ "dovetail-types",
+ "jolt-field",
+ "rayon",
+ "tracing",
 ]
 
 [[package]]
@@ -516,7 +986,7 @@ dependencies = [
  "ed25519",
  "rand_core 0.6.4",
  "serde",
- "sha2",
+ "sha2 0.10.9",
  "subtle",
  "zeroize",
 ]
@@ -526,6 +996,18 @@ name = "either"
 version = "1.19.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0e9c71c2167ca323c882b99918929403426e2373ea17242ff5653e0d5e1058be"
+
+[[package]]
+name = "embedded-io"
+version = "0.4.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ef1a6892d9eef45c8fa6b9e0086428a2cca8491aca8f787c534a3d6d0bcb3ced"
+
+[[package]]
+name = "embedded-io"
+version = "0.6.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "edd0f118536f44f5ccd48bcb8b111bdc3de888b58c74639dfb034a357d0f206d"
 
 [[package]]
 name = "fiat-crypto"
@@ -602,6 +1084,8 @@ name = "g10-pqc-optimizer"
 version = "0.1.0"
 dependencies = [
  "bs58",
+ "dovetail",
+ "dovetail-mldsa",
  "ed25519-dalek",
  "hex",
  "lemur-rs",
@@ -614,7 +1098,7 @@ dependencies = [
  "secp256k1",
  "serde",
  "serde_json",
- "sha2",
+ "sha2 0.10.9",
  "tokio",
 ]
 
@@ -970,6 +1454,64 @@ dependencies = [
 ]
 
 [[package]]
+name = "jolt-algebra"
+version = "0.1.0"
+source = "git+https://github.com/a16z/jolt?rev=0029819dcc0b65e868dbc9c0c214b4c42fc21ef2#0029819dcc0b65e868dbc9c0c214b4c42fc21ef2"
+dependencies = [
+ "cc",
+ "jolt-utils",
+ "num-traits",
+ "rand_core 0.6.4",
+ "rayon",
+ "serde",
+ "spongefish",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "jolt-field"
+version = "0.1.0"
+source = "git+https://github.com/a16z/jolt?rev=0029819dcc0b65e868dbc9c0c214b4c42fc21ef2#0029819dcc0b65e868dbc9c0c214b4c42fc21ef2"
+dependencies = [
+ "jolt-algebra",
+]
+
+[[package]]
+name = "jolt-poly"
+version = "0.1.0"
+source = "git+https://github.com/a16z/jolt?rev=0029819dcc0b65e868dbc9c0c214b4c42fc21ef2#0029819dcc0b65e868dbc9c0c214b4c42fc21ef2"
+dependencies = [
+ "jolt-field",
+ "jolt-utils",
+ "num-traits",
+ "rand_core 0.6.4",
+ "rayon",
+ "serde",
+ "thiserror 2.0.21",
+ "tracing",
+]
+
+[[package]]
+name = "jolt-transcript"
+version = "0.1.0"
+source = "git+https://github.com/a16z/jolt?rev=0029819dcc0b65e868dbc9c0c214b4c42fc21ef2#0029819dcc0b65e868dbc9c0c214b4c42fc21ef2"
+dependencies = [
+ "getrandom 0.4.4",
+ "jolt-field",
+ "sha3 0.12.0",
+ "shake",
+ "spongefish",
+]
+
+[[package]]
+name = "jolt-utils"
+version = "0.1.0"
+source = "git+https://github.com/a16z/jolt?rev=0029819dcc0b65e868dbc9c0c214b4c42fc21ef2#0029819dcc0b65e868dbc9c0c214b4c42fc21ef2"
+dependencies = [
+ "num-traits",
+]
+
+[[package]]
 name = "js-sys"
 version = "0.3.107"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -997,6 +1539,7 @@ checksum = "d8f198d1db720e4940b5a493201d199d9f24f568f8f746bd13706243a2f71598"
 dependencies = [
  "cfg-if",
  "cpufeatures 0.3.2",
+ "hybrid-array",
 ]
 
 [[package]]
@@ -1010,7 +1553,7 @@ dependencies = [
  "rayon",
  "serde",
  "serde_json",
- "sha3",
+ "sha3 0.10.9",
  "thiserror 1.0.69",
  "zeroize",
 ]
@@ -1125,6 +1668,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "num-bigint"
+version = "0.5.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "93e7820bc0a80a0238e650327316f929ba18d5be054b647490a3a6a339f3e7c0"
+dependencies = [
+ "num-integer",
+ "num-traits",
+]
+
+[[package]]
 name = "num-complex"
 version = "0.4.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1148,7 +1701,7 @@ version = "0.4.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f83d14da390562dca69fc84082e73e548e1ad308d24accdedd2720017cb37824"
 dependencies = [
- "num-bigint",
+ "num-bigint 0.4.8",
  "num-integer",
  "num-traits",
 ]
@@ -1255,6 +1808,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "postcard"
+version = "1.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5431b3dcfdf6d1985c87d11f267a171c0dec0a8cd544c6727b747d36365f1fca"
+dependencies = [
+ "cobs",
+ "embedded-io 0.4.0",
+ "embedded-io 0.6.1",
+ "serde",
+]
+
+[[package]]
 name = "potential_utf"
 version = "0.1.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1304,8 +1869,8 @@ dependencies = [
  "secp256k1",
  "serde",
  "serde_json",
- "sha2",
- "sha3",
+ "sha2 0.10.9",
+ "sha3 0.10.9",
  "subtle",
  "zeroize",
 ]
@@ -1657,6 +2222,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "serde_bytes"
+version = "0.11.19"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a5d440709e79d88e51ac01c4b72fc6cb7314017bb7da9eeff678aa94c10e3ea8"
+dependencies = [
+ "serde",
+ "serde_core",
+]
+
+[[package]]
 name = "serde_core"
 version = "1.0.230"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1713,6 +2288,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "sha2"
+version = "0.11.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "820083d430c52864bf834423fc988cbcf61685d6f9d22a765a64e3f6cfe3521c"
+dependencies = [
+ "cfg-if",
+ "cpufeatures 0.3.2",
+ "digest 0.11.3",
+]
+
+[[package]]
 name = "sha3"
 version = "0.10.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1720,6 +2306,17 @@ checksum = "77fd7028345d415a4034cf8777cd4f8ab1851274233b45f84e3d955502d93874"
 dependencies = [
  "digest 0.10.7",
  "keccak 0.1.6",
+]
+
+[[package]]
+name = "sha3"
+version = "0.12.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bc9bad02c26382724b2d2692c6f179285e4b54eeecd7968f52a50059c3c11759"
+dependencies = [
+ "digest 0.11.3",
+ "keccak 0.2.2",
+ "sponge-cursor",
 ]
 
 [[package]]
@@ -1818,6 +2415,21 @@ name = "sponge-cursor"
 version = "0.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3a0219bd7d979d58245a4f41f695e1ac9f8befdffadd7f61f1bae9e39abc6620"
+dependencies = [
+ "zeroize",
+]
+
+[[package]]
+name = "spongefish"
+version = "0.8.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "62560b5029264a655fc461a0ecadc4d24862799190897d3225b3272b7a3f13b7"
+dependencies = [
+ "digest 0.11.3",
+ "getrandom 0.4.4",
+ "keccak 0.2.2",
+ "zeroize",
+]
 
 [[package]]
 name = "stable_deref_trait"
@@ -2023,7 +2635,19 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "63e71662fa4b2a2c3a26f570f037eb95bb1f85397f3cd8076caed2f026a6d100"
 dependencies = [
  "pin-project-lite",
+ "tracing-attributes",
  "tracing-core",
+]
+
+[[package]]
+name = "tracing-attributes"
+version = "0.1.32"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a1bf18edb3c3149ac77584ae2b04ad490ff938f9acf35a61296cf105509fef64"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 3.0.10",
 ]
 
 [[package]]
