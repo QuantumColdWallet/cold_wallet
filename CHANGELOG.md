@@ -80,6 +80,25 @@ Verificación en testnets públicas y recalibración del modelo G10
   vector de peso BTC de 561 WU, script P2WPKH); 61 tests de lib + 4 del bin +
   probe + integración en verde; fmt/clippy/doc con `-D warnings` limpios.
 
+### Fases F2–F4: router sobre tx emitidas, Lemur+ y benchmark tetraédrico
+
+- `router`/`bin/g10_route_receipt`: clasifica las 3 tx híbridas reales del
+  recibo (BTC/ETH `AggregateBatch`, SOL `FastPath`); ratios deterministas
+  1,062 / 1,114 / 0,435 (Solana ≤ 0,8, no se desacopla).
+- Nuevo módulo `lemur` + `bin/g10_lemur_round`: backend de Aggregate Lemur+
+  sobre árbol generador de G10 (9 aristas ⊆ 24); ronda de 8 192 firmantes
+  con 57 344 B (≤ 56 KiB) y 7,75 s (≤ 7,75 s), verificación 0,29 s,
+  multi-hop en 10 vértices / 3 niveles. Modelo paramétrico (ePrint 2026/2054).
+- Nuevo módulo `tetra` + `bin/g10_tetra_bench`: implementa `T ≅ A4` como 12
+  matrices monomiales 3×3 det +1 que preservan el tetraedro, embedding
+  `diag(m,1)` en GL(4,Z), y benchmark de 8 192 claves/firmas ML-DSA-87 reales
+  por variante (todas verificadas, 2 592 B / 4 627 B). Resultado: reducción
+  de tamaño agregado 0,00 % y de tiempo 0,00 % (< 10 %); falsador FALSADO →
+  `T` relegado a identidad geométrica.
+- Tests: 71 lib (10 nuevos entre `lemur` y `tetra`) + 4 `g10_pqc_tx` + 3
+  probe + 2 integración = 80 en verde; fmt/clippy/doc con `-D warnings`
+  limpios.
+
 ## [Sin publicar] — 2026-12-22
 
 G10 PQC optimizer: co-procesador de scheduling espectral para agregación PQC

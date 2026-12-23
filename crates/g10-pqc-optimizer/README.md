@@ -26,10 +26,15 @@ crates/g10-pqc-optimizer/
 │   │   └── solana.rs    SIMD-0714/0742/0759, ventanas vectorizadas, Lemur+ asíncrono
 │   ├── metrics.rs       p50/p95/p99, brecha espectral, ledger, falsadores
 │   ├── attest.rs        sobre G10PQC1: mensaje canónico y digest SHA-256 de (pk, firma ML-DSA-87, mensaje)
+│   ├── lemur.rs         backend Lemur+ sobre árbol generador de G10 (ronda 2^13, modelo ePrint 2026/2054)
+│   ├── tetra.rs         grupo T ≅ A4 en Z^4 y benchmark ML-DSA-87 con/sin embedding
 │   ├── sim.rs           simulador determinista (a/b/c) y matriz de falsadores
 │   ├── bin/g10_sim.rs           CLI de simulación + exportación JSON
 │   ├── bin/g10_testnet_probe.rs sonda en vivo contra testnet4 / Sepolia / devnet
-│   └── bin/g10_pqc_tx.rs        emisor de tx híbridas con atestación ML-DSA-87 (BTC/ETH/SOL)
+│   ├── bin/g10_pqc_tx.rs        emisor de tx híbridas con atestación ML-DSA-87 (BTC/ETH/SOL)
+│   ├── bin/g10_route_receipt.rs router G10 sobre las tx híbridas ya emitidas (F2)
+│   ├── bin/g10_lemur_round.rs   ronda Lemur+ de 2^13 firmantes sobre el árbol de G10 (F3)
+│   └── bin/g10_tetra_bench.rs   benchmark tetraédrico ML-DSA-87 std vs T (F4)
 └── tests/falsifiers.rs  pruebas de integración de la API pública
 ```
 
@@ -49,6 +54,12 @@ cargo run --release --bin g10_testnet_probe -- \
 # Emisión de tx híbridas con atestación ML-DSA-87 (firma y difunde)
 cargo run --release --bin g10_pqc_tx -- --wallet <dir> [--chain all|bitcoin|ethereum|solana] \
     [--json recibo.json] [--dry-run] [--btc-feerate 1.0]
+# Router G10 sobre el recibo de tx híbridas (F2)
+cargo run --release --bin g10_route_receipt -- --receipt "<evidencia>.json" --json rutas.json
+# Ronda Lemur+ de 2^13 firmantes sobre el árbol generador de G10 (F3)
+cargo run --release --bin g10_lemur_round -- --n 8192 --json lemur.json
+# Benchmark tetraédrico ML-DSA-87 std vs T en Z^4 (F4)
+cargo run --release --bin g10_tetra_bench -- --n 8192 --json tetra.json
 ```
 
 Opciones de `g10_sim`: `--seed`, `--n`, `--utilization`, `--alpha`,
@@ -185,6 +196,29 @@ mismo nonce usando `--eth-fee-mult 1.6 --eth-priority-wei 10000000`. Detalles
 en `resultados cold_wallet_points_G10_PQC_txs.md` y el recibo con las firmas
 completas en `evidencia G10 PQC txs.json`.
 
+## Fases F2–F4: router sobre tx reales, Lemur+ y benchmark tetraédrico
+
+- **F2 `g10_route_receipt`** sobre el recibo `evidencia G10 PQC txs.json`:
+  BTC → `AggregateBatch` (R = 0,4449), ETH → `AggregateBatch` (R = 0,4262),
+  SOL → `FastPath` (R = 0,3320) con estado uniforme y umbrales por defecto.
+  Lote determinista de 1 000 tx por cadena: ratios Aggregate/FastPath
+  BTC 1,062 · ETH 1,114 · SOL **0,435 ≤ 0,8** (no se desacopla de Solana).
+- **F3 `g10_lemur_round`**: ronda de 2^13 = 8 192 firmantes → 57 344 B
+  (≤ 56 KiB) y 7,75 s (≤ 7,75 s), verificación 0,29 s; árbol generador de
+  9 aristas, todas dentro de las 24 de G10 (altura 2 desde Malkut); reparto
+  multi-hop por 10 vértices en 3 niveles. Modelo paramétrico de ePrint
+  2026/2054 (no se reimplementa la criptografía de Lemur+).
+- **F4 `g10_tetra_bench`**: N = 8 192 claves y firmas ML-DSA-87 reales por
+  variante (`DilithiumKeyPair`, FIPS 204), todas verificadas (8 192/8 192) y
+  con tamaños exactos 2 592 B / 4 627 B. `T ≅ A4` se implementa como 12
+  matrices monomiales 3×3 con det +1 que preservan el tetraedro, embebidas
+  como `diag(m,1)` en GL(4,Z). Reducción con T: tamaño agregado **0,00 %**,
+  tiempo de agregación **0,00 %** (la ronda Lemur+ es idéntica: 57 344 B /
+  7,75 s); falsador **FALSADO** (< 10 %) → `T` se relega a la capa de
+  identidad geométrica. Tiempos locales (perfil debug): keygen ≈ 2,27 ms,
+  firma ≈ 4,0–4,1 ms, verificación ≈ 2,0 ms por firma, sin diferencia
+  significativa entre variantes.
+
 ## Límites conocidos
 
 - Los adaptadores PQC son estimadores paramétricos en modo simulación:
@@ -199,6 +233,10 @@ completas en `evidencia G10 PQC txs.json`.
   on-chain + firma ML-DSA-87 completa en el recibo). Las tres tx quedaron
   confirmadas en testnet: BTC bloque 167827, Sepolia bloque 12 393 885 (tras
   reemplazo por base fee) y Solana slot 536087743.
+- La ronda Lemur+ (F3) y el benchmark tetraédrico (F4) usan el modelo
+  paramétrico de ePrint 2026/2054 para la agregación (no hay implementación
+  criptográfica de Lemur+ en este crate); las claves, firmas y verificaciones
+  ML-DSA-87 del benchmark sí son reales (8 192 por variante).
 - La simulación no modela red/propagación, ni forks, ni MEV, ni el coste de
   probar el SNARK (fuera de la cadena).
 - Umbrales R absolutos calibrados con pesos de media 1; si se cambia la

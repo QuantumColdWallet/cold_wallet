@@ -21,8 +21,10 @@
 pub mod attest;
 pub mod control_loop;
 pub mod laplacian;
+pub mod lemur;
 pub mod metrics;
 pub mod pqc;
 pub mod router;
 pub mod sim;
+pub mod tetra;
 pub mod topology;
