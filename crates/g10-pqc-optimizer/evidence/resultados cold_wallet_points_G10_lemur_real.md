@@ -1,7 +1,8 @@
 # Resultados G10 — Lemur real y actualización BIQF (ronda 23-12-2026)
 
 Plan ejecutado: `ACTUALIZACION 22-12-26.md` (actualización del 22-12-26).
-Repositorio: `~/cold_wallet_points`, rama `main`; publicación externa en
+Repositorio: `~/cold_wallet_points`, rama `main` (commit `2c56f8a`);
+publicación externa en
 `https://github.com/QuantumColdWallet/cold_wallet/tree/g10-pqc-2026-12-23`
 (branch nuevo sobre el repo existente; el remoto `origin`
 `QuantumColdWallet/cold_wallet_points` sigue sin existir).
