@@ -27,14 +27,17 @@ crates/g10-pqc-optimizer/
 │   ├── metrics.rs       p50/p95/p99, brecha espectral, ledger, falsadores
 │   ├── attest.rs        sobre G10PQC1: mensaje canónico y digest SHA-256 de (pk, firma ML-DSA-87, mensaje)
 │   ├── lemur.rs         backend Lemur+ sobre árbol generador de G10 (ronda 2^13, modelo ePrint 2026/2054)
+│   ├── lemur_real.rs    integración de Lemur real (lemur-rs vendorizado, perfil D256_K4, N=8192)
 │   ├── tetra.rs         grupo T ≅ A4 en Z^4 y benchmark ML-DSA-87 con/sin embedding
 │   ├── sim.rs           simulador determinista (a/b/c) y matriz de falsadores
 │   ├── bin/g10_sim.rs           CLI de simulación + exportación JSON
 │   ├── bin/g10_testnet_probe.rs sonda en vivo contra testnet4 / Sepolia / devnet
 │   ├── bin/g10_pqc_tx.rs        emisor de tx híbridas con atestación ML-DSA-87 (BTC/ETH/SOL)
 │   ├── bin/g10_route_receipt.rs router G10 sobre las tx híbridas ya emitidas (F2)
-│   ├── bin/g10_lemur_round.rs   ronda Lemur+ de 2^13 firmantes sobre el árbol de G10 (F3)
+│   ├── bin/g10_lemur_round.rs   ronda Lemur+ paramétrica de 2^13 sobre el árbol de G10 (F3)
+│   ├── bin/g10_lemur_real.rs    ronda REAL de Lemur (lemur-rs) de 2^13 firmantes (F3-revisión)
 │   └── bin/g10_tetra_bench.rs   benchmark tetraédrico ML-DSA-87 std vs T (F4)
+├── vendor/lemur-rs/     Lemur real (github.com/lemur-sig/lemur, licencia MIT)
 └── tests/falsifiers.rs  pruebas de integración de la API pública
 ```
 
@@ -58,6 +61,8 @@ cargo run --release --bin g10_pqc_tx -- --wallet <dir> [--chain all|bitcoin|ethe
 cargo run --release --bin g10_route_receipt -- --receipt "<evidencia>.json" --json rutas.json
 # Ronda Lemur+ de 2^13 firmantes sobre el árbol generador de G10 (F3)
 cargo run --release --bin g10_lemur_round -- --n 8192 --json lemur.json
+# Ronda REAL de Lemur con lemur-rs (D256_K4): keygen O(2^20), varios min/clave
+cargo run --release --bin g10_lemur_real -- --n 8192 --unique 2 --json lemur_real.json
 # Benchmark tetraédrico ML-DSA-87 std vs T en Z^4 (F4)
 cargo run --release --bin g10_tetra_bench -- --n 8192 --json tetra.json
 ```
@@ -219,6 +224,35 @@ completas en `evidencia G10 PQC txs.json`.
   firma ≈ 4,0–4,1 ms, verificación ≈ 2,0 ms por firma, sin diferencia
   significativa entre variantes.
 
+### F3 revisión: Lemur real (`g10_lemur_real`, lemur-rs vendorizado)
+
+`src/lemur_real.rs` y `bin/g10_lemur_real.rs` sustituyen el modelo paramétrico
+de Lemur+ por **criptografía real** de Lemur (`lemur-rs`, commit `0a32529`,
+MIT, perfil embarcado `D256_K4`: d=256, k=4, τ=20, N=1024) para la ronda de
+N = 8 192 firmantes (2 claves reales replicadas, igual que el bench oficial;
+la agregación no materializa 8 192 aperturas HVC para caber en 7 GB de RAM y
+se verifica su equivalencia byte a byte con `lemur_aggregate` en N=16).
+Medido en esta máquina (2 vCPU), salida real:
+
+| magnitud | Lemur real (D256_K4) | modelo Lemur+ (ePrint 2026/2054) | desviación |
+|---|---|---|---|
+| tamaño agregado N=8192 | **213 108 B** (pred. codec 213 081 B) | 57 344 B | **+271,63 %** |
+| agregación N=8192 | **167,850 s** (intento 2) | 7,75 s | **+2065,81 %** |
+| verificación agregada | 0,943 s (verificada, roundtrip OK) | 0,29 s | — |
+| keygen por clave | 4 134,6 s / 3 967,2 s | — | — |
+| firma individual con estado | 0,03 s (80 064 B) | — | — |
+| pk | 2 752 B | — | — |
+
+**Falsador F3 (≤ 57 344 B y ≤ 7,75 s): FALLA en tamaño y en tiempo** con
+Lemur real. El modelo Lemur+ (paper, sin implementación pública: la org
+`lemur-sig` solo publica `lemur` y `lemur-anon`) no se sostiene como
+backend operativo a 2^13 con la única implementación real disponible; el
+tamaño real de 213 KB excede además los límites de tx de BTC (varios KB) y
+de Solana (4 096 B) y de la ventana de 56 KiB del criterio original. Se
+mantiene `g10_lemur_round` (modelo) solo como comparativa teórica y
+`g10_lemur_real` como línea base ejecutable. Evidencia:
+`evidencia G10 lemur_real.json`.
+
 ## Límites conocidos
 
 - Los adaptadores PQC son estimadores paramétricos en modo simulación:
@@ -233,10 +267,18 @@ completas en `evidencia G10 PQC txs.json`.
   on-chain + firma ML-DSA-87 completa en el recibo). Las tres tx quedaron
   confirmadas en testnet: BTC bloque 167827, Sepolia bloque 12 393 885 (tras
   reemplazo por base fee) y Solana slot 536087743.
-- La ronda Lemur+ (F3) y el benchmark tetraédrico (F4) usan el modelo
-  paramétrico de ePrint 2026/2054 para la agregación (no hay implementación
-  criptográfica de Lemur+ en este crate); las claves, firmas y verificaciones
-  ML-DSA-87 del benchmark sí son reales (8 192 por variante).
+- La ronda paramétrica Lemur+ (F3) usa el modelo de ePrint 2026/2054. La
+  ronda REAL (`g10_lemur_real`) usa Lemur vendorizado (lemur-rs, ePrint
+  2026/1161, perfil D256_K4, MIT) con criptografía real y **mide 213 108 B /
+  167,85 s** a N=8192 (+271,63 % / +2065,81 % sobre el modelo): el falsador
+  F3 falla en ambas dimensiones. El keygen es O(2^τ) (τ=20) y tardó
+  3 967–4 135 s por clave en 2 vCPU; por eso se generan 2 claves reales y se
+  replican a 8192 (igual que el bench oficial). La agregación usa fixture
+  replicado y las funciones internas reales de lemur-rs para no requerir
+  ~8 GB de RAM; la equivalencia byte a byte con `lemur_aggregate` se verifica
+  en N=16 en cada ejecución. El tiempo real depende del hardware (2 vCPU
+  aquí): no es un límite criptográfico, pero el tamaño (213 108 B) sí es
+  estructural para este perfil.
 - La simulación no modela red/propagación, ni forks, ni MEV, ni el coste de
   probar el SNARK (fuera de la cadena).
 - Umbrales R absolutos calibrados con pesos de media 1; si se cambia la

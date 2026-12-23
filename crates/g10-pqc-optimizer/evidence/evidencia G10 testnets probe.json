@@ -1,0 +1,304 @@
+{
+  "timestamp_unix": 1797994065,
+  "chains": [
+    {
+      "chain": "bitcoin",
+      "endpoint": "https://mempool.space/testnet4/api",
+      "checks": [
+        {
+          "id": "btc_block_weight",
+          "description": "peso máximo de los últimos bloques ≤ límite de consenso",
+          "model": "4000000 WU (1000000 vB)",
+          "observed": "15 bloques, max 76484 WU (19121 vB)",
+          "status": "pass"
+        },
+        {
+          "id": "btc_p2mr_draft",
+          "description": "salidas P2MR (witness v2) en el último bloque: BIP-360 en draft",
+          "model": "0 salidas P2MR esperadas en testnet4",
+          "observed": "0 P2MR en 1 salidas de 1 tx muestreadas",
+          "status": "pass"
+        },
+        {
+          "id": "btc_tx_base_formula",
+          "description": "base sin witness = 8 + compact(in) + Σ(36+4+1+ss) + compact(out) + Σ(8+len+compact)",
+          "model": "113 B (modelo)",
+          "observed": "113 B (parseada)",
+          "status": "pass"
+        },
+        {
+          "id": "btc_tx_weight_vsize",
+          "description": "weight = 4·base + witness + 2 (marker/flag); vsize = ⌈weight/4⌉",
+          "model": "561 WU / 141 vB",
+          "observed": "561 WU / 141 vB (witness 107 B, 222 B totales)",
+          "status": "pass"
+        }
+      ],
+      "evidence": {
+        "blocks": {
+          "max_vsize_vb": 19121,
+          "max_weight_wu": 76484,
+          "sampled": 15
+        },
+        "fees_recommended": {
+          "economyFee": 1,
+          "fastestFee": 1,
+          "halfHourFee": 1,
+          "hourFee": 1,
+          "minimumFee": 1
+        },
+        "p2mr_scan": {
+          "outputs": 1,
+          "p2mr_outputs": 0,
+          "tx_sampled": 1
+        },
+        "tx": {
+          "fee": 1000,
+          "locktime": 0,
+          "sigops": 1,
+          "size": 222,
+          "status": {
+            "block_hash": "000000000000000057340bc7916a99c55c4496f2ae95cfbd50af47245fa63f81",
+            "block_height": 167818,
+            "block_time": 1797993589,
+            "confirmed": true
+          },
+          "txid": "824cd93d56d4859ddba7d47bcd8c39a64f2ac50f1166fc2b98be20da3fef2b85",
+          "version": 2,
+          "vin": [
+            {
+              "is_coinbase": false,
+              "prevout": {
+                "scriptpubkey": "0014aa71f583b287e512d9a2e0bcac2d42eff161061f",
+                "scriptpubkey_address": "tb1q4fcltqajslj39kdzuz72ct2zalckzpslu77e5y",
+                "scriptpubkey_asm": "OP_0 OP_PUSHBYTES_20 aa71f583b287e512d9a2e0bcac2d42eff161061f",
+                "scriptpubkey_type": "v0_p2wpkh",
+                "value": 5000000
+              },
+              "scriptsig": "",
+              "scriptsig_asm": "",
+              "sequence": 4294967295,
+              "txid": "f56503d9a10989155bb557fe3d16f4a3c716506bb01a89daf6055cdbe6cfd56d",
+              "vout": 0,
+              "witness": [
+                "3044022054966b6167c07e71935bf1adc54a3b9f4698466f5c5261c2d2a23da6ba0036fd022057ee74ca3d8f5070271e557bf450d63381db9c2f2ce0d3385bcf827e989ff60401",
+                "03725aae633b5617d8ba75e597113f1cf67c5dfe614c167e5789767f4f29c8cc77"
+              ]
+            }
+          ],
+          "vout": [
+            {
+              "scriptpubkey": "0014aa71f583b287e512d9a2e0bcac2d42eff161061f",
+              "scriptpubkey_address": "tb1q4fcltqajslj39kdzuz72ct2zalckzpslu77e5y",
+              "scriptpubkey_asm": "OP_0 OP_PUSHBYTES_20 aa71f583b287e512d9a2e0bcac2d42eff161061f",
+              "scriptpubkey_type": "v0_p2wpkh",
+              "value": 100000
+            },
+            {
+              "scriptpubkey": "0014aa71f583b287e512d9a2e0bcac2d42eff161061f",
+              "scriptpubkey_address": "tb1q4fcltqajslj39kdzuz72ct2zalckzpslu77e5y",
+              "scriptpubkey_asm": "OP_0 OP_PUSHBYTES_20 aa71f583b287e512d9a2e0bcac2d42eff161061f",
+              "scriptpubkey_type": "v0_p2wpkh",
+              "value": 4899000
+            }
+          ],
+          "weight": 561
+        },
+        "tx_parsed": {
+          "base_bytes": 113,
+          "inputs": 1,
+          "outputs": 2,
+          "segwit": true,
+          "txid": "824cd93d56d4859ddba7d47bcd8c39a64f2ac50f1166fc2b98be20da3fef2b85",
+          "version": 2,
+          "vsize": 141,
+          "weight": 561,
+          "witness_bytes": 107
+        }
+      }
+    },
+    {
+      "chain": "ethereum",
+      "endpoint": "https://ethereum-sepolia-rpc.publicnode.com",
+      "checks": [
+        {
+          "id": "eth_chain_id",
+          "description": "chainId de Sepolia",
+          "model": "11155111",
+          "observed": "11155111",
+          "status": "pass"
+        },
+        {
+          "id": "eth_block_gas_limit",
+          "description": "gas limit del último bloque vs capacidad del simulador",
+          "model": "200000000 gas",
+          "observed": "200000000 gas (+0.00 %)",
+          "status": "pass"
+        },
+        {
+          "id": "eth_block_interval",
+          "description": "intervalo entre bloques (mediana de 16 bloques)",
+          "model": "12.0 s",
+          "observed": "12.0 s (12,12,12,12,12,12,12,12,12,12,12,12,12,12,12)",
+          "status": "pass"
+        },
+        {
+          "id": "eth_calldata_floor",
+          "description": "coste por byte de calldata (cero y no cero iguales, EIP-7976)",
+          "model": "64 gas/B",
+          "observed": "64.037 gas/B no-cero, 64.037 gas/B cero (Δ0 gas)",
+          "status": "pass"
+        },
+        {
+          "id": "eth_transfer_existing_no_value",
+          "description": "gas de transferencia a cuenta existente sin valor",
+          "model": "15000 gas",
+          "observed": "15000 gas (+0.00 %)",
+          "status": "pass"
+        },
+        {
+          "id": "eth_transfer_existing",
+          "description": "gas de transferencia a cuenta existente con valor",
+          "model": "21000 gas",
+          "observed": "21000 gas (+0.00 %)",
+          "status": "pass"
+        },
+        {
+          "id": "eth_transfer_self",
+          "description": "gas de transferencia a la propia cuenta",
+          "model": "12000 gas",
+          "observed": "12000 gas (+0.00 %)",
+          "status": "pass"
+        },
+        {
+          "id": "eth_transfer_new_account",
+          "description": "gas de transferencia con valor a cuenta nueva (EIP-8037)",
+          "model": "204600 gas",
+          "observed": "207391 gas (+1.36 %)",
+          "status": "pass"
+        },
+        {
+          "id": "eth_signed_tx",
+          "description": "envío de tx firmada en Sepolia (requiere saldo)",
+          "model": "tx EIP-1559 firmada y minada",
+          "observed": "no ejecutado: la wallet de prueba tiene 0 ETH; Alchemy exige ≥0,001 ETH en mainnet y el faucet PoW rinde ~70 H/s",
+          "status": "info"
+        }
+      ],
+      "evidence": {
+        "baseFeePerGas": "0x1d53959f",
+        "block_intervals_s": [
+          12,
+          12,
+          12,
+          12,
+          12,
+          12,
+          12,
+          12,
+          12,
+          12,
+          12,
+          12,
+          12,
+          12,
+          12
+        ],
+        "calldata": {
+          "gas_0B": 21000,
+          "gas_10k_nonzero": 661366,
+          "gas_10k_zero": 661366,
+          "slope_nonzero": 64.0366,
+          "slope_zero": 64.0366
+        },
+        "gasLimit": 200000000,
+        "gasUsed": "0x504cb37",
+        "number": "0xbd1c6f",
+        "timestamp": "0x6b2b363c"
+      }
+    },
+    {
+      "chain": "solana",
+      "endpoint": "https://api.devnet.solana.com",
+      "checks": [
+        {
+          "id": "sol_health",
+          "description": "getHealth de devnet",
+          "model": "\"ok\"",
+          "observed": "\"ok\"",
+          "status": "pass"
+        },
+        {
+          "id": "sol_slot_time",
+          "description": "tiempo de slot medido (modelo = slot nominal de mainnet)",
+          "model": "0.400 s",
+          "observed": "0.2380 s (26 slots en 6.19 s)",
+          "status": "info"
+        },
+        {
+          "id": "sol_legacy_tx_size_boundary",
+          "description": "frontera del paquete legacy: 1232 B acepta (falla deserializar), 1233 B rechaza",
+          "model": "1232 B (paquete legacy); v1 4096 B",
+          "observed": "1232: \"failed to deserialize transaction\"; 1233: \"decoded data too large: 1233 bytes (max: 1232 bytes)\"",
+          "status": "pass"
+        },
+        {
+          "id": "sol_block_cu_budget",
+          "description": "CU consumidos por bloque y por tx en bloques recientes",
+          "model": "≤ 48000000 CU/bloque, ≤ 1400000 CU/tx",
+          "observed": "3 bloques, max suma 1449138 CU, max tx 345501 CU",
+          "status": "pass"
+        },
+        {
+          "id": "sol_tx_evidence",
+          "description": "tx real en devnet: tamaño ≤ límite v1 y estado ok",
+          "model": "≤ 4096 B (v1), err = null",
+          "observed": "4064 B, 4163 CU, fee 5000 lamports, slot 536068655, ok=true",
+          "status": "pass"
+        },
+        {
+          "id": "sol_pqc_verifier",
+          "description": "medición de CU de Falcon-512/ML-DSA en devnet",
+          "model": "183 000 / 21 394 CU (Falcon-512) y 260 000 CU (ML-DSA-44) publicados",
+          "observed": "no medible: no hay verifier PQC desplegado en devnet; se usan los valores publicados",
+          "status": "info"
+        }
+      ],
+      "evidence": {
+        "block_cu": {
+          "blocks": 3,
+          "max_sum_cu": 1449138,
+          "max_tx_cu": 345501
+        },
+        "epoch_info": {
+          "absoluteSlot": 536078920,
+          "blockHeight": 523044812,
+          "epoch": 1240,
+          "slotIndex": 398920,
+          "slotsInEpoch": 432000,
+          "transactionCount": 20180703340
+        },
+        "slot_secs_measured": 0.23798003623076922,
+        "slots_sampled": 26,
+        "tx": {
+          "compute_units_consumed": 4163,
+          "err": null,
+          "fee_lamports": 5000,
+          "signature": "4exXQx6xaShCheHkVF1xNZ9LAAXk54DJwCgbPHdtfCmKoJ6viNRdzwcpRH9PNG1gNL4VyYLkCczzonEYvXwY9XJ8",
+          "size_bytes": 4064,
+          "slot": 536068655
+        },
+        "tx_size_probe": {
+          "legacy_limit_bytes": 1232,
+          "model_v1_limit_bytes": 4096,
+          "msg_1232": "failed to deserialize transaction",
+          "msg_1233": "decoded data too large: 1233 bytes (max: 1232 bytes)"
+        },
+        "version": {
+          "feature-set": 1114245175,
+          "solana-core": "4.5.0"
+        }
+      }
+    }
+  ]
+}

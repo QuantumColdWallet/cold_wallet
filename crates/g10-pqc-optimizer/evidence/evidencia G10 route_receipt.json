@@ -1,0 +1,81 @@
+{
+  "batch_ratios": [
+    {
+      "aggregate": 515,
+      "aggregate_over_fastpath": 1.0618556701030928,
+      "batch": 1000,
+      "chain": "bitcoin",
+      "decouple_from_solana": false,
+      "fast_path": 485,
+      "sol_limit": 0.8
+    },
+    {
+      "aggregate": 527,
+      "aggregate_over_fastpath": 1.1141649048625792,
+      "batch": 1000,
+      "chain": "ethereum",
+      "decouple_from_solana": false,
+      "fast_path": 473,
+      "sol_limit": 0.8
+    },
+    {
+      "aggregate": 303,
+      "aggregate_over_fastpath": 0.4347202295552367,
+      "batch": 1000,
+      "chain": "solana",
+      "decouple_from_solana": false,
+      "fast_path": 697,
+      "sol_limit": 0.8
+    }
+  ],
+  "generator": "g10_route_receipt",
+  "receipt": "/home/aethel117/Escritorio/ACTUALIZACION COLD WALLET POINTS/evidencia G10 PQC txs.json",
+  "routed_transactions": [
+    {
+      "chain": "bitcoin",
+      "dst": 8,
+      "payload_bytes": 39,
+      "priority_rank": [
+        1,
+        0.4448973854371661,
+        0.14955810309429446
+      ],
+      "resistance": 0.4448973854371661,
+      "route": "AggregateBatch",
+      "src": 3,
+      "txid": "f595df2be88ab77872a83324f3c1e583563824411e5358652682537dbe30d043"
+    },
+    {
+      "chain": "ethereum",
+      "dst": 0,
+      "payload_bytes": 39,
+      "priority_rank": [
+        1,
+        0.4262018554962048,
+        0.1794646142853512
+      ],
+      "resistance": 0.4262018554962048,
+      "route": "AggregateBatch",
+      "src": 9,
+      "txid": "0x28428d690b37e48c19b35508f6462d5be8cbeb4a12b7a4f282907b2570ecffcd"
+    },
+    {
+      "chain": "solana",
+      "dst": 3,
+      "payload_bytes": 72,
+      "priority_rank": [
+        0,
+        0.3320213663199325,
+        0.36615931093890136
+      ],
+      "resistance": 0.3320213663199325,
+      "route": "FastPath",
+      "src": 2,
+      "txid": "3zXH8E2pyMhrakZgpE4P6GPaqhQkq4o9gLXXHuhAbySfwyZgRASBVkzBpZPVA3urNcMwG2WeEz83tccPf3pDMLez"
+    }
+  ],
+  "thresholds": {
+    "r_sol": 0.43,
+    "r_thresh": 0.38
+  }
+}

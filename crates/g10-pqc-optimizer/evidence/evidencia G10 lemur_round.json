@@ -1,0 +1,113 @@
+{
+  "backend": "lemur+",
+  "generator": "g10_lemur_round",
+  "lemur_plus": {
+    "aggregate_bytes": 57344,
+    "aggregate_secs": 7.75,
+    "max_signers": 1000000,
+    "measured_signers": 8192,
+    "verify_secs": 0.29
+  },
+  "multi_hop": {
+    "active_vertices": 10,
+    "aggregate_bytes": 57344,
+    "aggregation_secs": 7.75,
+    "multi_hop_rounds": 3,
+    "root": 9,
+    "signers_per_vertex": [
+      820,
+      820,
+      819,
+      819,
+      819,
+      819,
+      819,
+      819,
+      819,
+      819
+    ],
+    "size_ok": true,
+    "time_ok": true,
+    "total_signers": 8192,
+    "tree": {
+      "depth": [
+        1,
+        2,
+        1,
+        1,
+        2,
+        2,
+        2,
+        2,
+        2,
+        0
+      ],
+      "edges": [
+        [
+          9,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          9,
+          2
+        ],
+        [
+          9,
+          3
+        ],
+        [
+          0,
+          4
+        ],
+        [
+          2,
+          5
+        ],
+        [
+          0,
+          6
+        ],
+        [
+          2,
+          7
+        ],
+        [
+          0,
+          8
+        ]
+      ],
+      "parent": [
+        9,
+        0,
+        9,
+        9,
+        0,
+        2,
+        0,
+        2,
+        0,
+        null
+      ],
+      "uses_only_g10_edges": true
+    },
+    "verification_secs": 0.29
+  },
+  "ok": true,
+  "round": {
+    "aggregate_bytes": 57344,
+    "aggregation_secs": 7.75,
+    "applicable": true,
+    "backend": "lemur+",
+    "parametric": true,
+    "signers": 8192,
+    "size_limit_bytes": 57344,
+    "size_ok": true,
+    "time_limit_secs": 7.75,
+    "time_ok": true,
+    "verification_secs": 0.29
+  }
+}

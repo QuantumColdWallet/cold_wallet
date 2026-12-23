@@ -1,0 +1,36 @@
+{
+  "generator": "g10_lemur_real",
+  "report": {
+    "aggregate_bytes": 213108,
+    "aggregation_secs": 167.850371625,
+    "attempt": 2,
+    "avrfy_secs": 0.943214327,
+    "encoding_roundtrip": true,
+    "equivalence_n16_ok": true,
+    "implementation": "lemur-rs 0.1.0 (github.com/lemur-sig/lemur @ 0a32529)",
+    "individual_sig_bytes": 80064,
+    "keygen_secs": [
+      4134.637194766,
+      3967.230440848
+    ],
+    "lemur_plus_model_bytes": 57344,
+    "lemur_plus_model_secs": 7.75,
+    "pk_bytes": 2752,
+    "predicted_aggregate_bytes": 213081,
+    "profile": "d256_k4",
+    "signers": 8192,
+    "size_deviation_pct": 271.630859375,
+    "size_ok_model_threshold": false,
+    "slot": 0,
+    "stateful_sign_secs": [
+      0.027702434,
+      0.025496248
+    ],
+    "tau": 20,
+    "time_deviation_pct": 2065.8112467741935,
+    "time_ok_model_threshold": false,
+    "unique_signers": 2,
+    "verdict": "Lemur real (lemur-rs, D256_K4) N=8192: agregado 213108 B, agregación 167.850 s, avrfy 0.943 s. Modelo Lemur+ (parámetro): 57344 B / 7.75 s -> desviación +271.63 % tamaño, +2065.81 % tiempo. Falsador F3 (<= 57344 B y <= 7.75 s): NO SE SOSTIENE con Lemur real (tamaño FALLA / tiempo FALLA)",
+    "verified": true
+  }
+}

@@ -12,6 +12,9 @@ categories = ["cryptography", "algorithms"]
 # ni lo compila por defecto; se prueba con:
 #   cargo test --manifest-path crates/g10-pqc-optimizer/Cargo.toml
 [workspace]
+# Lemur vendorizado (MIT) no es miembro del workspace: se compila como
+# dependencia de ruta y no se le aplican rustfmt/clippy del crate.
+exclude = ["vendor/lemur-rs"]
 
 [dependencies]
 # Autovalores/autovectores simétricos 10x10. Solo std (sin macros).
@@ -26,6 +29,10 @@ hex = "0.4"
 # Código original del cold wallet como librería (sin modificarlo): deriva
 # ML-DSA-87 y ECDSA/Ed25519, y los builders/RPC de BTC/ETH/SOL originales.
 quantum-wallet = { path = "../.." }
+# Implementación real y abierta de Lemur (github.com/lemur-sig/lemur, MIT),
+# vendorizada para medir agregación con criptografía real (F3-revisión).
+lemur-rs = { path = "vendor/lemur-rs" }
+rayon = "1.10"
 sha2 = "0.10"
 ripemd = "0.1"
 secp256k1 = { version = "0.29", features = ["recovery", "std"] }

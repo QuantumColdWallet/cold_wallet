@@ -6,6 +6,18 @@ versionado [SemVer](https://semver.org/).
 
 ## [Sin publicar] — 2026-12-23
 
+- **F3 revisión — Lemur real integrado y medido** (`lemur-rs` vendorizado,
+  commit `0a32529`, MIT; `src/lemur_real.rs`, `bin/g10_lemur_real.rs`):
+  ronda real N=8192 con perfil `D256_K4` (2 claves reales replicadas,
+  equivalencia byte a byte con `lemur_aggregate` verificada en N=16).
+  Resultado real: firma agregada **213 108 B** (pred. codec 213 081 B),
+  agregación **167,850 s** (intento 2), verificación 0,943 s (verificada,
+  roundtrip OK); keygen 4 134,6 s / 3 967,2 s por clave; firma individual
+  80 064 B; pk 2 752 B. Frente al modelo Lemur+ (57 344 B / 7,75 s):
+  **+271,63 % tamaño / +2065,81 % tiempo → falsador F3 FALLA en ambas**
+  con la única implementación real pública de Lemur. Evidencia:
+  `crates/g10-pqc-optimizer/evidence/g10_lemur_real.json`.
+
 Verificación en testnets públicas y recalibración del modelo G10
 (`crates/g10-pqc-optimizer`).
 

@@ -22,6 +22,7 @@ pub mod attest;
 pub mod control_loop;
 pub mod laplacian;
 pub mod lemur;
+pub mod lemur_real;
 pub mod metrics;
 pub mod pqc;
 pub mod router;

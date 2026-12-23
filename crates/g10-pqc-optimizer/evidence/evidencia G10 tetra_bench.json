@@ -1,0 +1,76 @@
+{
+  "generator": "g10_tetra_bench",
+  "report": {
+    "aggregate_size_reduction_pct": 0.0,
+    "aggregation_time_reduction_pct": 0.0,
+    "lemur_parametric": true,
+    "master_seed_hex": "67313054455452412d42454e43482d3236313232332d534545442d3031000001",
+    "min_reduction_pct": 10.0,
+    "n": 8192,
+    "sign_time_delta_pct": -1.2997296942175485,
+    "tetra_improves_aggregation": false,
+    "variants": [
+      {
+        "keygen_ms_per_key": 2.26939567004395,
+        "keygen_total_secs": 18.59088932900004,
+        "lemur": {
+          "aggregate_bytes": 57344,
+          "aggregation_secs": 7.75,
+          "applicable": true,
+          "backend": "lemur+",
+          "parametric": true,
+          "signers": 8192,
+          "size_limit_bytes": 57344,
+          "size_ok": true,
+          "time_limit_secs": 7.75,
+          "time_ok": true,
+          "verification_secs": 0.29
+        },
+        "lemur_aggregate_bytes": 57344,
+        "lemur_aggregation_secs": 7.75,
+        "lemur_verify_secs": 0.29,
+        "name": "standard",
+        "pubkey_bytes_per_key": 2592,
+        "sign_ms_per_sig": 4.0955569388427655,
+        "sign_total_secs": 33.55080244299994,
+        "signature_bytes_per_sig": 4627,
+        "signers": 8192,
+        "sizes_exact": true,
+        "verified": 8192,
+        "verify_ms_per_sig": 2.0213717167968692,
+        "verify_total_secs": 16.559077103999954
+      },
+      {
+        "keygen_ms_per_key": 2.2775877880859317,
+        "keygen_total_secs": 18.657999159999953,
+        "lemur": {
+          "aggregate_bytes": 57344,
+          "aggregation_secs": 7.75,
+          "applicable": true,
+          "backend": "lemur+",
+          "parametric": true,
+          "signers": 8192,
+          "size_limit_bytes": 57344,
+          "size_ok": true,
+          "time_limit_secs": 7.75,
+          "time_ok": true,
+          "verification_secs": 0.29
+        },
+        "lemur_aggregate_bytes": 57344,
+        "lemur_aggregation_secs": 7.75,
+        "lemur_verify_secs": 0.29,
+        "name": "tetrahedral",
+        "pubkey_bytes_per_key": 2592,
+        "sign_ms_per_sig": 4.042325769165039,
+        "sign_total_secs": 33.114732701,
+        "signature_bytes_per_sig": 4627,
+        "signers": 8192,
+        "sizes_exact": true,
+        "verified": 8192,
+        "verify_ms_per_sig": 2.027973010986325,
+        "verify_total_secs": 16.613154905999973
+      }
+    ],
+    "verdict": "T no reduce el tamaño agregado ≥10 % (observado 0.00 %) ni el tiempo (0.00 %): T no aporta a la capa de agregación; relegar a identidad geométrica"
+  }
+}
