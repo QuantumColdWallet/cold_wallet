@@ -53,6 +53,31 @@ Verificación en testnets públicas y recalibración del modelo G10
   calldata 64,04 gas/B, transferencias 12 000/15 000/21 000/~204 600 gas;
   sin envío firmado (sin fondos: faucets sin registro exigen mainnet o PoW).
 
+### Emisión híbrida ML-DSA-87 (`g10_pqc_tx`, sin tocar `src/` de BTC/ETH/SOL)
+
+- Nuevo módulo `attest`: sobre `G10PQC1`, mensaje canónico, digest SHA-256 de
+  `(pk ML-DSA-87, firma ML-DSA-87, mensaje)` y payload de 39 B (72 B ASCII
+  `G10PQC1:<hex>` para el memo UTF-8 de Solana).
+- Nuevo bin `bin/g10_pqc_tx`: deriva la clave ML-DSA-87 y las claves
+  clásicas con el crate `quantum-wallet` como dependencia de librería
+  (`DilithiumKeyPair`, `generate_master_keys`, `classical_for`, `BitcoinTx`,
+  `EthereumTx`, `rpc::*`, `address::*`); `src/` original queda intacto
+  (0 cambios en `git status src/`).
+- Bitcoin testnet4: tx híbrida con `OP_RETURN` `G10PQC1` + digest
+  `f595df2b…30d043`, 241 B, 637 WU, 160 vB, fee 160 sat (1,0 sat/vB; antes
+  1 000 sat / 7,09 sat/vB).
+- Solana devnet: tx con instrucción Memo (payload ASCII de 72 B)
+  `3zXH8E2p…DMLez`, 241 B, fee 5 000 lamports (suelo del protocolo), 287 CU,
+  slot 536087743, confirmada sin error.
+- Ethereum Sepolia: tx EIP-1559 firmada (raw 147 B, nonce 0, gas 14 655,
+  priority fee 0, maxFee = base + 25 %) con digest en calldata; no difundida
+  por falta de fondos (0,00000622 ETH de fee máximo; dirección
+  `0xEC8CF9BBDe71d50F386FA84dc08b6FFCae6143De`).
+- Tests: 5 unitarios en `attest` (tamaños ML-DSA-87, payload binario/ASCII,
+  verificación y manipulación) + 4 en el bin (layout memo, script OP_RETURN,
+  vector de peso BTC de 561 WU, script P2WPKH); 61 tests de lib + 4 del bin +
+  probe + integración en verde; fmt/clippy/doc con `-D warnings` limpios.
+
 ## [Sin publicar] — 2026-12-22
 
 G10 PQC optimizer: co-procesador de scheduling espectral para agregación PQC

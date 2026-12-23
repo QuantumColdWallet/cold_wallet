@@ -25,9 +25,11 @@ crates/g10-pqc-optimizer/
 │   │   ├── ethereum.rs  lotes SNARK hash-based, Falcon/XMSS, Lemur+
 │   │   └── solana.rs    SIMD-0714/0742/0759, ventanas vectorizadas, Lemur+ asíncrono
 │   ├── metrics.rs       p50/p95/p99, brecha espectral, ledger, falsadores
+│   ├── attest.rs        sobre G10PQC1: mensaje canónico y digest SHA-256 de (pk, firma ML-DSA-87, mensaje)
 │   ├── sim.rs           simulador determinista (a/b/c) y matriz de falsadores
 │   ├── bin/g10_sim.rs           CLI de simulación + exportación JSON
-│   └── bin/g10_testnet_probe.rs sonda en vivo contra testnet4 / Sepolia / devnet
+│   ├── bin/g10_testnet_probe.rs sonda en vivo contra testnet4 / Sepolia / devnet
+│   └── bin/g10_pqc_tx.rs        emisor de tx híbridas con atestación ML-DSA-87 (BTC/ETH/SOL)
 └── tests/falsifiers.rs  pruebas de integración de la API pública
 ```
 
@@ -44,6 +46,9 @@ cargo run --release --bin g10_sim -- --help
 cargo run --release --bin g10_testnet_probe -- --help
 cargo run --release --bin g10_testnet_probe -- \
     --btc-tx <txid> --sol-tx <firma> --json probe.json
+# Emisión de tx híbridas con atestación ML-DSA-87 (firma y difunde)
+cargo run --release --bin g10_pqc_tx -- --wallet <dir> [--chain all|bitcoin|ethereum|solana] \
+    [--json recibo.json] [--dry-run] [--btc-feerate 1.0]
 ```
 
 Opciones de `g10_sim`: `--seed`, `--n`, `--utilization`, `--alpha`,
@@ -133,6 +138,51 @@ Sepolia (sin fondos), tiempo de slot de mainnet y verificación PQC en devnet
 (no hay programa verificador desplegado). Detalles y evidencia en
 `resultados cold_wallet_points_G10_testnets.md`.
 
+## Emisión híbrida ML-DSA-87 (g10_pqc_tx)
+
+`g10_pqc_tx` emite transacciones nativas válidas en Bitcoin testnet4,
+Ethereum Sepolia y Solana devnet con una atestación ML-DSA-87, **sin
+modificar el código original de BTC/ETH/SOL**: enlaza el crate
+`quantum-wallet` como librería (sin editar `src/`) y reutiliza
+`DilithiumKeyPair` (ML-DSA-87: pk 2 592 B, firma 4 627 B),
+`generate_master_keys`/`classical_for`, `address::*`,
+`chains::bitcoin::BitcoinTx`, `chains::ethereum::EthereumTx` (campo `data`
+ya público) y `rpc::{bitcoin,ethereum,solana}`.
+
+Formato del sobre `G10PQC1`:
+
+```text
+mensaje   = "G10PQC1|chain=<c>|from=<f>|to=<t>|amount=<a>|fee=<f>|ts=<u>|nonce=<hex>"
+firma     = ML-DSA-87(mensaje)                         (4 627 B, en el recibo)
+pubkey    = ML-DSA-87 pubkey                           (2 592 B, en el recibo)
+digest    = SHA-256("G10PQC1-attestation-v1" || pubkey || firma || mensaje)
+payload   = "G10PQC1" || digest                        (39 B; 72 B ASCII en memo SOL)
+```
+
+Por qué el compromiso de 32 B y no la firma completa on-chain: ML-DSA-87
+ocupa 7 219 B (pk + firma). Una tx de Solana no pasa de 4 096 B (ni la firma
+sola cabe); en Bitcoin una inscripción taproot de 7 219 B en witness costaría
+~1 850 sat a 1 sat/vB (vs 160 sat del híbrido) y en Ethereum 7 258 B de
+calldata a 64 gas/B son ~464 k gas (vs 14 655 gas). El recibo JSON permite
+verificar en dos pasos: digest on-chain == SHA-256(dominio||pk||firma||mensaje)
+y `ML-DSA-87 verify(pk, mensaje, firma)` (el binario lo hace automáticamente).
+
+Resultados reales (wallet de prueba, seed en scratch, no en el repo):
+
+| Cadena | TxID | Tamaño | Fee | Estado |
+|---|---|---|---|---|
+| Bitcoin testnet4 | `f595df2b…30d043` | 241 B, 637 WU, 160 vB | 160 sat (1,0 sat/vB) | difundida |
+| Ethereum Sepolia | `0x02f890…09b5` (raw 147 B) | 14 655 gas | máx. 6,2195e12 wei (~0,00000622 ETH), priority 0 | firmada, sin fondos |
+| Solana devnet | `3zXH8E2p…DMLez` | 241 B | 5 000 lamports (mínimo del protocolo) | confirmada, slot 536087743, 287 CU |
+
+Comparativa de fee: BTC 160 sat frente a los 1 000 sat / 141 vB (7,09 sat/vB)
+de la ronda anterior (−84 % de fee total, 1,0 sat/vB); Ethereum 14 655 gas
+frente a ~479 k gas de la atestación completa (−97 %); Solana en el suelo del
+protocolo (5 000 lamports) frente a 10 000–15 000 lamports para trocear pk +
+firma en 2–3 tx. Detalles en
+`resultados cold_wallet_points_G10_PQC_txs.md` y el recibo con las firmas
+completas en `evidencia G10 PQC txs.json`.
+
 ## Límites conocidos
 
 - Los adaptadores PQC son estimadores paramétricos en modo simulación:
@@ -142,6 +192,11 @@ Sepolia (sin fondos), tiempo de slot de mainnet y verificación PQC en devnet
   cold wallet) y devnet (transferencias con memo, 285/1364/4064 B). En
   Sepolia no se pudo firmar: la wallet de prueba no tiene ETH y los faucets
   sin registro exigen ≥0,001 ETH en mainnet (Alchemy) o minería PoW (~70 H/s).
+- BTC/ETH/SOL no verifican ML-DSA-87 de forma nativa (solo BTQ tiene
+  P2MR/`OP_CHECKSIGDILITHIUM`): la atestación es híbrida (compromiso de 32 B
+  on-chain + firma ML-DSA-87 completa en el recibo). La tx de Sepolia de
+  `g10_pqc_tx` quedó firmada pero sin difundir por falta de fondos (0,0000063
+  ETH; dirección `0xEC8CF9BBDe71d50F386FA84dc08b6FFCae6143De`).
 - La simulación no modela red/propagación, ni forks, ni MEV, ni el coste de
   probar el SNARK (fuera de la cadena).
 - Umbrales R absolutos calibrados con pesos de media 1; si se cambia la
