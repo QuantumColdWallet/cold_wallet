@@ -76,6 +76,8 @@ struct Args {
     json_path: Option<String>,
     dry_run: bool,
     btc_feerate: f64,
+    eth_fee_mult: f64,
+    eth_priority_wei: u64,
 }
 
 const USAGE: &str = "\
@@ -90,6 +92,8 @@ Opciones:
   --json <ruta>          escribe el recibo con firmas y tx raw
   --dry-run              firma y construye, no difunde
   --btc-feerate <f64>    sat/vB para la tx de Bitcoin (defecto: 1.0)
+  --eth-fee-mult <f64>   multiplicador de la base fee para maxFeePerGas (defecto: 1.25)
+  --eth-priority-wei <n> priority fee en wei (defecto: 0; útil para reemplazar)
   --help                 muestra esta ayuda
 ";
 
@@ -101,6 +105,8 @@ fn parse_args() -> Result<Option<Args>, String> {
         json_path: None,
         dry_run: false,
         btc_feerate: 1.0,
+        eth_fee_mult: 1.25,
+        eth_priority_wei: 0,
     };
     let mut it = std::env::args().skip(1);
     while let Some(flag) = it.next() {
@@ -126,6 +132,21 @@ fn parse_args() -> Result<Option<Args>, String> {
                 if !(args.btc_feerate >= 1.0 && args.btc_feerate <= 100.0) {
                     return Err("--btc-feerate debe estar en [1, 100]".to_string());
                 }
+            }
+            "--eth-fee-mult" => {
+                let raw = it.next().ok_or("falta valor para --eth-fee-mult")?;
+                args.eth_fee_mult = raw
+                    .parse::<f64>()
+                    .map_err(|e| format!("--eth-fee-mult: {e}"))?;
+                if !(args.eth_fee_mult >= 1.0 && args.eth_fee_mult <= 10.0) {
+                    return Err("--eth-fee-mult debe estar en [1, 10]".to_string());
+                }
+            }
+            "--eth-priority-wei" => {
+                let raw = it.next().ok_or("falta valor para --eth-priority-wei")?;
+                args.eth_priority_wei = raw
+                    .parse::<u64>()
+                    .map_err(|e| format!("--eth-priority-wei: {e}"))?;
             }
             other => return Err(format!("argumento desconocido: {other}")),
         }
@@ -376,6 +397,8 @@ fn probe_btc(
 fn probe_eth(
     pq: &DilithiumKeyPair,
     keys: &quantum_wallet::QuantumKeys,
+    fee_mult: f64,
+    priority_wei: u64,
     dry_run: bool,
     ts: u64,
 ) -> Result<ChainTx, String> {
@@ -415,8 +438,12 @@ fn probe_eth(
             .get("baseFeePerGas")
             .ok_or("bloque sin baseFeePerGas")?,
     )?;
-    // priority fee 0 y maxFee = base + 25 %: se paga solo la base fee.
-    let max_fee = base_fee + base_fee / 4 + 1;
+    // priority fee configurable (0 por defecto) y maxFee = base × mult:
+    // con priority 0 se paga solo la base fee.
+    let min_max_fee = base_fee.saturating_add(priority_wei).saturating_add(1);
+    let max_fee = (((base_fee as f64) * fee_mult).ceil() as u64)
+        .max(min_max_fee)
+        .max(base_fee + base_fee / 4 + 1);
     let fee_bound_wei = gas_est.saturating_mul(max_fee);
 
     let rpc = EthereumRpc {
@@ -440,7 +467,7 @@ fn probe_eth(
     let mut tx = EthereumTx::new(ETH_CHAIN_ID, Some(from_bytes), 0);
     tx.nonce = nonce;
     tx.gas_limit = gas_est;
-    tx.max_priority_fee_per_gas = 0;
+    tx.max_priority_fee_per_gas = priority_wei;
     tx.max_fee_per_gas = max_fee;
     tx.data = payload;
     let raw = tx.sign(&classical.private_key)?;
@@ -476,7 +503,7 @@ fn probe_eth(
             "gas_limit": gas_est,
             "base_fee_per_gas_wei": base_fee,
             "max_fee_per_gas_wei": max_fee,
-            "max_priority_fee_per_gas_wei": 0,
+            "max_priority_fee_per_gas_wei": priority_wei,
             "balance_wei": balance.to_string(),
             "fee_bound_wei": fee_bound_wei.to_string(),
             "data_bytes": PAYLOAD_BYTES,
@@ -643,7 +670,14 @@ fn run() -> Result<u8, String> {
         )?);
     }
     if args.chain == "all" || args.chain == "ethereum" {
-        chains.push(probe_eth(pq, &keys, args.dry_run, ts)?);
+        chains.push(probe_eth(
+            pq,
+            &keys,
+            args.eth_fee_mult,
+            args.eth_priority_wei,
+            args.dry_run,
+            ts,
+        )?);
     }
     if args.chain == "all" || args.chain == "solana" {
         chains.push(probe_sol(pq, &keys, args.dry_run, ts)?);

@@ -65,14 +65,16 @@ Verificación en testnets públicas y recalibración del modelo G10
   (0 cambios en `git status src/`).
 - Bitcoin testnet4: tx híbrida con `OP_RETURN` `G10PQC1` + digest
   `f595df2b…30d043`, 241 B, 637 WU, 160 vB, fee 160 sat (1,0 sat/vB; antes
-  1 000 sat / 7,09 sat/vB).
+  1 000 sat / 7,09 sat/vB); confirmada en el bloque 167827.
 - Solana devnet: tx con instrucción Memo (payload ASCII de 72 B)
   `3zXH8E2p…DMLez`, 241 B, fee 5 000 lamports (suelo del protocolo), 287 CU,
   slot 536087743, confirmada sin error.
-- Ethereum Sepolia: tx EIP-1559 firmada (raw 147 B, nonce 0, gas 14 655,
-  priority fee 0, maxFee = base + 25 %) con digest en calldata; no difundida
-  por falta de fondos (0,00000622 ETH de fee máximo; dirección
-  `0xEC8CF9BBDe71d50F386FA84dc08b6FFCae6143De`).
+- Ethereum Sepolia: tx EIP-1559 `0x28428d69…0ecffcd` (150 B, nonce 0, gas
+  14 496, effectiveGasPrice 0,472 gwei, fee pagada 0,00000685 ETH) con digest
+  en calldata; confirmada en el bloque 12 393 885. La primera tx
+  (`0xf0055130…`) quedó pendiente al subir la base fee sobre su `maxFee` y se
+  reemplazó con el mismo nonce usando las nuevas opciones `--eth-fee-mult` y
+  `--eth-priority-wei` (1,6× y 0,01 gwei).
 - Tests: 5 unitarios en `attest` (tamaños ML-DSA-87, payload binario/ASCII,
   verificación y manipulación) + 4 en el bin (layout memo, script OP_RETURN,
   vector de peso BTC de 561 WU, script P2WPKH); 61 tests de lib + 4 del bin +

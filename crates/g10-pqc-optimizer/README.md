@@ -171,16 +171,18 @@ Resultados reales (wallet de prueba, seed en scratch, no en el repo):
 
 | Cadena | TxID | Tamaño | Fee | Estado |
 |---|---|---|---|---|
-| Bitcoin testnet4 | `f595df2b…30d043` | 241 B, 637 WU, 160 vB | 160 sat (1,0 sat/vB) | difundida |
-| Ethereum Sepolia | `0x02f890…09b5` (raw 147 B) | 14 655 gas | máx. 6,2195e12 wei (~0,00000622 ETH), priority 0 | firmada, sin fondos |
+| Bitcoin testnet4 | `f595df2b…30d043` | 241 B, 637 WU, 160 vB | 160 sat (1,0 sat/vB) | confirmada, bloque 167827 |
+| Ethereum Sepolia | `0x28428d69…0ecffcd` | 150 B, gasUsed 14 496 | 0,00000685 ETH pagados (eff. 0,472 gwei; priority 0,01 gwei) | confirmada, bloque 12 393 885 |
 | Solana devnet | `3zXH8E2p…DMLez` | 241 B | 5 000 lamports (mínimo del protocolo) | confirmada, slot 536087743, 287 CU |
 
 Comparativa de fee: BTC 160 sat frente a los 1 000 sat / 141 vB (7,09 sat/vB)
-de la ronda anterior (−84 % de fee total, 1,0 sat/vB); Ethereum 14 655 gas
-frente a ~479 k gas de la atestación completa (−97 %); Solana en el suelo del
-protocolo (5 000 lamports) frente a 10 000–15 000 lamports para trocear pk +
-firma en 2–3 tx. Detalles en
-`resultados cold_wallet_points_G10_PQC_txs.md` y el recibo con las firmas
+de la ronda anterior (−84 % de fee total, 1,0 sat/vB); Ethereum 14 496 gas
+frente a ~476 k gas de la atestación completa en calldata (−97 %); Solana en el
+suelo del protocolo (5 000 lamports) frente a 10 000–15 000 lamports para
+trocear pk + firma en 2–3 tx. En Sepolia la primera tx (`0xf0055130…`) quedó
+pendiente al subir la base fee por encima de su `maxFee`; se reemplazó con el
+mismo nonce usando `--eth-fee-mult 1.6 --eth-priority-wei 10000000`. Detalles
+en `resultados cold_wallet_points_G10_PQC_txs.md` y el recibo con las firmas
 completas en `evidencia G10 PQC txs.json`.
 
 ## Límites conocidos
@@ -194,9 +196,9 @@ completas en `evidencia G10 PQC txs.json`.
   sin registro exigen ≥0,001 ETH en mainnet (Alchemy) o minería PoW (~70 H/s).
 - BTC/ETH/SOL no verifican ML-DSA-87 de forma nativa (solo BTQ tiene
   P2MR/`OP_CHECKSIGDILITHIUM`): la atestación es híbrida (compromiso de 32 B
-  on-chain + firma ML-DSA-87 completa en el recibo). La tx de Sepolia de
-  `g10_pqc_tx` quedó firmada pero sin difundir por falta de fondos (0,0000063
-  ETH; dirección `0xEC8CF9BBDe71d50F386FA84dc08b6FFCae6143De`).
+  on-chain + firma ML-DSA-87 completa en el recibo). Las tres tx quedaron
+  confirmadas en testnet: BTC bloque 167827, Sepolia bloque 12 393 885 (tras
+  reemplazo por base fee) y Solana slot 536087743.
 - La simulación no modela red/propagación, ni forks, ni MEV, ni el coste de
   probar el SNARK (fuera de la cadena).
 - Umbrales R absolutos calibrados con pesos de media 1; si se cambia la
