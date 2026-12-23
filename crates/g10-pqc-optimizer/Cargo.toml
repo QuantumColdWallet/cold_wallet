@@ -1,0 +1,33 @@
+[package]
+name = "g10-pqc-optimizer"
+version = "0.1.0"
+edition = "2021"
+description = "Co-procesador de scheduling espectral G10 para agregación PQC en Bitcoin, Ethereum y Solana"
+license = "Apache-2.0"
+authors = ["Quantum Cold Wallet Team"]
+keywords = ["post-quantum", "aggregation", "spectral-graph", "bitcoin", "ethereum", "solana"]
+categories = ["cryptography", "algorithms"]
+
+# Workspace propio (igual que GUI/): el crate raíz quantum-wallet no lo empaqueta
+# ni lo compila por defecto; se prueba con:
+#   cargo test --manifest-path crates/g10-pqc-optimizer/Cargo.toml
+[workspace]
+
+[dependencies]
+# Autovalores/autovectores simétricos 10x10. Solo std (sin macros).
+nalgebra = { version = "0.33", default-features = false, features = ["std"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# Bucle de control 0.1 Hz con despertar anticipado.
+tokio = { version = "1", features = ["time", "rt", "macros", "sync"] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["test-util"] }
+
+[profile.release]
+lto = true
+opt-level = 3
+codegen-units = 1
+
+[profile.dev]
+opt-level = 1

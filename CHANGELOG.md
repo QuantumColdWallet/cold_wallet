@@ -4,6 +4,46 @@ Todos los cambios notables de este proyecto se documentan aquí.
 Formato basado en [Keep a Changelog](https://keepachangelog.com/);
 versionado [SemVer](https://semver.org/).
 
+## [Sin publicar] — 2026-12-22
+
+G10 PQC optimizer: co-procesador de scheduling espectral para agregación PQC
+(plan *ACTUALIZACION 22-12-26*, `crates/g10-pqc-optimizer`).
+
+### Added
+
+- `crates/g10-pqc-optimizer` (workspace propio, independiente del crate raíz):
+  - `topology`: G10 planar maximal de 10 vértices y 24 aristas con
+    `planarity_check()` (16 caras, sistema de rotación, Euler = 2).
+  - `laplacian`: Laplaciano ponderado, Fiedler, λ2 y resistencia efectiva
+    (nalgebra); λ2 uniforme = 1,873710 verificado en tests.
+  - `control_loop`: bucle 0,1 Hz con `tokio::time::interval(10 s)`, relajación
+    a φ⁻¹, doble buffer (`SharedState` + generación atómica) y despertar
+    anticipado por caída de λ2 o nivel de agua de la cola.
+  - `router`: `FastPath` / `AggregateBatch` / `AggregateAsync` según R_ij y
+    cadena; clave de scheduling con resistencia y distancia de Fiedler.
+  - `pqc::bitcoin`: peso P2MR (BIP-360) calibrado contra el ejemplo publicado
+    103 + 32·m; P-521, SHRINCS stateful/stateless; falsador económico de
+    agregación de UTXOs (≥ 30 %).
+  - `pqc::ethereum`: coste amortizado de lote SNARK hash-based; break-even
+    N = 3, objetivo 20 % en N = 4, desactivación si amortizado > 2× FastPath
+    (N = 1); Lemur+ para multifirma lattice.
+  - `pqc::solana`: ventanas vectorizadas con límite 4 096 → 8 192 B
+    (SIMD-0742), costes CU (Falcon-512 183 k → 21 394 con SIMD-0714),
+    Lemur+ asíncrono fuera del slot (19,4 slots), ratio Aggregate/FastPath.
+  - `sim` + `bin/g10_sim`: simulador determinista de 10 000 tx con las tres
+    configuraciones (sin G10 / solo scheduling / G10 + agregación), matriz de
+    falsadores y exportación JSON.
+- CI de `.github/workflows/ci.yml`: job `g10` (fmt, clippy -D warnings, test,
+  doc -D warnings y smoke de `g10_sim`).
+
+### Notas
+
+- Falsadores que fallan y se documentan como hallazgos: agregación de entradas
+  en Bitcoin con SHRINCS (< 30 % de ahorro de vbytes) y agregación asíncrona
+  de Solana (no reduce CU de la ruta crítica ni el ledger).
+- El scheduler usa envejecimiento de 1 slot: con prioridad estricta el falsador
+  de p99 de Ethereum falló (+108,8 % a ρ = 0,70).
+
 ## [Sin publicar] — 2026-12-11
 
 GUI (Tauri 2 + Yew): modelo de custodia y firma en modo air-gap manual.
