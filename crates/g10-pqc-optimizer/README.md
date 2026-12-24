@@ -584,6 +584,10 @@ Salidas reales en `evidence/` (detalle en
   `g10_eth_verify_onchain.json`, `g10_eth_{helper,verifier}_deploy.json`,
   `g10_sol_v2_mldsa44.json` y logs; `src/bin/g10_btc_batch.rs`.
 
+- **RBF end-to-end (v13)**: `g10_btc_rbf_replace` emite una batch2 RBF y su
+  reemplazo con el mismo UTXO (1 → 2 sat/vB). Par live: original
+  `2073239a…` (192 sat, desaparecida de mempool) reemplazada por
+  `b5858565…` (384 sat, sequence `0xfffffffd`, aceptada).
 - **RBF (v12)**: `BitcoinTx::set_sequence(0xffff_fffd)` y `g10_btc_batch`
   marcan todas las entradas con sequence `0xfffffffd` (BIP125 opt-in RBF) en
   `split20`, `consolidate20` y `batch2`; tx live

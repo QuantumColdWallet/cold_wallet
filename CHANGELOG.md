@@ -4,6 +4,21 @@ Todos los cambios notables de este proyecto se documentan aquí.
 Formato basado en [Keep a Changelog](https://keepachangelog.com/);
 versionado [SemVer](https://semver.org/).
 
+## [Sin publicar] — 2026-12-24 (v13: RBF end-to-end real)
+
+- `4e58ce2c…` ya estaba confirmada en bloque 168156 cuando se fue a
+  reemplazar; no se pudo reemplazar (RBF solo aplica a tx en mempool).
+- Nuevo bin `g10_btc_rbf_replace`: emite una batch2 RBF (1 sat/vB,
+  sequence 0xfffffffd) y acto seguido su reemplazo (2 sat/vB) con el mismo
+  UTXO. Par live: original
+  `2073239a8e6c264f3552d636298110bb995871156adf450494dae58f1ba24d11` (192 sat)
+  y reemplazo
+  `b5858565672ff58d3da6d73888a00be932a4c5bd802a3891a1614ff1eb7babd1`
+  (384 sat, 765 WU); mempool.space devuelve 404 para el original y 200 para
+  el reemplazo; `respeto BIP125: fee_new 384 == fee_old 192 + 192`.
+- `cargo fmt`/`clippy -D warnings` limpios en el bin nuevo; evidencia
+  `evidence/g10_btc_rbf_replace.json`.
+
 ## [Sin publicar] — 2026-12-24 (v12: RBF en emisión BTC)
 
 - `BitcoinTx::set_sequence(u32)` nuevo en `src/chains/bitcoin.rs`; test
