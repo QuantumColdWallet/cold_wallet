@@ -23,6 +23,8 @@ use sha2::Digest;
 
 const BTC_ENDPOINT: &str = "https://mempool.space/testnet4/api";
 const FEE_RATE: f64 = 1.0;
+/// BIP125 opt-in RBF: permite acelerar/reemplazar la tx si la mempool se atasca.
+const RBF_SEQUENCE: u32 = 0xffff_fffd;
 
 fn load_seed(wallet: &Path) -> Result<[u8; 48], String> {
     let path = wallet.join("pq_seed.hex");
@@ -182,6 +184,7 @@ fn split20(ctx: &mut Ctx) -> Result<Value, String> {
         let change = utxo.value - total_out - fee;
         let mut tx = BitcoinTx::new();
         tx.add_input(utxo.txid, utxo.vout, utxo.value, ctx.script.clone());
+        tx.set_sequence(RBF_SEQUENCE);
         for _ in 0..n {
             tx.add_output(each, ctx.script.clone());
         }
@@ -226,6 +229,7 @@ fn consolidate20(
         for vout in 0..20u32 {
             tx.add_input(txid_internal, vout, each, ctx.script.clone());
         }
+        tx.set_sequence(RBF_SEQUENCE);
         tx.add_output(total_in - fee, ctx.script.clone());
         tx.sign_p2wpkh(&classical.private_key)
     };
@@ -280,6 +284,7 @@ fn batch2(
     let build_tx = |payload: &[u8], fee: u64| -> Result<Vec<u8>, String> {
         let mut tx = BitcoinTx::new();
         tx.add_input(txid_internal, vout, value, ctx.script.clone());
+        tx.set_sequence(RBF_SEQUENCE);
         let change = value.checked_sub(fee).ok_or("valor < fee")?;
         if change > 546 {
             tx.add_output(change, ctx.script.clone());

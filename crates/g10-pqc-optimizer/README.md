@@ -584,6 +584,12 @@ Salidas reales en `evidence/` (detalle en
   `g10_eth_verify_onchain.json`, `g10_eth_{helper,verifier}_deploy.json`,
   `g10_sol_v2_mldsa44.json` y logs; `src/bin/g10_btc_batch.rs`.
 
+- **RBF (v12)**: `BitcoinTx::set_sequence(0xffff_fffd)` y `g10_btc_batch`
+  marcan todas las entradas con sequence `0xfffffffd` (BIP125 opt-in RBF) en
+  `split20`, `consolidate20` y `batch2`; tx live
+  `4e58ce2c3f830b44a10a0b0c2515cd583d2b26718693d9f6a8b264824d34b0df`
+  aceptada con `sequence=0xfffffffd`, 192 sat / 2 firmas.
+
 ### Plan 22-12-26 — pruebas reales en testnet de fee mínimo (v9)
 
 - **BTC testnet4**: tx real `1bee8980…` confirmada en bloque **168 127**

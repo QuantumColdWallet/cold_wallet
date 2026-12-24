@@ -66,6 +66,14 @@ impl BitcoinTx {
         });
     }
 
+    /// Fija la `sequence` de todas las entradas. Usar `0xffff_fffd` para
+    /// señalizar BIP125 opt-in RBF (reemplazable) en todas las entradas.
+    pub fn set_sequence(&mut self, sequence: u32) {
+        for input in &mut self.inputs {
+            input.sequence = sequence;
+        }
+    }
+
     fn serialize_without_witness(&self) -> Vec<u8> {
         let mut data = Vec::new();
         data.extend_from_slice(&self.version.to_le_bytes());
@@ -308,6 +316,17 @@ mod tests {
         let signed = tx.sign_p2wpkh(&[0x01u8; 32]).unwrap();
         assert_eq!(signed[4], 0x00);
         assert_eq!(signed[5], 0x01);
+    }
+
+    #[test]
+    fn test_set_sequence_rbf() {
+        let mut tx = BitcoinTx::new();
+        tx.add_input([0x22u8; 32], 0, 50_000, p2wpkh_script(0xCC));
+        tx.set_sequence(0xffff_fffd);
+        assert_eq!(tx.inputs[0].sequence, 0xffff_fffd);
+        let data = tx.serialize_without_witness();
+        // version(4) + n_in(1) + txid(32) + vout(4) + script_len(1) = 42
+        assert_eq!(&data[42..46], &[0xfd, 0xff, 0xff, 0xff]);
     }
 
     #[test]

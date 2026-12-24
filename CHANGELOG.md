@@ -4,6 +4,21 @@ Todos los cambios notables de este proyecto se documentan aquí.
 Formato basado en [Keep a Changelog](https://keepachangelog.com/);
 versionado [SemVer](https://semver.org/).
 
+## [Sin publicar] — 2026-12-24 (v12: RBF en emisión BTC)
+
+- `BitcoinTx::set_sequence(u32)` nuevo en `src/chains/bitcoin.rs`; test
+  `test_set_sequence_rbf` verifica el byte de sequence en la serialización.
+- `g10_btc_batch` usa `RBF_SEQUENCE = 0xffff_fffd` (BIP125 opt-in RBF) en
+  `split20`, `consolidate20` y `batch2`.
+- Tx live RBF en testnet4:
+  `4e58ce2c3f830b44a10a0b0c2515cd583d2b26718693d9f6a8b264824d34b0df`,
+  sequence `0xfffffffd` en mempool, 192 sat / 2 firmas (96 sat/firma), 766 WU.
+- Confirmación verificada de la batch2 v11 `d9793c1e…`: bloque **168152**,
+  confirmed=true, 192 sat, 765 WU.
+- `g10_btc_no_change` descartado: 294 sat / 2 = 147 sat/firma > 96;
+  evidencia `evidence/g10_btc_no_change.json`.
+- Test root `test_set_sequence_rbf` OK; g10 fmt y clippy `-D warnings` OK.
+
 ## [Sin publicar] — 2026-12-24 (v11: vinculación de metadatos)
 
 - `verify_attestation` ahora ata el mensaje firmado a los metadatos
