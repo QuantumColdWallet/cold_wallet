@@ -149,10 +149,7 @@ struct Ctx {
 }
 
 fn broadcast(rpc: &BitcoinRpc, raw: &[u8]) -> Result<String, String> {
-    match rpc.broadcast(raw) {
-        Ok(id) => Ok(id),
-        Err(e) => Err(e),
-    }
+    rpc.broadcast(raw)
 }
 
 fn split20(ctx: &mut Ctx) -> Result<Value, String> {
