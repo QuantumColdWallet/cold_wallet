@@ -1,0 +1,39 @@
+{
+  "generator": "g10_sol_8k (prueba edgenet + aritmetica de rutas)",
+  "edgenet": {
+    "rpc": "https://edgenet.solana.com",
+    "solana_core": "5.0.0-alpha.2",
+    "feature_set": 1495167912,
+    "genesis_hash": "AE5oKD8UMTERYvmqBFaUepp6YFXUHzaeZfsxm4swKqFC",
+    "airdrop": "1 SOL a FG6HUX6fuZyCuZutw3HhvWKHCfUQ3QNGEdsgNFLBg1B1 (sig 4kzMDXNAPCphjA8wfoaTrDiuyKTGrv6pM95JbwTuwR13AoRetuAcLACT5hRBkjWw3QbrBfJ2gxG4jravorUmuaBX)",
+    "txv2_feature_active": true
+  },
+  "edgenet_digest_tx": {
+    "txid": "J7vSrwTBFzq1DspgH6zAXrhj1aFsUHWFLHYHGKpwZYENikEowvD3k7k4XerJDV3s6UzqQHUbZUAsF6CFESncJxD",
+    "bytes": 241,
+    "fee_lamports": 5000,
+    "version": "legacy",
+    "slot": 427131,
+    "err": null,
+    "compute_units_consumed": 287,
+    "memo_payload_bytes": 72,
+    "digest_bytes": 32,
+    "ml_dsa87_verified": true
+  },
+  "ml_dsa_87_route": {
+    "sig_bytes": 4627,
+    "pk_bytes": 2592,
+    "sig_plus_pk": 7219,
+    "v2_8192_margin_before_overhead": 973,
+    "supported_as_v2_signer": false,
+    "v2_typed_signers": "0x00 Ed25519, 0x01 ML-DSA-44 (3 734 B); ML-DSA-87 no listado",
+    "v1_8192_limit": "SIMD-0742 (8 192 B para tx v1)",
+    "conclusion": "La ruta individual ML-DSA-87 no es viable hoy en edgenet porque no existe verificador/firmante ML-DSA-87; aunque el tamaño 7 219 B quepa en 8 192 B antes de cabeceras, la ruta queda bloqueada por soporte. El digest on-chain SI se probo en edgenet (tx arriba) y en devnet."
+  },
+  "legacy_rpc_probe": {
+    "8193_bytes_legacy_dummy": "error -32602: base64 encoded data too large: 10924 bytes (max encoded/raw 1644/1232)",
+    "4096_bytes_legacy_dummy": "error -32602: base64 encoded data too large: 5464 bytes (max encoded/raw 1644/1232)",
+    "note": "la sonda legacy no usa framing v1/v2; el limite legacy 1 232 B se confirma; la frontera 8 192 B requiere tx v1/v2 valida, no probada aqui"
+  },
+  "falsifier": "si una tx v1 de 8 KiB con ML-DSA-87 supera 8192_en_practica -> usar digest; en edgenet ML-DSA-87 no es firmante v2, asi que la ruta individual no se puede ni construir con verificador nativo"
+}

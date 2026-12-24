@@ -528,6 +528,33 @@ Salidas reales en `evidence/` (detalle en
   copia código.
 - **5 (RutticeQCD)**: no ejecutada (opcional).
 
+### Plan 22-12-26 — pruebas reales en testnet de fee mínimo (v9)
+
+- **BTC testnet4**: tx real `1bee8980…` confirmada en bloque **168 127**
+  (242 B, 638 WU, 160 vB, fee **160 sat** = 1 sat/vB; OP_RETURN 39 B
+  G10PQC1+digest, −84 % vs ronda anterior). `g10_btc_multinput` peso exacto
+  con witness ML-DSA-87: 5-in **37 164 WU / 9 291 vB** (witness 36 132 B),
+  20-in **148 014 WU / 37 004 vB** (witness 144 522 B) → no supera 1 MB ni
+  4M WU; el witness crece linealmente (no se comparte por usar la misma
+  clave).
+- **ETH Sepolia**: tx real `0x39a6470e…` status 1 bloque **12 403 414**,
+  **14 496 gas** (12 000 autoenvío + 39 B × **64 gas/B** EIP-7976),
+  effectiveGasPrice 11 322 538 wei, fee **0,0000001641315 ETH**. Falsador
+  ≤5 % del plan (16 gas/B → 624 gas) FALLA con el coste real 64 gas/B
+  (2 496 gas = 11,9 % de 21 000 / 20,8 % de 12 000).
+- **SOL devnet**: tx real `5wsD5DMF…` 241 B, fee 5 000 lamports, 287 CU,
+  slot 536 610 128, err null. **SOL edgenet** (5.0.0-alpha.2, feature-set
+  1 495 167 912): airdrop 1 SOL OK; tx digest real `J7vSrwTB…` 241 B,
+  5 000 lamports, 287 CU, slot 427 131, err null. Ruta ML-DSA-87 individual
+  **no viable**: SIMD-0759 v2 solo firmantes `0x00 Ed25519` y
+  `0x01 ML-DSA-44`; ML-DSA-87 no está soportado (aunque 7 219 B cabrían en
+  8 192 B antes de cabeceras).
+- **Dovetail 32 768 en 16 núcleos**: bloqueado (sin host); RutticeQCD no
+  ejecutada.
+- Evidencia: `g10_testnet_txs_20261224.json`, `g10_btc_multinput.{json,py}`,
+  `g10_eth_digest.json`, `g10_sol_8k.json`, `g10_sol_edgenet.json`;
+  `g10_pqc_tx` con `--sol-rpc`.
+
 ### Plan 22-12-26 v8 — G10-TALUS Tee/Mpc y fases 0–4
 
 - **Quickstart oficial** (`talus` 0df74b8, v0.1.0, ML-DSA-87 3-de-5, 2

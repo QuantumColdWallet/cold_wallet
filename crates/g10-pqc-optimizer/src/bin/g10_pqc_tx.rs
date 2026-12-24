@@ -78,6 +78,7 @@ struct Args {
     btc_feerate: f64,
     eth_fee_mult: f64,
     eth_priority_wei: u64,
+    sol_rpc: String,
 }
 
 const USAGE: &str = "\
@@ -94,6 +95,7 @@ Opciones:
   --btc-feerate <f64>    sat/vB para la tx de Bitcoin (defecto: 1.0)
   --eth-fee-mult <f64>   multiplicador de la base fee para maxFeePerGas (defecto: 1.25)
   --eth-priority-wei <n> priority fee en wei (defecto: 0; útil para reemplazar)
+  --sol-rpc <url>        endpoint Solana (defecto: devnet; p.ej. https://edgenet.solana.com)
   --help                 muestra esta ayuda
 ";
 
@@ -107,6 +109,7 @@ fn parse_args() -> Result<Option<Args>, String> {
         btc_feerate: 1.0,
         eth_fee_mult: 1.25,
         eth_priority_wei: 0,
+        sol_rpc: SOL_RPC.to_string(),
     };
     let mut it = std::env::args().skip(1);
     while let Some(flag) = it.next() {
@@ -141,6 +144,9 @@ fn parse_args() -> Result<Option<Args>, String> {
                 if !(args.eth_fee_mult >= 1.0 && args.eth_fee_mult <= 10.0) {
                     return Err("--eth-fee-mult debe estar en [1, 10]".to_string());
                 }
+            }
+            "--sol-rpc" => {
+                args.sol_rpc = it.next().ok_or("falta url para --sol-rpc")?;
             }
             "--eth-priority-wei" => {
                 let raw = it.next().ok_or("falta valor para --eth-priority-wei")?;
@@ -514,6 +520,7 @@ fn probe_eth(
 fn probe_sol(
     pq: &DilithiumKeyPair,
     keys: &quantum_wallet::QuantumKeys,
+    sol_rpc: &str,
     dry_run: bool,
     ts: u64,
 ) -> Result<ChainTx, String> {
@@ -526,7 +533,7 @@ fn probe_sol(
     let payer = *signing_key.verifying_key().as_bytes();
     let from = bs58::encode(payer).into_string();
     let rpc = SolanaRpc {
-        endpoint: SOL_RPC.to_string(),
+        endpoint: sol_rpc.to_string(),
     };
     let blockhash = rpc.get_recent_blockhash()?;
     let (txid, broadcast, error, balance) = if dry_run {
@@ -535,10 +542,15 @@ fn probe_sol(
         let balance = rpc.get_balance(&from)?;
         (None, false, None, balance)
     };
+    let sol_network = if sol_rpc.contains("edgenet") {
+        "solana-edgenet"
+    } else {
+        "solana-devnet"
+    };
     let attestation = build_attestation(
         pq,
         "solana",
-        "solana-devnet",
+        sol_network,
         &from,
         &from,
         0,
@@ -680,7 +692,7 @@ fn run() -> Result<u8, String> {
         )?);
     }
     if args.chain == "all" || args.chain == "solana" {
-        chains.push(probe_sol(pq, &keys, args.dry_run, ts)?);
+        chains.push(probe_sol(pq, &keys, &args.sol_rpc, args.dry_run, ts)?);
     }
     for chain in &chains {
         verify_attestation(&chain.attestation)

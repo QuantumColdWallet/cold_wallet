@@ -1,0 +1,57 @@
+{
+  "generator": "g10_btc_multinput.py",
+  "signature": "ML-DSA-87 real (4 627 B)",
+  "pubkey_bytes": 2592,
+  "signature_bytes": 4627,
+  "rows": [
+    {
+      "inputs": 1,
+      "base_bytes": 94,
+      "witness_bytes_one_input": 7226,
+      "witness_bytes_total": 7228,
+      "serialized_bytes": 7322,
+      "weight_wu": 7604,
+      "vsize_vb": 1901,
+      "block_weight_limit_wu": 4000000,
+      "fits_block": true,
+      "falsifier_1mb_witness": false
+    },
+    {
+      "inputs": 5,
+      "base_bytes": 258,
+      "witness_bytes_one_input": 7226,
+      "witness_bytes_total": 36132,
+      "serialized_bytes": 36390,
+      "weight_wu": 37164,
+      "vsize_vb": 9291,
+      "block_weight_limit_wu": 4000000,
+      "fits_block": true,
+      "falsifier_1mb_witness": false
+    },
+    {
+      "inputs": 20,
+      "base_bytes": 873,
+      "witness_bytes_one_input": 7226,
+      "witness_bytes_total": 144522,
+      "serialized_bytes": 145395,
+      "weight_wu": 148014,
+      "vsize_vb": 37004,
+      "block_weight_limit_wu": 4000000,
+      "fits_block": true,
+      "falsifier_1mb_witness": false
+    }
+  ],
+  "digest_path": {
+    "txid": "1bee898077c1b8668097bb10418ad86d9d09f4c21c6f8fd02c0d36b73dbd583a",
+    "tx_bytes": 242,
+    "weight_wu": 638,
+    "vsize_vb": 160,
+    "fee_sat": 160,
+    "payload_otro": "G10PQC1 (39 B) con digest SHA-256 de 32 B; confirmado en testnet4"
+  },
+  "notes": [
+    "El witness crece linealmente con el numero de entradas: cada entrada necesita su propia firma; la misma clave no comparte witness entre entradas.",
+    "El witness de 20 entradas (~144,5 kB, 148 014 WU) no supera 1 MB ni 4 000 000 WU; el falsador de viabilidad de consolidacion NO se cumple (la consolidacion es viable en peso).",
+    "La ruta witness ML-DSA-87 en P2MR no es valida en testnet4 (BIP-360 draft, sin verificacion ML-DSA nativa); solo se mide la serializacion."
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "generator": "g10_pqc_tx (testnet4/Sepolia/devnet) + verificacion de recibos",
+  "wallet": "wallets/qwallet-test-dilithium5",
+  "bitcoin": {
+    "txid": "1bee898077c1b8668097bb10418ad86d9d09f4c21c6f8fd02c0d36b73dbd583a",
+    "confirmed": true,
+    "block_height": 168127,
+    "bytes": 242,
+    "weight_wu": 638,
+    "vsize_vb": 160,
+    "fee_sat": 160,
+    "payload_bytes": 39,
+    "ml_dsa87_verified": true
+  },
+  "ethereum": {
+    "txid": "0x39a6470e822c98e53f623b373eed41f53949eee48825dbbcd34c0db396ad8a08",
+    "status": 1,
+    "block_number": 12403414,
+    "gas_used": 14496,
+    "effective_gas_price_wei": 11322538,
+    "fee_wei": "164131510848",
+    "fee_eth": 1.64131510848e-07,
+    "payload_bytes": 39,
+    "digest_bytes": 32,
+    "calldata_floor_gas_per_byte": 64,
+    "calldata_floor_cost_gas": 2496,
+    "self_transfer_base_gas": 12000,
+    "self_transfer_total_expected": 14496,
+    "ecdsa_transfer_gas": 21000,
+    "falsifier_16gasB": {
+      "calldata_cost": 624,
+      "five_pct_of_21k": 1050,
+      "passes": true
+    },
+    "falsifier_actual_64gasB": {
+      "calldata_cost": 2496,
+      "five_pct_of_21k": 1050,
+      "five_pct_of_12k": 600,
+      "passes_vs_21k": false,
+      "passes_vs_12k": false
+    },
+    "ml_dsa87_verified": true
+  },
+  "solana_devnet": {
+    "txid": "5wsD5DMFsfruFfgyaMzmX4zgiJXbZzZBQKxyGjB717fWHoAaj7RALon3MhPNY8wV8piwRmkTvZYEMGQRWhDiUdYh",
+    "bytes": 241,
+    "fee_lamports": 5000,
+    "payload_bytes_memo_ascii": 72,
+    "digest_bytes": 32,
+    "err": null,
+    "slot": 536610128,
+    "compute_units_consumed": 287,
+    "fee_lamports_onchain": 5000
+  }
+}
