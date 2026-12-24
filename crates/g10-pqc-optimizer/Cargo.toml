@@ -29,6 +29,7 @@ exclude = [
     "talus-layer",
     "threshold-layer",
     "engine",
+    "confium-layer",
 ]
 
 [dependencies]

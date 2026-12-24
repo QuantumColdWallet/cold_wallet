@@ -423,6 +423,37 @@ Salidas reales en `evidence/` (detalle en
   Firma aceptada por `ml-dsa 0.1.3` y `fips204 0.5.2`.
 - **5 (RutticeQCD)**: no ejecutada (opcional).
 
+### Plan 22-12-26 v5 — prioridades 1–4 y propuesta TEE
+
+- **1 (confium-tc-ml-dsa 0.10.19)** `confium-layer/g10_confium_threshold`
+  (40 runs, ML-DSA-87, 2 vCPU; verificado por `ml-dsa 0.1.3` y `fips204
+  0.5.2`): esquema principal 5 rondas 2-de-3 mediana **12,510 ms** / 3-de-5
+  **26,504 ms** (dealer 3,8/5,5 ms) — pero su `SECURITY.md` dice que **una
+  firma permite a un participante recuperar s1, s2 y t0**; no apto para
+  producción. Módulo `talus` one-round (preprocesador software): 2-de-3
+  preprocess_batch(16) 27,266 ms + online **11,184 ms** = 38,45 ms total;
+  3-de-5 41,186 ms + 14,483 ms = 55,67 ms; 38 intentos BCC en ambos;
+  falsador ≤500 ms PASA. Es un enclave modelado en software, sin auditar.
+- **2 (qp-rusty-crystals-threshold PR #74)** 2-de-3 ML-DSA-87: keygen
+  4,297 ms; 20 firmas completas con reintentos: mediana **94,123 ms**,
+  media 104,323, máx 250,200 ms; verificado por ambos verificadores;
+  falsador ≤500 ms PASA. **GPL-3.0**, solo en el merge del PR #74 (no en
+  master), pila antigua (dilithium 2.5.0); no vendorizado. Se elige
+  confium `talus` para el prototipo (1 ronda, total ~41 ms).
+- **3 (Dovetail ≥8 vCPU)**: sin host ≥8 vCPU; se mantiene la medición
+  local 1/2 hilos (61,470/43,489 s) y la extrapolación etiquetada ~10,87 s;
+  pendiente real.
+- **4 (motor + threshold)** `engine/g10_signing_engine_threshold`: una
+  semilla → BTC/ETH/SOL (individual 196,3/446,4/242,5 µs medias, p95
+  254,6/702,1/310,1 µs; verify doble; `all_ok=true`) + threshold BTC 2-de-3
+  confium `talus`: dealer 3,918 ms, preprocess 30,542 ms (45 intentos),
+  online **10,918 ms**, total **41,460 ms** ≤500 ms; pk coincide;
+  verificado por `ml-dsa 0.1.3` y `fips204 0.5.2`.
+- **Propuesta TALUS-TEE propia**: no ejecutada (sin hardware TEE; confium
+  modela el enclave en software y no es TALUS-TEE; sería protocolo nuevo
+  sin auditar).
+- **5 (RutticeQCD)**: no ejecutada.
+
 ## Límites conocidos
 
 - Los adaptadores PQC son estimadores paramétricos en modo simulación:

@@ -1,0 +1,18 @@
+[package]
+name = "g10-confium-layer"
+version = "0.1.0"
+edition = "2021"
+description = "G10 prioridad 1: medición de confium-tc-ml-dsa (threshold 2-de-3 y 3-de-5 ML-DSA-87, 5 rondas y TALUS one-round) y verificación FIPS 204 independiente"
+license = "Apache-2.0"
+
+[workspace]
+
+[dependencies]
+confium-tc-ml-dsa = "0.10.19"
+ml-dsa = "0.1.3"
+fips204 = "0.5"
+serde_json = "1"
+
+[[bin]]
+name = "g10_confium_threshold"
+path = "src/main.rs"

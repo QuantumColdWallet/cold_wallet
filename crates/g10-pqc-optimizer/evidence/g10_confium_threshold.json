@@ -1,0 +1,61 @@
+{
+  "cpu": "2 vCPU",
+  "crate": "confium-tc-ml-dsa 0.10.19 (crates.io; repo confium/confium @ 640fb9b)",
+  "fixture_path": "/tmp/g10_confium_threshold.txt",
+  "fixture_threshold": 2,
+  "level": "ML-DSA-87",
+  "license": "BSD-2-Clause",
+  "main_threshold_5_round": [
+    {
+      "dealer_ms": 3.743116,
+      "parties": 3,
+      "pk_len": 2592,
+      "runs": 40,
+      "scheme": "confium-tc-ml-dsa main 5-round dealer threshold",
+      "sig_len": 4627,
+      "sign_max_ms": 47.751842,
+      "sign_mean_ms": 15.698123425000002,
+      "sign_median_ms": 13.14146,
+      "threshold": 2,
+      "verify_ml_dsa_and_fips204": true
+    },
+    {
+      "dealer_ms": 5.903764,
+      "parties": 5,
+      "pk_len": 2592,
+      "runs": 40,
+      "scheme": "confium-tc-ml-dsa main 5-round dealer threshold",
+      "sig_len": 4627,
+      "sign_max_ms": 81.94573,
+      "sign_mean_ms": 24.74385085,
+      "sign_median_ms": 19.252302999999998,
+      "threshold": 3,
+      "verify_ml_dsa_and_fips204": true
+    }
+  ],
+  "security_note": "SECURITY.md del crate: el esquema principal de 5 rondas revela c·s1, c·s2 y c·t0 a los participantes; una sola firma permite recuperar s1, s2 y t0 a un participante. El módulo talus modela el preprocesador como enclave en software (no es un TEE real) y su frontera de confianza está documentada.",
+  "talus_one_round_module": [
+    {
+      "online_sign_one_round_ms": 10.116657,
+      "parties": 3,
+      "pk_len": 2592,
+      "preprocess_attempts": 40,
+      "preprocess_batch16_ms": 27.665233,
+      "scheme": "confium talus one-round module (preprocessing in software)",
+      "sig_len": 4627,
+      "threshold": 2,
+      "verify_ml_dsa_and_fips204": true
+    },
+    {
+      "online_sign_one_round_ms": 15.511994,
+      "parties": 5,
+      "pk_len": 2592,
+      "preprocess_attempts": 30,
+      "preprocess_batch16_ms": 29.243968,
+      "scheme": "confium talus one-round module (preprocessing in software)",
+      "sig_len": 4627,
+      "threshold": 3,
+      "verify_ml_dsa_and_fips204": true
+    }
+  ]
+}

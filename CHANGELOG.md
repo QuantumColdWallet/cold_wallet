@@ -6,6 +6,28 @@ versionado [SemVer](https://semver.org/).
 
 ## [Sin publicar] — 2026-12-23
 
+- **Prioridades 1–4 del plan 22-12-26 v5**:
+  - **1**: `confium-layer/g10_confium_threshold` (confium-tc-ml-dsa 0.10.19,
+    BSD-2-Clause): main 5 rondas 2-de-3 mediana 12,510 ms / 3-de-5
+    26,504 ms, pero SECURITY.md declara fuga total de s1/s2/t0 con una firma
+    → no producción. Módulo `talus` one-round: 2-de-3 27,266+11,184 =
+    38,45 ms; 3-de-5 41,186+14,483 = 55,67 ms; preprocess attempts 38;
+    verificado ml-dsa 0.1.3 y fips204 0.5.2.
+  - **2**: qp-rusty-crystals-threshold (PR #74, merge `ff0a8ea`, GPL-3.0,
+    no en master): 2-de-3 ML-DSA-87 mediana 94,123 ms / media 104,323 /
+    máx 250,200 ms; verificado por ambos; no vendorizado por GPL; se elige
+    confium talus para el prototipo.
+  - **3**: Dovetail ≥8 vCPU sigue pendiente (sin host; extrapolación
+    etiquetada ~10,87 s).
+  - **4**: `engine/g10_signing_engine_threshold`: una semilla → 3 cadenas
+    (196,3/446,4/242,5 µs medias) + threshold BTC 2-de-3 confium talus:
+    dealer 3,918 ms, preprocess 30,542 ms (45 intentos), online 10,918 ms,
+    total 41,460 ms ≤500 ms; pk coincide; verificación doble; all_ok=true.
+  - Propuesta TALUS-TEE propia y RutticeQCD no ejecutadas.
+  - Evidencia: `g10_confium_threshold.{json,txt,rs}`,
+    `g10_confium_threshold_verify.json`, `g10_qp_threshold.{json,txt,rs}`,
+    `g10_qp_threshold_verify.json`, `g10_signing_engine_threshold.json`.
+
 - **Prioridades 1–4 del plan 22-12-26 v4**:
   - **1**: búsqueda completa en el historial de `talus` (26 commits, 3
     ramas, tag v0.1.0, releases, crates.io): `talus-tee` no está publicado;
