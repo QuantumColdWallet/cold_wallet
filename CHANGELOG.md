@@ -6,6 +6,25 @@ versionado [SemVer](https://semver.org/).
 
 ## [Sin publicar] — 2026-12-23
 
+- **Fase 0 del plan 22-12-26 (verificación de dependencias PQC)**:
+  - **qsag** (`emberian/qsag @ 98878d53`, Rust 1.99.1): 3 tests de
+    `mldsa_threshold` pasan (18/64 custodios Shamir filtrados por coste).
+    Ejemplo 2-de-3 ML-DSA-87 (pk 2 592 B, firma 4 627 B) aceptado por el
+    verificador independiente **RustCrypto `ml-dsa` 0.1.3**
+    (`verify_with_context=true`, contexto/mensaje alterados falsos).
+    Latencia medida de la firma threshold: **57–66 s en 2 vCPU**; el
+    falsador funcional PASA, el de rendimiento no.
+  - **lattice-hd-wallets** (`p-11/lattice-hd-wallets @ 461a5ed9`): 35 tests
+    ML-DSA pasan sin Python; solo implementa **ML-DSA-44** (no 87);
+    Raccoon-G requiere puente Python no ejecutado.
+  - **qp-rusty-crystals-hdwallet** (`Quantus-Network/qp-rusty-crystals @
+    5444a5f`, 4.1.1): 56 tests lib pasan, 2 ignorados; ML-DSA-87 por
+    defecto. Una semilla BIP-39 → claves ML-DSA-87 deterministas para BTC,
+    ETH y SOL (`verify=true`, `deterministic=true`, pk 2 592 B).
+  - Evidencia: `evidence/g10_fase0.json`, `g10_qsag_mldsa87.txt`,
+    `g10_verify87.rs`, `g10_qsag_mldsa87.rs`, `g10_qp_hd_chains.rs`,
+    `g10_verify87.out.json`.
+
 - **Backend real ML-DSA-87 (Dovetail) + BTQ v0.6**:
   - `src/aerie.rs` + `bin/g10_aerie_round.rs` con Dovetail vendorizado
     (`vendor/dovetail`, commit `fe0def4`, ePrint 2026/3543, MIT OR

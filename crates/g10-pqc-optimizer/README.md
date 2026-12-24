@@ -306,6 +306,33 @@ pública. Evidencias: `evidencia G10 aerie_round.json`,
 `evidencia G10 btq probe.json`, `evidencia G10 btq explorer.json`,
 `evidencia G10 btq chain stats.json`.
 
+### Fase 0 del plan 22-12-26: verificación de dependencias PQC
+
+Ejecutada sobre clones en scratch (commits y salidas en `evidence/g10_fase0.json`):
+
+- **qsag** (`emberian/qsag @ 98878d53`): compila en release (Rust 1.99.1);
+  3/5 tests de `mldsa_threshold` pasan (los dos Shamir de 18/64 custodios se
+  filtraron por coste). Ejemplo 2-de-3 **ML-DSA-87**: pk 2 592 B, firma
+  4 627 B (formato FIPS 204), verificada por el verificador independiente
+  RustCrypto `ml-dsa 0.1.3` (`verify_with_context=true`; ctx/mensaje
+  alterados y ctx vacío fallan). Firma threshold medida: **57–66 s** en
+  2 vCPU; funcional pero no apta como motor online.
+- **lattice-hd-wallets** (`p-11/lattice-hd-wallets @ 461a5ed9`): 35 tests
+  ML-DSA pasan sin Python, pero **solo ML-DSA-44**; Raccoon-G exige puente
+  Python `thrc-py` (no ejecutado).
+- **qp-rusty-crystals-hdwallet** (`Quantus-Network/qp-rusty-crystals @
+  5444a5f`, 4.1.1): 56 tests lib pasan y soporta **ML-DSA-87** por defecto;
+  una semilla BIP-39 deriva claves ML-DSA-87 deterministas para BTC
+  (`m/44'/0'/0'/0'/0'`), ETH (`m/44'/60'/0'/0'/0'`) y SOL
+  (`m/44'/501'/0'/0'/0'`) (pk 2 592 B, firma 4 627 B, verify true).
+- Dovetail ya estaba verificado en la ronda anterior (113 080 B / 43,489 s
+  a N=8192 en 2 vCPU).
+
+Siguiente cuello de botella: Fase 2 (elegir y medir TALUS o
+`threshold-ml-dsa` frente a los 57–66 s de qsag) y Fase 1 (integrar
+qp-rusty-crystals-hdwallet en G10; no usar lattice-hd-wallets para
+ML-DSA-87).
+
 ## Límites conocidos
 
 - Los adaptadores PQC son estimadores paramétricos en modo simulación:
