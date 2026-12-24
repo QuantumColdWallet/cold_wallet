@@ -371,6 +371,35 @@ Salidas reales en `evidence/` (detalle en
 - Prioridad 5 (T como identidad [C]) se mantiene documentada; prioridad 6
   (RutticeQCD/GEM+CSM) no ejecutada.
 
+### Plan 22-12-26 v3 — prioridades A–F
+
+- **A (pool TALUS)** (`talus-layer/bin/g10_talus_pool`): productor en
+  segundo plano + consumidor online; 2 entradas BCC medidas:
+  99 006 ms y 101 060 ms (intentos [1,1]); firmas online 11,3/4,3 ms;
+  amortizado 100 033 ms/firma en 2 vCPU → extrapolado 25 008 ms/firma en
+  8 vCPU (escalado lineal 4×; no hay 8 vCPU locales). Falsador ≤50 ms:
+  **FALLA**; TALUS-MPC queda para custodia/baja frecuencia, no alta
+  frecuencia. Verificado con `ml-dsa 0.1.3`.
+- **B (TALUS-TEE/seguridad)**: `main` `0df74b8`, ramas `gh-pages`, `main`,
+  `release/refactor`, tag `v0.1.0` sin assets; **no existe crate
+  `talus-tee`** en ninguna rama/release. El ataque ePrint 2026/1386
+  (Niot) ataca arXiv v1–v2; el README del commit actual dice que v4 quitó
+  Feldman y v5 cerró el reuso cruzado de nonces; persisten la hipótesis
+  sobre fuga de `s2` y el cap de firmas por clave; sin auditoría externa.
+- **C (Dovetail on-chain)**: `distinct_keys` = `signers` confirmado en
+  256/512/1024/8192 (`distinct_keys_verified=true`); decisión híbrida:
+  G10PQC1 (39 B) on-chain + prueba off-chain por defecto; prueba completa
+  en calldata de Ethereum viable ≤8192 firmas (~6,92–7,24 M gas a
+  64 gas/B, estimación); en Bitcoin siempre digest on-chain.
+- **D (HD memoria)**: `hd-layer` 4/4 tests, incluidos rechazo de rutas de
+  17 segmentos y >256 bytes; `SensitiveBytes32/64` y `Keypair`/`SecretKey`
+  sin `Clone`, `ZeroizeOnDrop` activo; solo derivación endurecida.
+- **E (verificación fast-ml-dsa)**: firma aceptada por `ml-dsa 0.1.3` **y**
+  `fips204 0.5.2`; mensaje alterado rechazado por ambos; fixture releído
+  verificado; 174,6 µs caliente / 639,7 µs fría; ≤1 ms PASA.
+- **F (RutticeQCD)**: no ejecutada (opcional; observable geométrico
+  pendiente).
+
 ## Límites conocidos
 
 - Los adaptadores PQC son estimadores paramétricos en modo simulación:

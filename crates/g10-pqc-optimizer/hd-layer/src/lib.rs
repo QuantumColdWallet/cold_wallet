@@ -182,6 +182,27 @@ mod tests {
     }
 
     #[test]
+    fn derivation_path_bounds_reject_deep_and_long_paths() {
+        let deep = format!(
+            "m/{}",
+            (0..17)
+                .map(|i| format!("{i}'"))
+                .collect::<Vec<_>>()
+                .join("/")
+        );
+        assert!(
+            derive_key_from_mnemonic(TEST_MNEMONIC, None, &deep).is_err(),
+            "17 segmentos deben rechazarse (MAX_DERIVATION_DEPTH=16)"
+        );
+        let long = format!("m/{}", vec!["1234567890"; 30].join("/"));
+        assert!(
+            derive_key_from_mnemonic(TEST_MNEMONIC, None, &long).is_err(),
+            "ruta >256 bytes debe rechazarse (MAX_DERIVATION_PATH_BYTES=256)"
+        );
+        assert!(derive_key_from_mnemonic(TEST_MNEMONIC, None, &chain_path(0)).is_ok());
+    }
+
+    #[test]
     fn independent_verifier_rejects_corrupted_signature() {
         let kp = derive_key_from_mnemonic(TEST_MNEMONIC, None, &chain_path(0)).unwrap();
         let pk = kp.public().to_bytes();

@@ -6,6 +6,29 @@ versionado [SemVer](https://semver.org/).
 
 ## [Sin publicar] — 2026-12-23
 
+- **Prioridades A–F del plan 22-12-26 v3**:
+  - **A**: `g10_talus_pool` (pool BCC productor/consumidor): 2 entradas
+    99,0 s y 101,1 s, intentos [1,1], online 11,3/4,3 ms; amortizado
+    100 033 ms/firma en 2 vCPU → extrapolado 25 008 ms/firma en 8 vCPU;
+    falsador ≤50 ms FALLA; TALUS-MPC limitado a custodia/baja frecuencia.
+  - **B**: TALUS `main` `0df74b8` sin crate `talus-tee` en main ni
+    `release/refactor`; tag `v0.1.0` sin assets; ePrint 2026/1386 (Niot)
+    ataca v1–v2; README de `0df74b8`: v4 eliminó Feldman y v5 cerró reuso
+    cruzado de nonces; persisten hipótesis `s2` y cap de firmas; sin auditar.
+  - **C**: Dovetail con claves distintas confirmado (256/512/1024/8192);
+    decisión híbrida G10PQC1 vs calldata Ethereum (~6,92–7,24 M gas);
+    Bitcoin siempre digest on-chain + prueba off-chain.
+  - **D**: `hd-layer` 4/4 tests; garantías de memoria qp verificadas
+    (SensitiveBytes/Keypair sin Clone, ZeroizeOnDrop, MAX_DERIVATION_DEPTH
+    16, MAX_DERIVATION_PATH_BYTES 256) y rechazo de rutas profundas/largas.
+  - **E**: fast-ml-dsa aceptado por `ml-dsa 0.1.3` y `fips204 0.5.2`;
+    mensaje alterado rechazado por ambos; 174,6 µs caliente, 639,7 µs fría;
+    ≤1 ms PASA.
+  - **F**: RutticeQCD no ejecutada (opcional).
+  - Evidencia: `g10_talus_pool.json`, `g10_talus_pool.txt`,
+    `g10_talus_repo_checks.json`, `g10_qp_memory_guarantees.json`,
+    `g10_dovetail_sizes.json`, `g10_sign_individual.json`.
+
 - **Prioridades 1–4 del plan 22-12-26 actualizado**:
   - **TALUS-MPC ML-DSA-87** (vendoreizado `vendor/talus-*` @ `0df74b8`,
     `talus-layer/g10_talus_bench`): 3-de-5 en 2 vCPU; firma online media

@@ -18,3 +18,7 @@ serde_json = "1"
 [[bin]]
 name = "g10_talus_bench"
 path = "src/main.rs"
+
+[[bin]]
+name = "g10_talus_pool"
+path = "src/bin/g10_talus_pool.rs"

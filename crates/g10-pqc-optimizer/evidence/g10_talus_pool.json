@@ -1,0 +1,37 @@
+{
+  "all_signatures_verified_internal_and_ml_dsa_0_1_3": true,
+  "amortized_preprocess_ms_per_signature_2vcpu": 100033.2211185,
+  "attempts_per_entry": [
+    1,
+    1
+  ],
+  "consumer_wait_total_ms": 200048.593844,
+  "cpu": "2 vCPU (sin 8 vCPU disponibles localmente)",
+  "extrapolated_preprocess_ms_per_signature_8vcpu": 25008.305279625,
+  "falsifier_8vcpu_le_50ms": false,
+  "fixture_path": "/tmp/g10_talus_pool.txt",
+  "keygen_ms": 1209.4161960000001,
+  "level": "ML-DSA-87",
+  "online_max_ms": 11.295252,
+  "online_mean_ms": 7.7823885,
+  "online_ms_per_signature": [
+    11.295252,
+    4.269525
+  ],
+  "parties": 5,
+  "pool_capacity": 1,
+  "preprocess_ms_per_entry": [
+    99006.009262,
+    101060.432975
+  ],
+  "preprocess_total_ms": 200066.442237,
+  "scheme": "TALUS-MPC nonce pool",
+  "signatures": 2,
+  "threshold": 3,
+  "time_to_first_signature_ms": 99008.79750599999,
+  "wait_ms_per_signature": [
+    99008.459557,
+    101040.134287
+  ],
+  "wall_total_ms": 200076.305017
+}

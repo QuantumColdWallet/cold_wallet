@@ -1,0 +1,26 @@
+{
+  "prioridad": "B — TALUS-TEE y estado de seguridad de TALUS",
+  "repo": "https://github.com/codebat-research/talus",
+  "commit_main": "0df74b837465c16ae25c5a63f62dc60bc0c255fb",
+  "fecha_commit": "2026-12-07",
+  "ramas_remotas": ["gh-pages", "main", "release/refactor"],
+  "tags": ["v0.1.0"],
+  "releases_github": [{"tag": "v0.1.0", "assets": []}],
+  "crates_en_main": ["talus-core", "talus-mpc", "talus-bench"],
+  "crates_en_release_refactor": ["talus-core", "talus-mpc", "talus-bench"],
+  "talus_tee_crate_publicado": false,
+  "talus_tee_medible": false,
+  "bcc_rate_modelo_repo": {
+    "ML-DSA-44": 0.4321,
+    "ML-DSA-65": 0.3166,
+    "ML-DSA-87": 0.3912,
+    "nota": "README del repo: tasas modelo, no aceptación medida del protocolo; plan citaba ~32% para ML-DSA-87"
+  },
+  "ataque_niot": {
+    "paper": "https://eprint.iacr.org/2026/1386 (Guilhem Niot, PQShield)",
+    "objeto": "arXiv v1-v2",
+    "ataques": ["inversión izquierda de A sobre Feldman commitments para recuperar s1", "fuga lineal de s2 por eliminar el rejection sampling; recuperación tras cientos de millones de firmas"],
+    "respuesta_en_commit_actual": "v4 eliminó Feldman (dkg.rs sin Feldman VSS); v5 ata cada entrada preprocesada a un grupo de firma (README, Acknowledgements); el repo mantiene la hipótesis adicional sobre fuga de s2 y un límite de firmas por clave con ledger de nonces",
+    "estado_g10": "commit 0df74b8 es posterior a v5; no auditado externamente"
+  }
+}

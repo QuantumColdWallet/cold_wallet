@@ -7,6 +7,8 @@
 //! Uso: g10_sign_individual [--json <ruta>] [--fixture <ruta>]
 
 use fast_ml_dsa::{MlDsa87 as FastMlDsa87, Seed, SigningKey, VerifyingKey};
+use fips204::ml_dsa_87 as Fips204;
+use fips204::traits::{SerDes as FipsSerDes, Verifier as FipsVerifier};
 use ml_dsa::{
     EncodedSignature, EncodedVerifyingKey, MlDsa87, Signature, VerifyingKey as RefVerifyingKey,
 };
@@ -36,6 +38,19 @@ fn independent_verify(pk: &[u8], msg: &[u8], ctx: &[u8], sig: &[u8]) -> bool {
         return false;
     };
     vk.verify_with_context(msg, ctx, &signature)
+}
+
+fn verify_fips204(pk: &[u8], msg: &[u8], ctx: &[u8], sig: &[u8]) -> bool {
+    let Ok(pk_arr): Result<[u8; Fips204::PK_LEN], _> = pk.try_into() else {
+        return false;
+    };
+    let Ok(pk_key) = Fips204::PublicKey::try_from_bytes(pk_arr) else {
+        return false;
+    };
+    let Ok(sig_arr): Result<[u8; Fips204::SIG_LEN], _> = sig.try_into() else {
+        return false;
+    };
+    pk_key.verify(msg, &sig_arr, ctx)
 }
 
 fn main() {
@@ -111,11 +126,13 @@ fn main() {
     let verify_us = t3.elapsed().as_secs_f64() * 1e6 / n_ver as f64;
     let verify_fast = VerifyingKey::<FastMlDsa87>::verify_encoded(&pk, msg, ctx, &sig_bytes);
     let verify_indep = independent_verify(&pk[..], msg, ctx, &sig_bytes[..]);
+    let verify_fips = verify_fips204(&pk[..], msg, ctx, &sig_bytes[..]);
     let wrong_msg = independent_verify(&pk[..], b"otro", ctx, &sig_bytes[..]);
     let wrong_ctx = independent_verify(&pk[..], msg, b"otro", &sig_bytes[..]);
+    let wrong_fips = verify_fips204(&pk[..], b"otro", ctx, &sig_bytes[..]);
     let sig_len = sig_bytes.len();
     let pk_len = pk.len();
-    assert!(verify_fast && verify_indep && !wrong_msg && !wrong_ctx);
+    assert!(verify_fast && verify_indep && verify_fips && !wrong_msg && !wrong_ctx && !wrong_fips);
 
     let fixture = format!(
         "level=ML-DSA-87\npk_len={pk_len}\nsig_len={sig_len}\nmsg_hex={}\nctx_hex={}\npk_hex={}\nsig_hex={}\n",
@@ -150,8 +167,10 @@ fn main() {
         "sig_len": sig_len,
         "verify_fast": verify_fast,
         "verify_independent_ml_dsa_0_1_3": verify_indep,
+        "verify_independent_fips204_0_5_2": verify_fips,
         "wrong_msg_rejected": !wrong_msg,
         "wrong_ctx_rejected": !wrong_ctx,
+        "wrong_msg_rejected_fips204": !wrong_fips,
         "threshold_sign_le_1ms": sign_warm_us <= 1000.0 && sign_cold_us <= 1000.0,
         "fixture_path": fixture_path,
         "fixture_reread_verified": reread_ok,
@@ -181,8 +200,11 @@ mod tests {
             .unwrap()
             .encode();
         assert!(independent_verify(&pk[..], b"m", b"ctx", &sig[..]));
+        assert!(verify_fips204(&pk[..], b"m", b"ctx", &sig[..]));
         assert!(!independent_verify(&pk[..], b"m", b"otra", &sig[..]));
+        assert!(!verify_fips204(&pk[..], b"m", b"otra", &sig[..]));
         assert!(!independent_verify(&pk[..], b"otra", b"ctx", &sig[..]));
+        assert!(!verify_fips204(&pk[..], b"otra", b"ctx", &sig[..]));
         assert_eq!(pk.len(), 2592);
         assert_eq!(sig.len(), 4627);
     }

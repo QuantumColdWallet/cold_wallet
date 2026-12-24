@@ -59,5 +59,7 @@
       "fits_plan_2MB_threshold": true
     }
   ],
-  "conclusion": "La prueba Dovetail es de ~108-113 KB en total para 256..8192 firmas (no 4.6 KB por firma). 4627 B es el tamano de una firma ML-DSA-87 FIPS 204, no la prueba agregada. El lote de 256 ocupa 108136 B (<2 MB y ~6.9M gas de calldata), asi que Dovetail cabe on-chain en Ethereum para lotes pequenos; para lotes grandes el patron correcto es digest G10PQC1 de 39 B on-chain + prueba completa off-chain."
+  "conclusion": "La prueba Dovetail es de ~108-113 KB en total para 256..8192 firmas (no 4.6 KB por firma). 4627 B es el tamano de una firma ML-DSA-87 FIPS 204, no la prueba agregada. El lote de 256 ocupa 108136 B (<2 MB y ~6.9M gas de calldata), asi que Dovetail cabe on-chain en Ethereum para lotes pequenos; para lotes grandes el patron correcto es digest G10PQC1 de 39 B on-chain + prueba completa off-chain.",
+  "distinct_keys_verified": true,
+  "decision": "hibrido: G10PQC1 (39 B) on-chain + prueba completa off-chain por defecto; prueba completa en calldata de Ethereum viable para lotes <=8192 (~6.92-7.24M gas a 64 gas/B) si el pagador lo asume; en Bitcoin siempre digest on-chain + prueba off-chain"
 }

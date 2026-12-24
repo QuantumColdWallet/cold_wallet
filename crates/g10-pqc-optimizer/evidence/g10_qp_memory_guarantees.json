@@ -1,0 +1,31 @@
+{
+  "prioridad": "D — integración HD con garantías de memoria",
+  "backend": "qp-rusty-crystals-hdwallet 4.1.1 (vendor/qp-hdwallet, vendor/qp-dilithium, vendor/qp-poseidon-core)",
+  "auditorias_en_repo": [
+    "audits/hashcloak-audit.pdf",
+    "audits/Neodyme-Audit.pdf"
+  ],
+  "garantias_verificadas_en_fuente": {
+    "SensitiveBytes32_y_SensitiveBytes64_sin_Clone": true,
+    "SensitiveBytes32_y_SensitiveBytes64_ZeroizeOnDrop": true,
+    "Keypair_y_SecretKey_sin_Clone": true,
+    "SecretKey_derive_ZeroizeOnDrop": true,
+    "MAX_DERIVATION_DEPTH": 16,
+    "MAX_DERIVATION_PATH_BYTES": 256,
+    "rutas_validadas_antes_de_PBKDF2_y_HMAC": true
+  },
+  "pruebas_g10_hd_layer": {
+    "tests": 4,
+    "passed": 4,
+    "failed": 0,
+    "nombres": [
+      "three_chains_derive_verify_and_are_deterministic",
+      "chain_paths_follow_bip44_coin_types",
+      "derivation_path_bounds_reject_deep_and_long_paths",
+      "independent_verifier_rejects_corrupted_signature"
+    ],
+    "rechazo_17_segmentos": true,
+    "rechazo_ruta_mayor_256_bytes": true
+  },
+  "nota": "Solo derivación endurecida (no watch-only). La mnemónica de pruebas es el vector público de BIP-39; el wrapper g10 no almacena ni clona la semilla."
+}
