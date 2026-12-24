@@ -4,6 +4,25 @@ Todos los cambios notables de este proyecto se documentan aquí.
 Formato basado en [Keep a Changelog](https://keepachangelog.com/);
 versionado [SemVer](https://semver.org/).
 
+## [Sin publicar] — 2026-12-24 (v14: diseño G10PQC2)
+
+- Confirmación verificada del reemplazo RBF `b5858565…`: bloque **168165**,
+  `confirmed=true`, 384 sat, 765 WU; original `2073239a…` sigue 404.
+- Documento `docs/G10PQC2.md` (solo diseño, sin implementar):
+  - Mensaje binario canónico con `magic G10PQC2`, versión 1, `chain_id`,
+    `network_id` u16, `fee_unit_code`, `amount`/`fee` u128 BE, timestamp u64,
+    `from`/`to` como bytes nativos con longitud u16, nonce fijo de 32 bytes
+    crudos (sin hex), offsets y reglas de canonicalización.
+  - Registro de redes BTC/ETH/SOL y unidades (sat/wei/lamports), rechazo de
+    combinaciones no listadas.
+  - Digest `SHA-256("G10PQC2-attestation-v1" || u16 len pk || pk || u16 len
+    sig || sig || u32 len msg || msg)`; payload on-chain 39 B o 72 B ASCII
+    `G10PQC2:<64hex>` (mismo fee mínimo).
+  - Esquema de recibo v2 sin campos derivados de confianza, algoritmo de
+    verificación en 8 pasos, vector de serialización normativo y criterios de
+    aceptación para la implementación futura.
+- Evidencia actualizada `evidence/g10_btc_rbf_replace_verification.json`.
+
 ## [Sin publicar] — 2026-12-24 (v13: RBF end-to-end real)
 
 - `4e58ce2c…` ya estaba confirmada en bloque 168156 cuando se fue a
