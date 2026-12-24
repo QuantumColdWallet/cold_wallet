@@ -400,6 +400,29 @@ Salidas reales en `evidence/` (detalle en
 - **F (RutticeQCD)**: no ejecutada (opcional; observable geométrico
   pendiente).
 
+### Plan 22-12-26 v4 — prioridades 1–4
+
+- **1 (talus-tee)**: clon completo (26 commits, ramas `gh-pages`, `main`,
+  `release/refactor`, tag `v0.1.0` sin assets): no hay crate `talus-tee` en
+  ninguna rama/commit/release ni en crates.io; no medible. Evidencia:
+  `g10_talus_tee_search.json`.
+- **2 (Dovetail multi-núcleo)**: sin host de 8 vCPU; medido 1 vs 2 hilos:
+  `prove` 61,470 s vs 43,489 s (speedup 1,413×, eficiencia 70,7 %), prueba
+  113 080 B, verify 2,603/2,775 s. Extrapolación optimista a 8 vCPU de esta
+  máquina: ~10,87 s (>5 s); `medido_en_8vcpu=false` en
+  `g10_dovetail_8vcpu.json`; sigue pendiente host real ≥8 vCPU.
+- **3 (motor único)** `engine/g10_signing_engine`: una semilla BIP-39 →
+  BTC/ETH/SOL; qp HD deriva el keypair y fast-ml-dsa importa su clave
+  expandida FIPS 204 (pk_qp==fast=true en las tres): firma caliente media
+  130,96 / 205,00 / 127,25 µs, p95 182,44 / 264,34 / 172,31 µs; verify
+  `ml-dsa 0.1.3` y `fips204 0.5.2` true; determinista; `all_ok=true`.
+- **4 (bwang729/ml-dsa-threshold)** `threshold-layer/g10_threshold_fallback`:
+  2-de-3 ML-DSA-87; 62/100 éxitos (0,62); intento por fiesta 64,913 ms;
+  esperado 104,698 ms/firma → falsador ≤100 ms **FALLA**; descartado para
+  alta frecuencia (dos rondas de red + 44 193 B por intento no incluidos).
+  Firma aceptada por `ml-dsa 0.1.3` y `fips204 0.5.2`.
+- **5 (RutticeQCD)**: no ejecutada (opcional).
+
 ## Límites conocidos
 
 - Los adaptadores PQC son estimadores paramétricos en modo simulación:

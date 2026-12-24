@@ -1,0 +1,16 @@
+[package]
+name = "ml-dsa-threshold-fips204"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/bwang729/ml-dsa-threshold"
+description = "ML-DSA (FIPS 204) for no_std targets: no heap, no C, no unsafe"
+categories = ["cryptography", "no-std", "embedded"]
+keywords = ["ml-dsa", "fips204", "post-quantum", "dilithium", "no-std"]
+
+[dependencies]
+zeroize = { version = "1.8", default-features = false }
+
+[dev-dependencies]
+serde_json = "1"

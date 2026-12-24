@@ -22,9 +22,13 @@ exclude = [
     "vendor/qp-poseidon-core",
     "vendor/talus-core",
     "vendor/talus-mpc",
+    "vendor/mldsa-threshold",
+    "vendor/fips204",
     "hd-layer",
     "sign-layer",
     "talus-layer",
+    "threshold-layer",
+    "engine",
 ]
 
 [dependencies]

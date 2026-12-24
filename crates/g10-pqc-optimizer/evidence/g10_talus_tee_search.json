@@ -1,0 +1,19 @@
+{
+  "prioridad": "1 — rastrear talus-tee en codebat-research/talus y crates.io",
+  "repo": "https://github.com/codebat-research/talus",
+  "clon_completo": true,
+  "commits_totales": 26,
+  "branches": ["gh-pages", "main", "release/refactor"],
+  "tags": ["v0.1.0"],
+  "releases_github": [{"tag": "v0.1.0", "assets": []}],
+  "busqueda_historial": {
+    "rutas_con_tee": ["crates/talus-mpc/src/protocol/committee.rs (solo contiene la subcadena 'tee' en 'committee'; no es un crate TEE)"],
+    "commits_con_cadena_talus_tee": 0,
+    "crates_en_main": ["talus-core", "talus-mpc", "talus-bench"],
+    "crates_en_release_refactor": ["talus-core", "talus-mpc", "talus-bench"],
+    "issues_o_pulls_con_tee": []
+  },
+  "crates_io_talus_tee": "no existe (crates.io devuelve crate `talus-tee` does not exist)",
+  "conclusion": "talus-tee no está publicado en ninguna rama, tag, release ni en los 26 commits del historial público; no se puede compilar ni medir TALUS-TEE. El paper y el writeup NIST describen cuatro crates, pero el repositorio público solo contiene tres (core, mpc, bench). No se contactó al equipo; queda pendiente si Codebat lo publica.",
+  "medicion_tee_posible": false
+}

@@ -6,6 +6,24 @@ versionado [SemVer](https://semver.org/).
 
 ## [Sin publicar] — 2026-12-23
 
+- **Prioridades 1–4 del plan 22-12-26 v4**:
+  - **1**: búsqueda completa en el historial de `talus` (26 commits, 3
+    ramas, tag v0.1.0, releases, crates.io): `talus-tee` no está publicado;
+    no se puede medir. `g10_talus_tee_search.json`.
+  - **2**: Dovetail 8192 ML-DSA-87 con 1/2 hilos: 61,470/43,489 s
+    (speedup 1,413×); prueba 113 080 B; extrapolación 8 vCPU ~10,87 s
+    (>5 s) marcada como no medida; falta host ≥8 vCPU.
+  - **3**: `engine/g10_signing_engine`: una semilla → BTC/ETH/SOL; qp HD +
+    fast-ml-dsa sobre la clave expandida FIPS 204; firma 127–205 µs media,
+    pk_qp==fast, verificación ml-dsa 0.1.3 y fips204 0.5.2, determinista.
+  - **4**: `threshold-layer/g10_threshold_fallback` (bwang729 2-de-3
+    ML-DSA-87): 104,7 ms esperados por firma y fiesta → falsador ≤100 ms
+    FALLA; descartado alta frecuencia; firma verificada independientemente.
+  - **5**: RutticeQCD no ejecutada.
+  - Evidencia: `g10_talus_tee_search.json`, `g10_dovetail_8vcpu.json`,
+    `g10_aerie_8192_t1.json`, `g10_signing_engine.json`,
+    `g10_threshold_fallback.json`.
+
 - **Prioridades A–F del plan 22-12-26 v3**:
   - **A**: `g10_talus_pool` (pool BCC productor/consumidor): 2 entradas
     99,0 s y 101,1 s, intentos [1,1], online 11,3/4,3 ms; amortizado

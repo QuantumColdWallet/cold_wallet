@@ -1,0 +1,22 @@
+[package]
+name = "ml-dsa-threshold"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/bwang729/ml-dsa-threshold"
+description = "2-of-3 threshold ML-DSA producing standard FIPS 204 signatures, for no_std targets"
+categories = ["cryptography", "no-std", "embedded"]
+keywords = ["ml-dsa", "threshold", "mpc", "post-quantum", "no-std"]
+
+[dependencies]
+ml-dsa-threshold-fips204 = { path = "../fips204" }
+zeroize = { version = "1.8", default-features = false }
+
+[features]
+# Exposes internal routines for constant-time measurement on a device.
+ct-probe = []
+
+[dev-dependencies]
+libm = "0.2"
+serde_json = "1"

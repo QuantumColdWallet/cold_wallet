@@ -1,0 +1,38 @@
+{
+  "prioridad": "2 — Dovetail ML-DSA-87 en hardware multi-núcleo",
+  "medido_en_8vcpu": false,
+  "motivo_no_medido": "la máquina disponible tiene 2 vCPU; no hay acceso a un host de 8+ vCPU",
+  "mediciones_reales": [
+    {
+      "threads": 1,
+      "prove_secs": 61.47,
+      "verify_secs": 2.603,
+      "keygen_sign_secs": 29.97,
+      "proof_bytes": 113080,
+      "signers": 8192,
+      "verified": true,
+      "evidencia": "evidence/g10_aerie_8192_t1.json"
+    },
+    {
+      "threads": 2,
+      "prove_secs": 43.488689638,
+      "verify_secs": 2.775490831,
+      "keygen_sign_secs": 16.3315,
+      "proof_bytes": 113080,
+      "signers": 8192,
+      "verified": true,
+      "evidencia": "evidence/g10_aerie_round.json"
+    }
+  ],
+  "escalado_medido": {
+    "speedup_2vcpu_vs_1vcp_para_prove": 1.413,
+    "eficiencia_paralela_por_hilo": 0.707,
+    "speedup_8vcpu_extrapolado_optimista_1vcpu": 5.656,
+    "prove_8192_8vcpu_extrapolado_s": 10.87,
+    "prove_8192_8vcpu_extrapolado_desde_1vcpu_s": 10.87,
+    "prove_8192_8vcpu_extrapolado_desde_2vcpu_ideal_s": 10.87
+  },
+  "falsador_prove_8192_le_5s_en_8vcpu": false,
+  "conclusion": "En esta máquina el prove de 8192 firmas ML-DSA-87 tarda 61,47 s con 1 hilo y 43,49 s con 2 hilos (speedup 1,41x, eficiencia 70,7%). Con escalado lineal optimista a 8 vCPU de esta máquina serían ~10,9 s (>5 s): el falsador de 5 s no se cumple en este hardware. El paper reporta 0,726 s con 18 núcleos (hardware mucho más rápido: M5 Max/18 núcleos), por lo que la medición real en un host de 8+ vCPU sigue pendiente y es imprescindible para cerrar la viabilidad en Bitcoin/Ethereum 2027.",
+  "nota": "El valor de 8 vCPU es extrapolación etiquetada, no una medición real."
+}
