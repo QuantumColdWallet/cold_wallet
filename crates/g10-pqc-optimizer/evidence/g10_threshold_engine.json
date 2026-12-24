@@ -1,0 +1,59 @@
+{
+  "all_ok": true,
+  "backend": "confium-tc-ml-dsa 0.10.19 modulo talus one-round (software enclave model; no auditado)",
+  "caveats": [
+    "preprocesador modelado como enclave en software (no TEE real); produccion requiere TEE atestiguado o MPC distribuido de nonces",
+    "no hay limite de firmas por clave ni rotacion documentado en SECURITY.md",
+    "el esquema principal de 5 rondas del mismo crate filtra s1/s2/t0 con una firma; aqui solo se usa el modulo talus one-round",
+    "crate de investigacion sin auditoria"
+  ],
+  "cpu": "2 vCPU",
+  "engine": "g10_threshold_engine 0.1.0",
+  "falsifier": "firma total <= 100 ms en 2 vCPU",
+  "fixture": "/tmp/g10_threshold_engine.txt",
+  "level": "ML-DSA-87",
+  "results": [
+    {
+      "dealer_ms": 8.56444,
+      "falsifier_total_le_100ms_pass": true,
+      "ok": true,
+      "online_sign_mean_ms": 13.479776699999999,
+      "parties": 3,
+      "pk_len": 2592,
+      "pk_matches_original": true,
+      "preprocess_attempts_max": 49,
+      "preprocess_attempts_min": 26,
+      "preprocess_batch16_mean_ms": 28.37268050000001,
+      "runs": 10,
+      "sig_len": 4627,
+      "threshold": 2,
+      "total_max_ms": 53.696136,
+      "total_mean_ms": 41.8524572,
+      "total_median_ms": 39.204833,
+      "total_p95_ms": 53.696136,
+      "verify_ml_dsa_0_1_3_and_fips204_0_5_2": true,
+      "wrong_msg_rejected": true
+    },
+    {
+      "dealer_ms": 6.653522000000001,
+      "falsifier_total_le_100ms_pass": true,
+      "ok": true,
+      "online_sign_mean_ms": 14.509301599999997,
+      "parties": 5,
+      "pk_len": 2592,
+      "pk_matches_original": true,
+      "preprocess_attempts_max": 55,
+      "preprocess_attempts_min": 27,
+      "preprocess_batch16_mean_ms": 34.639536799999995,
+      "runs": 10,
+      "sig_len": 4627,
+      "threshold": 3,
+      "total_max_ms": 55.782464,
+      "total_mean_ms": 49.148838399999995,
+      "total_median_ms": 50.644197,
+      "total_p95_ms": 55.782464,
+      "verify_ml_dsa_0_1_3_and_fips204_0_5_2": true,
+      "wrong_msg_rejected": true
+    }
+  ]
+}

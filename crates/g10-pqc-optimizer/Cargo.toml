@@ -30,6 +30,7 @@ exclude = [
     "threshold-layer",
     "engine",
     "confium-layer",
+    "qstate-layer",
 ]
 
 [dependencies]

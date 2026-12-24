@@ -1,0 +1,18 @@
+[package]
+name = "g10-qstate-layer"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+description = "G10 prioridad 3 (plan v6): evaluación de qstate 0.1.1 (híbrido ML-DSA-87 + SLH-DSA-SHAKE-256f, t-de-n, puertas de digest BTC/ETH/SOL)"
+license = "MIT"
+
+[workspace]
+
+[dependencies]
+qstate = "0.1.1"
+sha2 = "0.10"
+serde_json = "1"
+
+[[bin]]
+name = "g10_qstate_eval"
+path = "src/main.rs"

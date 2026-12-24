@@ -6,6 +6,25 @@ versionado [SemVer](https://semver.org/).
 
 ## [Sin publicar] — 2026-12-23
 
+- **Prioridades 1–5 del plan 22-12-26 v6**:
+  - **1**: `g10_threshold_engine` (confium módulo talus, ML-DSA-87):
+    2-de-3 mediana 39,205 ms / 3-de-5 50,644 ms total (10 runs, preprocess
+    + online); verify ml-dsa 0.1.3 y fips204 0.5.2; ≤100 ms PASA en
+    reposo; bajo carga 103/138 ms.
+  - **2**: Dovetail ≥8 vCPU sigue pendiente (sin host).
+  - **3**: `qstate-layer/g10_qstate_eval` (qstate 0.1.1, MIT): firma
+    híbrida ML-DSA-87 + SLH-DSA-SHAKE-256f mediana 759,311 ms (>500 ms,
+    falsador falla), verify 21,389 ms; 3-de-5 paralelo 2 069,968 ms;
+    adaptadores oficiales no disponibles (404); puertas de digest
+    simuladas BTC/ETH/SOL OK (~2,1–2,2 s firma); no viable alta frecuencia.
+  - **4**: RutticeQCD no ejecutada.
+  - **5**: `g10_confium_threat_model.json`: main 5 rondas filtra
+    s1/s2/t0 (no producción); talus sin cap de firmas por clave ni
+    rotación, enclave software; falsador → no apto para producción.
+  - Evidencia: `g10_threshold_engine.{json,txt,rs}`,
+    `g10_threshold_engine_verify.json`, `g10_qstate_eval.{json,rs}`,
+    `g10_confium_threat_model.json`.
+
 - **Prioridades 1–4 del plan 22-12-26 v5**:
   - **1**: `confium-layer/g10_confium_threshold` (confium-tc-ml-dsa 0.10.19,
     BSD-2-Clause): main 5 rondas 2-de-3 mediana 12,510 ms / 3-de-5

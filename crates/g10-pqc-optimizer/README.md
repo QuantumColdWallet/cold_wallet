@@ -454,6 +454,41 @@ Salidas reales en `evidence/` (detalle en
   sin auditar).
 - **5 (RutticeQCD)**: no ejecutada.
 
+### Plan 22-12-26 v6 — motor threshold, qstate y modelo de amenazas
+
+- **1 (motor threshold)** `confium-layer/src/bin/g10_threshold_engine.rs`:
+  módulo `talus` one-round (confium-tc-ml-dsa 0.10.19), 2-de-3 y 3-de-5
+  ML-DSA-87, 10 firmas por configuración (preprocess_batch(16) + online):
+  2-de-3 total mediana **39,205 ms** / p95 53,696 ms (pre 28,373 + online
+  13,480); 3-de-5 **50,644 ms** / p95 55,782 ms (pre 34,640 + online
+  14,509); verify `ml-dsa 0.1.3` y `fips204 0.5.2` true; falsador ≤100 ms
+  PASA en reposo. Bajo carga concurrente de compilación: 103,0 / 138,5 ms
+  (>100 ms) → CPU-bound, sin margen bajo contención.
+- **2 (Dovetail ≥8 vCPU)**: sigue bloqueado (sin host ≥8 vCPU); se mantiene
+  la evidencia local 1/2 hilos y la extrapolación etiquetada.
+- **3 (qstate 0.1.1, MIT)**: `qstate-layer/g10_qstate_eval`. El repo
+  `github.com/Mattbusel/qstate` da 404 y `qstate-adapters` no está en
+  crates.io; se evaluó el núcleo y puertas de digest application-level
+  simuladas BTC/ETH/SOL. Suite ML-DSA-87 + SLH-DSA-SHAKE-256f: firma
+  híbrida mediana **759,311 ms** (media 756,692; máx 834,091), verify
+  21,389 ms; keygen 5 claves 267,983 ms; firma 54 485 B, autorización
+  54 486 B (3-de-5 = 163 458 B). 3-de-5 serial 2 108,730 ms / paralelo
+  2 vCPU 2 069,968 ms; verify 59,541 / 39,425 ms; t−1 y mensaje alterado
+  rechazados; puertas BTC/ETH/SOL OK (firma ~2,1–2,2 s, verify ~58–62 ms).
+  Falsador "firma híbrida >500 ms" **FALLA**: no viable alta frecuencia en
+  2 vCPU; t-de-n no es threshold y multiplica tamaño/cómputo por t.
+- **4 (RutticeQCD)**: no ejecutada (opcional).
+- **5 (modelo de amenazas confium + ePrint 2026/1386)**:
+  `g10_confium_threat_model.json`. SECURITY.md: el esquema principal de
+  5 rondas filtra `c·s1`, `c·s2`, `c·t0` y una firma recupera `s1/s2/t0`
+  (no producción). Módulo `talus`: `TalusKeyShare` no retiene `s2/t0`;
+  el preprocesador software oculta `LowBits(w)` (solo publica `w1`) y el
+  `combine` inspecciona `z` candidatas (abortadas no se difunden); pero
+  **no documenta límite de firmas por clave, cuota ni rotación**
+  (solo `MAX_SIGN_ATTEMPTS=256` por llamada; shares estáticas de por vida)
+  y no hay prueba formal ni auditoría. Falsador del plan → **NO APTO para
+  producción**; solo prototipo.
+
 ## Límites conocidos
 
 - Los adaptadores PQC son estimadores paramétricos en modo simulación:

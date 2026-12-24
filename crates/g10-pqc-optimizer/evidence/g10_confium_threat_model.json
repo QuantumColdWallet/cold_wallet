@@ -1,0 +1,32 @@
+{
+  "documento": "Revisión de modelo de amenazas — confium-tc-ml-dsa 0.10.19 (plan v6, prioridad 5)",
+  "fecha": "2026-12-23",
+  "fuentes_revisadas": [
+    "crates/confium-tc-ml-dsa/SECURITY.md (repo confium/confium commit 640fb9b, crate crates.io 0.10.19)",
+    "crates/confium-tc-ml-dsa/src/talus.rs (comentarios de módulo y contrato de API)",
+    "ePrint 2026/1386 (ataque de Niot a TALUS-MPC/TEE, citado en el plan v6)"
+  ],
+  "estado_del_crate": "research prototype; no production claims; not audited (SECURITY.md, líneas 3-5)",
+  "esquema_principal_5_rondas": {
+    "fuga_documentada": true,
+    "detalle": "SECURITY.md: un participante del agregado ve c·s1, c·s2 y c·t0 y puede recuperar s1, s2 y t0 con UNA firma invirtiendo c en R_q; también ve w y Σy_i y la info de r0/hint",
+    "mitigacion_documentada": "ninguna en este esquema; dice que la privacidad de firma requiere MPC para challenge/r0/hint/rechazo y que está fuera de alcance",
+    "apto_produccion": false
+  },
+  "modulo_talus_one_round": {
+    "retencion_de_s2_y_t0": "TalusKeyShare solo guarda share de s1 y la clave pública; s2 y t0 no se retienen durante la firma online",
+    "mitigacion_s2_documentada": "parcial: el preprocesador (enclave modelado en software) mantiene transitoriamente y y w, aplica el filtro BCC ||LowBits(w)||_inf < gamma2 - beta y publica solo w1; ocultar LowBits(w) evita exponer c*(s2 - t0) junto a (z, c). El combine inspecciona z candidatas antes del rechazo y los candidatos abortados no deben difundirse",
+    "frontera_de_confianza": "SECURITY.md/talus.rs declaran que el preprocesador es un enclave modelado EN SOFTWARE; producción exige reemplazarlo por un TEE atestiguado o generación de nonces MPC distribuida. El combine en software ve z candidatas; no hay prueba formal ni auditoría",
+    "limite_de_firmas_por_clave": false,
+    "limite_detalle": "no hay cap por clave, cuota, rotación obligatoria ni refresh proactivo en SECURITY.md; solo MAX_SIGN_ATTEMPTS=256 por llamada (presupuesto de reintentos). SECURITY.md: 'No proactive refresh / resharing. Shares are static for the lifetime of the key'",
+    "prueba_formal": false,
+    "auditoria_independiente": false
+  },
+  "falsador_plan_v6": "Si confium no documenta la mitigación de s2 y el límite de firmas por clave, no es apto para producción",
+  "evaluacion_falsador": {
+    "documenta_mitigacion_s2": "parcial (solo ocultamiento de LowBits(w) por el enclave software y regla de no difundir z abortadas)",
+    "documenta_limite_firmas_por_clave": false,
+    "bloquea_produccion": true
+  },
+  "veredicto": "NO APTO PARA PRODUCCIÓN según el falsador del plan v6. Sirve solo como prototipo funcional de investigación (módulo talus one-round, 1 ronda online) con enclave modelado en software, sin auditoría, sin límite de firmas por clave y sin mitigación cuantificada del canal residual de s2 del ataque ePrint 2026/1386."
+}

@@ -1,0 +1,73 @@
+{
+  "adapters": {
+    "bitcoin": {
+      "auth_bytes": 163458,
+      "digest_hex": "8d5757a07b496a85f741405166dfb294163702d24f3adf6c488594e11aeb8edd",
+      "ok": true,
+      "sign_ms": 2117.971953,
+      "verify_ms": 62.262556
+    },
+    "ethereum": {
+      "auth_bytes": 163458,
+      "digest_hex": "37d729fd3e34691e6383077ad1fce02987e4f13a74d0b8f291215f6a31b8ccc3",
+      "ok": true,
+      "sign_ms": 2151.7914060000003,
+      "verify_ms": 57.846686
+    },
+    "integration_level": "application-level: el gasto on-chain sigue siendo ECDSA/Schnorr/Ed25519; se requiere cambio de consenso para verificación PQ nativa",
+    "motivo": "qstate-adapters no está en crates.io y el repo GitHub devuelve 404; se evaluó una puerta de digest application-level equivalente con el núcleo qstate (no es el adaptador oficial)",
+    "official_qstate_adapters_available": false,
+    "solana": {
+      "auth_bytes": 163458,
+      "digest_hex": "7e697d0a1cea90173f46ef4a45179d4f355293014d2c44cf1fc76b81a615bebd",
+      "ok": true,
+      "sign_ms": 2207.373315,
+      "verify_ms": 58.073859999999996
+    }
+  },
+  "cpu": "2 vCPU",
+  "crate": "qstate 0.1.1 (MIT, crates.io; repo github.com/Mattbusel/qstate no disponible: 404)",
+  "falsifier_hybrid_gt_500ms": true,
+  "falsifier_min_hybrid_under_500ms": false,
+  "falsifier_threshold_parallel_gt_500ms": true,
+  "hybrid_sign": {
+    "max_ms": 834.0910729999999,
+    "mean_ms": 756.6921580000001,
+    "median_ms": 759.311025,
+    "runs": 5
+  },
+  "hybrid_signature_len": 54485,
+  "hybrid_verify": {
+    "max_ms": 31.709335,
+    "mean_ms": 23.185612799999998,
+    "median_ms": 21.388789,
+    "runs": 5
+  },
+  "keygen_5_keys_ms": 267.982742,
+  "keyset_len": 13301,
+  "notes": [
+    "t-de-n = t firmas híbridas completas; no reduce tamaño ni cómputo frente a una firma threshold real",
+    "firma híbrida 54 485 B; 3-de-5 = 3 autorizaciones de 54 486 B",
+    "SLH-DSA-SHAKE-256f es el coste dominante; en 2 vCPU se mide aquí",
+    "qstate no auditado; ml-dsa 0.1.2 no zeroiza intermedios de firma"
+  ],
+  "pk_len": 2658,
+  "suite": "ML-DSA-87 + SLH-DSA-SHAKE-256f (default)",
+  "threshold": {
+    "auth_len_each": 54486,
+    "auth_total_len": 163458,
+    "parallel_sign_2vcpu_ms": 2069.9682390000003,
+    "policy": "3-de-5 (t firmas híbridas independientes; NO es firma threshold)",
+    "serial_sign_ms": 2108.730165,
+    "t_minus_one_rejected": true,
+    "verify_parallel_ms": 39.424953,
+    "verify_parallel_ok": true,
+    "verify_seq_ms": 59.541087,
+    "verify_seq_ok": true,
+    "wrong_msg_rejected": true
+  },
+  "verify_report_ml_dsa": true,
+  "verify_report_slh_dsa": true,
+  "verify_report_valid": true,
+  "wrong_msg_rejected": true
+}

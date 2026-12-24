@@ -16,3 +16,7 @@ serde_json = "1"
 [[bin]]
 name = "g10_confium_threshold"
 path = "src/main.rs"
+
+[[bin]]
+name = "g10_threshold_engine"
+path = "src/bin/g10_threshold_engine.rs"
