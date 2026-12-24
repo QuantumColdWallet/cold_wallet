@@ -1,0 +1,25 @@
+[package]
+name = "g10-hd-layer"
+version = "0.1.0"
+edition = "2021"
+description = "G10 Fase 1: capa HD ML-DSA-87 (qp-rusty-crystals-hdwallet) aislada del workspace principal para no alterar la unificación de features de Dovetail"
+license = "Apache-2.0"
+
+# Workspace propio: este crate no se compila con el crate G10 principal. El
+# motivo está documentado en README.md de g10-pqc-optimizer: añadir
+# qp-rusty-crystals-hdwallet (pines exactos serde=1.0.228, thiserror=2.0.18)
+# al Cargo.toml principal forzaba un downgrade global y recompilaba
+# dovetail-proof-prover (~35 min en 2 vCPU). El código criptográfico de qp se
+# vendoriza en ../vendor/qp-* con esos pines relajados a rangos compatibles.
+[workspace]
+
+[dependencies]
+qp-rusty-crystals-hdwallet = { path = "../vendor/qp-hdwallet" }
+fips204 = "0.5"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+
+[[bin]]
+name = "g10_hd_integration"
+path = "src/main.rs"

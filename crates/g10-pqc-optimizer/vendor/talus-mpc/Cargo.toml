@@ -1,0 +1,21 @@
+[package]
+name = "talus-mpc"
+version = "0.1.0"
+edition = "2021"
+description = "TALUS MPC protocol: two-online-round threshold ML-DSA with a dealer-free DKG and CEF"
+license = "Apache-2.0"
+authors = ["Leo Kao", "Raymond Chang"]
+repository = "https://github.com/codebat-research/talus"
+keywords = ["ml-dsa", "threshold", "cryptography", "fips-204", "post-quantum"]
+categories = ["cryptography"]
+
+[dependencies]
+talus-core = { path = "../talus-core" }
+rand = "0.8"
+rand_chacha = "0.3"
+sha3 = "0.10"
+serde = { version = "1", features = ["derive"] }
+zeroize = { version = "1.7", features = ["derive"] }
+anyhow = "1"
+rayon = "1.11"
+ring = { version = "0.17", default-features = false }

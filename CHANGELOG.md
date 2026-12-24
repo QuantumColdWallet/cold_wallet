@@ -6,6 +6,30 @@ versionado [SemVer](https://semver.org/).
 
 ## [Sin publicar] — 2026-12-23
 
+- **Prioridades 1–4 del plan 22-12-26 actualizado**:
+  - **TALUS-MPC ML-DSA-87** (vendoreizado `vendor/talus-*` @ `0df74b8`,
+    `talus-layer/g10_talus_bench`): 3-de-5 en 2 vCPU; firma online media
+    4,382 ms (p50 4,208, p95 5,154; rango 4,067–5,267), preprocesamiento
+    100,55 s (1 intento), keygen 1,341 s; pk 2 592 B / firma 4 627 B;
+    verificada por RustCrypto `ml-dsa 0.1.3`; falsador MPC ≤50 ms PASA.
+    El repo no publica `talus-tee`; TEE no medible.
+  - **HD ML-DSA-87 integrada** (`hd-layer/g10_hd_integration`, vendor
+    `vendor/qp-*` 4.1.1): una semilla BIP-39 → BTC/ETH/SOL determinista,
+    verificación `fips204 0.5.2` e interna, ~18 ms/cadena; 3 tests. Aislada
+    en workspace propio porque el crate publicado fija serde/thiserror
+    exactos y forzaba recompilar Dovetail; pines relajados solo en
+    `Cargo.toml` del vendor.
+  - **Dovetail sizes reales** (`evidence/g10_dovetail_sizes.json`):
+    108 136 B (256), 109 681 B (512), 109 612 B (1024), 113 080 B (8192);
+    corrige el plan: 4 627 B es la firma FIPS individual, no la prueba.
+    Prueba ~108–113 KB total; 256 firmas caben en calldata (~6,92 M gas).
+  - **fast-ml-dsa 0.1.1** (`sign-layer/g10_sign_individual`): AVX2 local;
+    keygen 459,8 µs, firma caliente 181,4 µs, fría 703,1 µs, verify
+    422,3 µs; verificada por `ml-dsa 0.1.3`; ≤1 ms PASA.
+  - Evidencia: `g10_talus_bench.json`, `g10_talus_mldsa87.txt`,
+    `g10_hd_integration.json`, `g10_aerie_{256,512,1024}.json`,
+    `g10_dovetail_sizes.json`, `g10_sign_individual.json`.
+
 - **Fase 0 del plan 22-12-26 (verificación de dependencias PQC)**:
   - **qsag** (`emberian/qsag @ 98878d53`, Rust 1.99.1): 3 tests de
     `mldsa_threshold` pasan (18/64 custodios Shamir filtrados por coste).

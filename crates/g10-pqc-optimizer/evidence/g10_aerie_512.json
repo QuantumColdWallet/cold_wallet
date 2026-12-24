@@ -1,0 +1,28 @@
+{
+  "generator": "g10_aerie_round",
+  "report": {
+    "bytes_per_signature": 214.220703125,
+    "compression_ratio": 21.599219554891,
+    "distinct_keys": 512,
+    "implementation": "dovetail 1.0.0 (github.com/a16z/dovetail @ fe0def4; ePrint 2026/3543)",
+    "keygen_sign_secs": 1.01979133,
+    "paper_hardware": "Apple M5 Max, 18 núcleos, 128 GiB (tabla ML-DSA-87 del README de Dovetail)",
+    "paper_n8192_proof_bytes": 113178,
+    "paper_n8192_prove_secs": 0.726,
+    "plan_threshold_bytes": 700000,
+    "plan_threshold_secs": 1.5,
+    "profile": "ML-DSA-87 (FIPS 204, modo puro, contexto vacío)",
+    "proof_bytes": 109681,
+    "prove_secs": 8.095491441,
+    "raw_signature_bytes": 2369024,
+    "replacements": 0,
+    "setup_secs": 0.109753273,
+    "signers": 512,
+    "size_ok": true,
+    "threads": 2,
+    "time_ok": false,
+    "verdict": "Dovetail real ML-DSA-87 N=512 (512 claves distintas, 2 hilos): prueba 109681 B (214.22 B/firma, 21.6x vs crudo), prove 8.095 s, verify 0.189 s, generación+forma 1.02 s. Umbrales del plan: <= 700000 B PASA / <= 1.50 s FALLA (tiempo dependiente del hardware)",
+    "verified": true,
+    "verify_secs": 0.1893407
+  }
+}

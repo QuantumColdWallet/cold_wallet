@@ -1,0 +1,51 @@
+{
+  "scheme": "ML-DSA-87 (FIPS 204)",
+  "hd_backend": "qp-rusty-crystals-hdwallet 4.1.1 (BIP-32/39/44, endurecida)",
+  "mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+  "message": "G10 Fase 1: una semilla BIP-39, tres cadenas, ML-DSA-87",
+  "chains": [
+    {
+      "chain": "BTC",
+      "coin_type": 0,
+      "path": "m/44'/0'/0'/0'/0'",
+      "pk_len": 2592,
+      "pk_prefix_hex": "4b77be99018676763123cc121fac84ee",
+      "pk_sha256": "25706ab2869e7da6f188d0a44614ecde8e33254993aab1f7c0fc1f06af977a97",
+      "sig_len": 4627,
+      "verify_qp": true,
+      "verify_independent": true,
+      "wrong_message_rejected": true,
+      "deterministic": true,
+      "derive_ms": 17.959730999999998
+    },
+    {
+      "chain": "ETH",
+      "coin_type": 60,
+      "path": "m/44'/60'/0'/0'/0'",
+      "pk_len": 2592,
+      "pk_prefix_hex": "900c1204c1331b289ce2b7421353ac3a",
+      "pk_sha256": "b36e03254a15fc755478e1cf8b89cdb7014b82456211ee4e6506171cefd7f97b",
+      "sig_len": 4627,
+      "verify_qp": true,
+      "verify_independent": true,
+      "wrong_message_rejected": true,
+      "deterministic": true,
+      "derive_ms": 18.927978000000003
+    },
+    {
+      "chain": "SOL",
+      "coin_type": 501,
+      "path": "m/44'/501'/0'/0'/0'",
+      "pk_len": 2592,
+      "pk_prefix_hex": "5ae090d1dea985883025a69a8a46fca1",
+      "pk_sha256": "d4243667e7e9f31a24c6a409f27ca7aac1003ce999c1a457b502775ddca1fe6e",
+      "sig_len": 4627,
+      "verify_qp": true,
+      "verify_independent": true,
+      "wrong_message_rejected": true,
+      "deterministic": true,
+      "derive_ms": 18.683868999999998
+    }
+  ],
+  "all_ok": true
+}

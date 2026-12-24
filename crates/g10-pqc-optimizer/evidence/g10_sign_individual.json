@@ -1,0 +1,20 @@
+{
+  "fixture_path": "/tmp/g10_sign_individual.txt",
+  "fixture_reread_verified": true,
+  "json_path": "/tmp/g10_sign_individual.json",
+  "keygen_us": 459.75936099999996,
+  "level": "ML-DSA-87 (FIPS 204)",
+  "pk_len": 2592,
+  "scheme": "fast-ml-dsa",
+  "sig_len": 4627,
+  "sign_cold_from_seed_us": 703.101385,
+  "sign_warm_us": 181.44786299999998,
+  "simd_runtime": "AVX2 (CPU local sin AVX-512)",
+  "threshold_sign_le_1ms": true,
+  "verify_fast": true,
+  "verify_independent_ml_dsa_0_1_3": true,
+  "verify_us": 422.29651499999994,
+  "version": "0.1.1",
+  "wrong_ctx_rejected": true,
+  "wrong_msg_rejected": true
+}

@@ -14,7 +14,18 @@ categories = ["cryptography", "algorithms"]
 [workspace]
 # Lemur vendorizado (MIT) no es miembro del workspace: se compila como
 # dependencia de ruta y no se le aplican rustfmt/clippy del crate.
-exclude = ["vendor/lemur-rs", "vendor/dovetail"]
+exclude = [
+    "vendor/lemur-rs",
+    "vendor/dovetail",
+    "vendor/qp-hdwallet",
+    "vendor/qp-dilithium",
+    "vendor/qp-poseidon-core",
+    "vendor/talus-core",
+    "vendor/talus-mpc",
+    "hd-layer",
+    "sign-layer",
+    "talus-layer",
+]
 
 [dependencies]
 # Autovalores/autovectores simétricos 10x10. Solo std (sin macros).

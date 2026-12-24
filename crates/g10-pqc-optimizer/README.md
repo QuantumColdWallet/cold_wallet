@@ -333,6 +333,44 @@ Siguiente cuello de botella: Fase 2 (elegir y medir TALUS o
 qp-rusty-crystals-hdwallet en G10; no usar lattice-hd-wallets para
 ML-DSA-87).
 
+### Plan 22-12-26 actualizado — prioridades 1–4 (TALUS, HD, tamaños Dovetail, fast-ml-dsa)
+
+Salidas reales en `evidence/` (detalle en
+`resultados cold_wallet_points_G10_prioridades_1-4.md`):
+
+- **TALUS-MPC ML-DSA-87** (`talus-layer/` → `g10_talus_bench`, vendor
+  `vendor/talus-{core,mpc}`, commit `0df74b8`, Apache-2.0): 3-de-5 en 2 vCPU;
+  firma online media **4,382 ms** (p50 4,208; p95 5,154; rango 4,067–5,267),
+  keygen 1 340,97 ms, preprocesamiento **100 551 ms** (1 intento BCC); pk
+  2 592 B, firma 4 627 B; verificada por `ml-dsa 0.1.3` independiente y
+  mensaje alterado rechazado. Falsador MPC ≤50 ms: **PASA**. `talus-tee` no
+  existe en el repo publicado; TEE no medible. El cuello real es el
+  preprocesamiento offline (54–101 s por entrada en 2 vCPU).
+- **Capa HD ML-DSA-87** (`hd-layer/` → `g10_hd_integration`, `vendor/qp-*`
+  de `qp-rusty-crystals-hdwallet 4.1.1`): una semilla BIP-39 → BTC/ETH/SOL
+  (`m/44'/0'/0'/0'/0'`, `m/44'/60'/0'/0'/0'`, `m/44'/501'/0'/0'/0'`),
+  pk 2 592 B, firma 4 627 B, `verify_qp=true`, verificación independiente
+  `fips204 0.5.2=true`, `deterministic=true`; ~18 ms/cadena. El crate
+  publicado fija `serde=1.0.228`, `thiserror=2.0.18`, etc.; añadirlo al
+  `Cargo.toml` principal forzaba downgrade global y recompilar
+  `dovetail-proof-prover` (~35 min), por eso la capa es un workspace propio
+  con el vendorizado de pines relajados (solo `Cargo.toml`; código intacto).
+- **Tamaños Dovetail reales** (`g10_dovetail_sizes.json`, `--n 256|512|1024`):
+  prueba **108 136 B** (256), **109 681 B** (512), **109 612 B** (1024),
+  **113 080 B** (8 192), todas `verified=true`. Corrige el plan: 4 627 B es
+  el tamaño de una firma ML-DSA-87, no de la prueba Dovetail; la prueba es
+  ~108–113 KB total. 256 firmas ocupan 108 KB (<2 MB; ~6,92 M gas de
+  calldata a 64 gas/B), así que Dovetail es viable on-chain en Ethereum
+  para lotes pequeños/medianos; el patrón recomendado sigue siendo digest
+  G10PQC1 de 39 B on-chain + prueba completa en recibo/capa de datos.
+- **fast-ml-dsa 0.1.1** (`sign-layer/` → `g10_sign_individual`, commit
+  `d39b757`): ML-DSA-87 con AVX2 local (sin AVX-512): keygen 459,8 µs,
+  firma caliente **181,4 µs**, firma fría **703,1 µs**, verify 422,3 µs;
+  verificada por `ml-dsa 0.1.3` independiente; umbral firma ≤1 ms:
+  **PASA**.
+- Prioridad 5 (T como identidad [C]) se mantiene documentada; prioridad 6
+  (RutticeQCD/GEM+CSM) no ejecutada.
+
 ## Límites conocidos
 
 - Los adaptadores PQC son estimadores paramétricos en modo simulación:

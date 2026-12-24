@@ -1,0 +1,63 @@
+{
+  "plan": "ACTUALIZACION 22-12-26 prioridad 3",
+  "implementation": "dovetail 1.0.0 (a16z/dovetail @ fe0def4, ePrint 2026/3543), ML-DSA-87 real, 2 vCPU",
+  "rows": [
+    {
+      "signers": 256,
+      "distinct_keys": 256,
+      "proof_bytes": 108136,
+      "bytes_per_signature": 422.4062,
+      "compression_ratio": 10.95,
+      "prove_secs": 5.1144,
+      "verify_secs": 0.1393,
+      "keygen_sign_secs": 0.5358,
+      "verified": true,
+      "calldata_gas_at_64_gas_per_byte": 6920704,
+      "fits_ethereum_calldata_under_30M_gas": true,
+      "fits_plan_2MB_threshold": true
+    },
+    {
+      "signers": 512,
+      "distinct_keys": 512,
+      "proof_bytes": 109681,
+      "bytes_per_signature": 214.2207,
+      "compression_ratio": 21.6,
+      "prove_secs": 8.0955,
+      "verify_secs": 0.1893,
+      "keygen_sign_secs": 1.0198,
+      "verified": true,
+      "calldata_gas_at_64_gas_per_byte": 7019584,
+      "fits_ethereum_calldata_under_30M_gas": true,
+      "fits_plan_2MB_threshold": true
+    },
+    {
+      "signers": 1024,
+      "distinct_keys": 1024,
+      "proof_bytes": 109612,
+      "bytes_per_signature": 107.043,
+      "compression_ratio": 43.23,
+      "prove_secs": 7.8619,
+      "verify_secs": 0.3249,
+      "keygen_sign_secs": 1.9942,
+      "verified": true,
+      "calldata_gas_at_64_gas_per_byte": 7015168,
+      "fits_ethereum_calldata_under_30M_gas": true,
+      "fits_plan_2MB_threshold": true
+    },
+    {
+      "signers": 8192,
+      "distinct_keys": 8192,
+      "proof_bytes": 113080,
+      "bytes_per_signature": 13.8037,
+      "compression_ratio": 335.2,
+      "prove_secs": 43.4887,
+      "verify_secs": 2.7755,
+      "keygen_sign_secs": 16.3315,
+      "verified": true,
+      "calldata_gas_at_64_gas_per_byte": 7237120,
+      "fits_ethereum_calldata_under_30M_gas": true,
+      "fits_plan_2MB_threshold": true
+    }
+  ],
+  "conclusion": "La prueba Dovetail es de ~108-113 KB en total para 256..8192 firmas (no 4.6 KB por firma). 4627 B es el tamano de una firma ML-DSA-87 FIPS 204, no la prueba agregada. El lote de 256 ocupa 108136 B (<2 MB y ~6.9M gas de calldata), asi que Dovetail cabe on-chain en Ethereum para lotes pequenos; para lotes grandes el patron correcto es digest G10PQC1 de 39 B on-chain + prueba completa off-chain."
+}
