@@ -80,7 +80,66 @@ Script local: `scripts/audit_v2_checks.sh`.
 
 ## Commit de auditoría
 
-- Tag candidato: **`v2-audit-candidate`** (se crea al cerrar la secuencia;
-  resolver el commit exacto con `git rev-parse v2-audit-candidate^{commit}`).
+- Tag: **`v2-audit-candidate`** = commit
+  **`c0c4968dcbb884332542bab04ee4db021d207cbc`** (inmutable; verificado
+  en remoto `refs/tags/v2-audit-candidate`).
+- `Cargo.lock` en ese commit:
+  `sha256 = 234f9091cab3044932ea491030d156cd7919a9dae91804b7543545883a46070f`.
+- `tests/vectors/g10pqc2_btc_vector.json`:
+  `sha256 = 34238344353a3cd1ae8617e08ed8f0d6f6dfe0d7ebdd6d25d7062d53992b774c`.
+- Fecha de congelación: 2026-12-24.
+- Cualquier cambio posterior en los ficheros en alcance `.rs` requiere nueva
+  auditoría. Los cambios de metadatos del documento de alcance no modifican
+  el código y se etiquetan aparte (`v2-audit-candidate-r2`, solo docs).
+
+## Reproducibilidad del build (entorno auditor)
+
+Comando de auditoría (target `x86_64-unknown-linux-gnu`, rustc 1.99.1):
+
+```bash
+cargo build --locked --release \
+  --bin g10_pqc_tx_v2 --bin g10_btc_batch_v2 --bin g10_verify_binding_v2
+sha256sum target/release/g10_pqc_tx_v2 \
+          target/release/g10_btc_batch_v2 \
+          target/release/g10_verify_binding_v2
+```
+
+Notas de reproducibilidad:
+
+- El build `--locked` en debug se verificó en esta máquina (2 vCPU, 7 GB);
+  el build `--release` con `lto = true` no se ejecutó aquí por tiempo/RAM y
+  queda para el entorno del auditor. El `Cargo.lock` fijado arriba debe
+  usarse sin cambios.
+- Si el target del auditor no es `x86_64-unknown-linux-gnu`, documentar la
+  diferencia y los hashes obtenidos; los hashes de binarios no son
+  comparables entre targets.
+- `rustc` de referencia: `1.99.1 (58cf8f9c3 2026-10-13)`; el shell interactivo
+  de esta máquina reporta `stable 1.100.1`, por lo que el auditor debe fijar
+  explícitamente el toolchain 1.99.1 para comparar.
+
+## Preguntas abiertas del auditor (respuestas)
+
+1. **¿Validación semántica de `network`/`fee_unit` redundante con la
+   criptográfica?** En v2 ambos campos están dentro del mensaje canónico
+   firmado (`network_id` u16, `fee_unit_code` u8) y además se validan contra
+   la tabla de registro (`validate_registry`); la validación semántica no
+   sustituye a la firma, la refuerza. Un cambio de red o unidad cambia el
+   mensaje y rompe firma y digest.
+2. **¿Robustez ante campos extra o faltantes?** Campos faltantes requeridos
+   fallan al deserializar (`serde`); campos extra desconocidos en el JSON
+   son ignorados actualmente por `serde` (no `deny_unknown_fields`), por lo
+   que no invalidan el recibo. Los 21 casos cubren manipulaciones, no
+   campos extra. Si el auditor exige rechazo estricto de campos extra, es
+   un delta fix posterior a `c0c4968` (añadir `#[serde(deny_unknown_fields)]`
+   o parser canónico estricto) y requiere nueva auditoría/delta-review.
+3. **¿RBF en BTC v2 cubierto?** `g10_btc_batch_v2` sí marca todas las
+   entradas con `sequence = 0xfffffffd` (BIP125 opt-in RBF); la tx v2
+   `a9e0937a…` confirmada en bloque **168192** tiene `vin[0].sequence =
+   0xfffffffd`. No existe aún un comando de reemplazo en v2; el flujo
+   completo de reemplazo (original → reemplazo → confirmación) está validado
+   en v1 con `g10_btc_rbf_replace` (`2073239a…` → `b5858565…`, bloque
+   168165). Si el auditor lo considera crítico para v2, es candidato
+   post-auditoría.
+
 - Cualquier cambio posterior en los ficheros en alcance requiere nueva
   auditoría y nuevo tag.
