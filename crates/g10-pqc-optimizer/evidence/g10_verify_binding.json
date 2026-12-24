@@ -1,0 +1,85 @@
+{
+  "all_ok": true,
+  "all_rejected": true,
+  "casos": [
+    {
+      "caso": "chain",
+      "error": "el mensaje del recibo no coincide con los metadatos declarados",
+      "rechazado": true
+    },
+    {
+      "caso": "from",
+      "error": "el mensaje del recibo no coincide con los metadatos declarados",
+      "rechazado": true
+    },
+    {
+      "caso": "to",
+      "error": "el mensaje del recibo no coincide con los metadatos declarados",
+      "rechazado": true
+    },
+    {
+      "caso": "amount",
+      "error": "el mensaje del recibo no coincide con los metadatos declarados",
+      "rechazado": true
+    },
+    {
+      "caso": "fee",
+      "error": "el mensaje del recibo no coincide con los metadatos declarados",
+      "rechazado": true
+    },
+    {
+      "caso": "timestamp_unix",
+      "error": "el mensaje del recibo no coincide con los metadatos declarados",
+      "rechazado": true
+    },
+    {
+      "caso": "network",
+      "error": "network 'ethereum-sepolia' no corresponde a chain 'bitcoin'",
+      "rechazado": true
+    },
+    {
+      "caso": "fee_unit",
+      "error": "fee_unit 'wei' no corresponde a chain 'bitcoin' (esperado 'sat')",
+      "rechazado": true
+    },
+    {
+      "caso": "digest_hex",
+      "error": "digest_hex del recibo no coincide con el payload on-chain",
+      "rechazado": true
+    },
+    {
+      "caso": "payload_hex",
+      "error": "digest_hex del recibo no coincide con el payload on-chain",
+      "rechazado": true
+    },
+    {
+      "caso": "nonce_en_mensaje",
+      "error": "el digest on-chain no coincide con pk+firma+mensaje",
+      "rechazado": true
+    },
+    {
+      "caso": "mensaje_alterado",
+      "error": "nonce debe tener 8 bytes (16 hex)",
+      "rechazado": true
+    },
+    {
+      "caso": "ml_dsa87_verified",
+      "error": "la atestación se marcó como no verificada al crearse",
+      "rechazado": true
+    },
+    {
+      "caso": "firma",
+      "error": "el digest on-chain no coincide con pk+firma+mensaje",
+      "rechazado": true
+    },
+    {
+      "caso": "pubkey",
+      "error": "el digest on-chain no coincide con pk+firma+mensaje",
+      "rechazado": true
+    }
+  ],
+  "error_original": null,
+  "generador": "g10_verify_binding",
+  "total_casos": 15,
+  "valida_original": true
+}

@@ -165,12 +165,106 @@ pub fn build_attestation(
     }
 }
 
+/// Extrae y valida el nonce (8 B) del mensaje canónico. Exige que el
+/// mensaje tenga exactamente el formato
+/// `G10PQC1|chain=...|from=...|to=...|amount=...|fee=...|ts=...|nonce=<16 hex>`.
+fn parse_canonical_message(message: &str) -> Result<[u8; 8], String> {
+    let parts: Vec<&str> = message.split('|').collect();
+    if parts.len() != 8 || parts[0] != "G10PQC1" {
+        return Err("mensaje canónico mal formado".to_string());
+    }
+    let chain = parts[1]
+        .strip_prefix("chain=")
+        .ok_or_else(|| "mensaje sin chain=".to_string())?;
+    let from = parts[2]
+        .strip_prefix("from=")
+        .ok_or_else(|| "mensaje sin from=".to_string())?;
+    let to = parts[3]
+        .strip_prefix("to=")
+        .ok_or_else(|| "mensaje sin to=".to_string())?;
+    let amount: u64 = parts[4]
+        .strip_prefix("amount=")
+        .ok_or_else(|| "mensaje sin amount=".to_string())?
+        .parse()
+        .map_err(|e| format!("amount inválido: {e}"))?;
+    let fee: u64 = parts[5]
+        .strip_prefix("fee=")
+        .ok_or_else(|| "mensaje sin fee=".to_string())?
+        .parse()
+        .map_err(|e| format!("fee inválido: {e}"))?;
+    let timestamp_unix: u64 = parts[6]
+        .strip_prefix("ts=")
+        .ok_or_else(|| "mensaje sin ts=".to_string())?
+        .parse()
+        .map_err(|e| format!("ts inválido: {e}"))?;
+    let nonce_hex = parts[7]
+        .strip_prefix("nonce=")
+        .ok_or_else(|| "mensaje sin nonce=".to_string())?;
+    if nonce_hex.len() != 16 {
+        return Err("nonce debe tener 8 bytes (16 hex)".to_string());
+    }
+    let nonce_bytes = hex::decode(nonce_hex).map_err(|e| format!("nonce hex: {e}"))?;
+    let mut nonce = [0u8; 8];
+    nonce.copy_from_slice(&nonce_bytes);
+    if canonical_message(chain, from, to, amount, fee, timestamp_unix, &nonce) != message {
+        return Err("mensaje canónico no normalizado".to_string());
+    }
+    Ok(nonce)
+}
+
 /// Verifica una atestación desde el recibo: recompone el payload, recalcula el
-/// digest y verifica la firma ML-DSA-87 con la pubkey del recibo.
+/// digest, ata el mensaje a los metadatos declarados y verifica la firma
+/// ML-DSA-87 con la pubkey del recibo.
 pub fn verify_attestation(att: &Attestation) -> Result<(), String> {
     let payload = hex::decode(&att.payload_hex).map_err(|e| format!("payload hex: {e}"))?;
     let digest = decode_payload(&payload)
         .ok_or_else(|| "payload sin etiqueta G10PQC1 o longitud incorrecta".to_string())?;
+    let digest_declared = hex::decode(&att.digest_hex).map_err(|e| format!("digest hex: {e}"))?;
+    if digest_declared.as_slice() != digest {
+        return Err("digest_hex del recibo no coincide con el payload on-chain".to_string());
+    }
+
+    // Ata los metadatos declarados al mensaje firmado: no basta con que la
+    // firma verifique el mensaje; el mensaje debe ser exactamente el canónico
+    // construido con chain/from/to/amount/fee/ts/nonce del recibo.
+    let nonce = parse_canonical_message(&att.message)?;
+    let canonical = canonical_message(
+        &att.chain,
+        &att.from,
+        &att.to,
+        att.amount,
+        att.fee,
+        att.timestamp_unix,
+        &nonce,
+    );
+    if canonical != att.message {
+        return Err("el mensaje del recibo no coincide con los metadatos declarados".to_string());
+    }
+    let expected_unit = match att.chain.as_str() {
+        "bitcoin" => "sat",
+        "ethereum" => "wei",
+        "solana" => "lamports",
+        _ => return Err(format!("chain desconocida en el recibo: {}", att.chain)),
+    };
+    if att.fee_unit != expected_unit {
+        return Err(format!(
+            "fee_unit '{}' no corresponde a chain '{}' (esperado '{}')",
+            att.fee_unit, att.chain, expected_unit
+        ));
+    }
+    let expected_network = match att.chain.as_str() {
+        "bitcoin" => "bitcoin-",
+        "ethereum" => "ethereum-",
+        "solana" => "solana-",
+        _ => unreachable!(),
+    };
+    if !att.network.starts_with(expected_network) {
+        return Err(format!(
+            "network '{}' no corresponde a chain '{}'",
+            att.network, att.chain
+        ));
+    }
+
     let pubkey = hex::decode(&att.ml_dsa87_pubkey_hex).map_err(|e| format!("pubkey hex: {e}"))?;
     let signature =
         hex::decode(&att.ml_dsa87_signature_hex).map_err(|e| format!("firma hex: {e}"))?;
@@ -253,6 +347,57 @@ mod tests {
         sig[0] ^= 0x01;
         tampered.ml_dsa87_signature_hex = hex::encode(sig);
         assert!(verify_attestation(&tampered).is_err());
+    }
+
+    #[test]
+    fn attestation_binds_metadata_to_message() {
+        let pq = test_keypair();
+        let att = build_attestation(
+            &pq,
+            "bitcoin",
+            "bitcoin-testnet4",
+            "tb1qfrom",
+            "tb1qto",
+            99_839,
+            161,
+            "sat",
+            1_797_991_000,
+            &[1, 2, 3, 4, 5, 6, 7, 8],
+            false,
+        );
+        verify_attestation(&att).expect("atestación válida");
+
+        type Tamper = fn(&mut Attestation);
+        let cases: [(&str, Tamper); 12] = [
+            ("chain", |a| a.chain = "ethereum".into()),
+            ("from", |a| a.from = "tb1qother".into()),
+            ("to", |a| a.to = "tb1qother".into()),
+            ("amount", |a| a.amount += 1),
+            ("fee", |a| a.fee += 1),
+            ("timestamp_unix", |a| a.timestamp_unix += 1),
+            ("network", |a| a.network = "ethereum-sepolia".into()),
+            ("fee_unit", |a| a.fee_unit = "wei".into()),
+            ("digest_hex", |a| {
+                a.digest_hex.replace_range(..2, "ff");
+            }),
+            ("payload_hex", |a| {
+                a.payload_hex.replace_range(14..16, "ff");
+            }),
+            ("nonce_en_mensaje", |a| {
+                let last = a.message.pop().unwrap();
+                a.message.push(if last == '0' { '1' } else { '0' });
+            }),
+            ("ml_dsa87_verified", |a| a.ml_dsa87_verified = false),
+        ];
+        for (name, tamper) in cases {
+            let mut bad = att.clone();
+            tamper(&mut bad);
+            assert!(
+                verify_attestation(&bad).is_err(),
+                "manipular {} no debe verificar",
+                name
+            );
+        }
     }
 
     #[test]

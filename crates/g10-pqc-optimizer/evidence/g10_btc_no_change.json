@@ -1,0 +1,13 @@
+{
+  "tx_referencia": "d9793c1e8762869d07e41abd90a7ccf48db0bb74c3cb7edb6f94e02e1c2ccb92",
+  "weight_con_cambio_wu": 765,
+  "weight_sin_cambio_wu": 641,
+  "vsize_sin_cambio_vb": 161,
+  "utxo_estandar_minimo_sat": 294,
+  "fee_sin_cambio_sat": 294,
+  "fee_por_firma_sat": 147.0,
+  "fee_batch2_con_cambio_por_firma_sat": 96.0,
+  "conclusion": "descartar: 147 sat/firma (294 sat / 2) > 96 sat/firma; el UTXO mínimo estándar de 294 sat se consume como fee al no haber cambio",
+  "broadcast": false,
+  "motivo_no_broadcast": "crear el UTXO de 294 sat cuesta una tx extra y el resultado por firma es peor que el batch2 con cambio"
+}

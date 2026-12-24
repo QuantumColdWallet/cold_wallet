@@ -4,6 +4,22 @@ Todos los cambios notables de este proyecto se documentan aquí.
 Formato basado en [Keep a Changelog](https://keepachangelog.com/);
 versionado [SemVer](https://semver.org/).
 
+## [Sin publicar] — 2026-12-24 (v11: vinculación de metadatos)
+
+- `verify_attestation` ahora ata el mensaje firmado a los metadatos
+  declarados: parsea el mensaje canónico (`chain/from/to/amount/fee/ts/nonce`),
+  exige que coincida exactamente con los campos del recibo, valida
+  `digest_hex`, `fee_unit` y la correspondencia `chain`/`network`, y solo
+  entonces verifica pk+firma+digest. Cualquier alteración de metadatos se
+  rechaza.
+- Nuevo bin `g10_verify_binding`: 15 casos de manipulación (chain, from, to,
+  amount, fee, timestamp, network, fee_unit, digest_hex, payload_hex, nonce
+  en mensaje, mensaje, flag, firma, pubkey) → `all_ok=true`; evidencia
+  `evidence/g10_verify_binding.json`.
+- Test unitario `attestation_binds_metadata_to_message`; test del módulo:
+  6/6; clippy `-D warnings` limpio en `g10_verify_binding`, `g10_btc_batch`
+  y `g10_pqc_tx`. `README.md` documenta la verificación en dos pasos.
+
 ## [Sin publicar] — 2026-12-24 (v10 testnets)
 
 - **BTC testnet4**: batch2 `3b829e7d…` confirmada bloque 168135 (192 sat,

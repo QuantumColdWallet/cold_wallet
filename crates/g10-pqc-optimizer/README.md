@@ -45,6 +45,34 @@ crates/g10-pqc-optimizer/
 └── tests/falsifiers.rs  pruebas de integración de la API pública
 ```
 
+## Verificación en dos pasos de un recibo G10PQC1
+
+La atestación híbrida se verifica sin confiar en el software que la emitió:
+
+1. **Compromiso on-chain.** Localizar en los datos de la tx nativa el payload
+   `G10PQC1` (39 B binario: tag de 7 B + digest de 32 B; o 72 B ASCII
+   `G10PQC1:<64 hex>` en el memo de Solana) y extraer el digest. Recalcular
+   `SHA-256("G10PQC1-attestation-v1" || pk || firma || mensaje)` con los bytes
+   del recibo y comprobar que coincide byte a byte.
+2. **Recibo y firma ML-DSA-87.** Leer `message`, construir el mensaje canónico
+   `G10PQC1|chain=…|from=…|to=…|amount=…|fee=…|ts=…|nonce=<16 hex>` con los
+   metadatos del recibo y el nonce extraído del propio mensaje; exigir que
+   ambos coincidan exactamente (una alteración de `chain`, `from`, `to`,
+   `amount`, `fee`, `ts` o `nonce` invalida el recibo aunque la firma original
+   siga siendo válida para el mensaje viejo). Comprobar `digest_hex`, que
+   `fee_unit` sea `sat`/`wei`/`lamports` según la cadena, que `network`
+   corresponda a la cadena y verificar `ml_dsa87_signature_hex` sobre
+   `message` con `ml_dsa87_pubkey_hex` (ML-DSA-87: `ml-dsa 0.1.3` y
+   `fips204 0.5.2`).
+
+`g10_verify_binding` construye una atestación válida, la verifica y ejecuta
+una batería de manipulaciones de metadatos; todas deben ser rechazadas
+(`all_ok=true`):
+
+```bash
+cargo run --bin g10_verify_binding -- --json evidence/g10_verify_binding.json
+```
+
 ## Comandos
 
 ```bash
