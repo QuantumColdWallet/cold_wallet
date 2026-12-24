@@ -271,7 +271,25 @@ los hallazgos de la verificación de código (ronda de revisión):
 6. Auditoría externa y ventana de migración 2027; G10PQC2 no sustituye esa
    auditoría ni la revisión de criptografía de la cartera.
 
-## 10. Criterios de aceptación para la implementación futura
+## 11. Error codes y estabilidad
+
+`VerificationError` (`src/attest_v2.rs`) tiene 17 variantes con códigos
+estables 1..17 (ver tabla completa y mapa de los 21 casos en
+`docs/AUDIT_SCOPE.md`). Regla de compatibilidad: los códigos no se
+renumeran; cualquier variante nueva se añade con código >= 18. Varios casos
+de manipulación pueden compartir código cuando una comprobación anterior los
+rechaza; el orden de verificación de §6 es parte del contrato.
+
+## 12. Recibo JSON no autoritativo
+
+El recibo JSON es transporte, no fuente de verdad. `AttestationV2` y
+`DisplayV2` usan `#[serde(deny_unknown_fields)]` (rechazan campos extra como
+`"verified"`, `"ml_dsa87_verified"` o `"trusted"`) y los campos requeridos
+faltantes fallan al deserializar. Aun así, cualquier consumidor debe:
+(1) obtener el payload de la cadena y verificarlo, (2) recalcular digest y
+(3) verificar la firma ML-DSA-87; nunca confiar en un booleano del JSON.
+
+## 13. Criterios de aceptación para la implementación futura
 
 - [ ] Módulo `attest_v2` con serializador/parser único y rechazo de toda
       forma no canónica.

@@ -176,8 +176,8 @@ pub fn multi_hop_round(
         }
     }
     let mut levels_with_signers = std::collections::BTreeSet::new();
-    for v in 0..N_VERTICES {
-        if subtree_has_signers[v] && tree.depth[v] < u32::MAX {
+    for (v, has_signers) in subtree_has_signers.iter().enumerate() {
+        if *has_signers && tree.depth[v] < u32::MAX {
             levels_with_signers.insert(tree.depth[v]);
         }
     }

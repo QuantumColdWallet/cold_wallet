@@ -132,7 +132,9 @@
   ],
   "error_code_original": 0,
   "error_original": null,
+  "extra_field_rejected": true,
   "generador": "g10_verify_binding_v2",
+  "missing_field_rejected": true,
   "nombres": {
     "chain_bitcoin": "bitcoin",
     "fee_unit_sat": "sat",

@@ -448,6 +448,7 @@ pub fn decode_payload(payload: &[u8]) -> Option<[u8; DIGEST_BYTES]> {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(deny_unknown_fields)]
 pub struct DisplayV2 {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub chain: Option<String>,
@@ -458,6 +459,7 @@ pub struct DisplayV2 {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct AttestationV2 {
     pub schema: String,
     pub format_version: u8,
@@ -787,6 +789,38 @@ mod tests {
         assert_eq!(
             v["expected_digest_hex"],
             "7e58bb7cb287e6bb9fa686513acd121848ed1285ae952f0f359cb93998a0eb05"
+        );
+    }
+
+    #[test]
+    fn unknown_or_missing_json_fields_rejected() {
+        let pq = DilithiumKeyPair::from_seed(&[7u8; 48]);
+        let att = build_attestation_v2(
+            &pq,
+            CHAIN_BITCOIN,
+            0,
+            UNIT_SAT,
+            &p2wpkh(0x11),
+            &p2wpkh(0x22),
+            100_000,
+            200,
+            1_800_000_000,
+            [0x42u8; 32],
+            false,
+        )
+        .expect("att");
+        let mut value = serde_json::to_value(&att).expect("json");
+        value["verified"] = serde_json::json!(true);
+        assert!(
+            serde_json::from_value::<AttestationV2>(value).is_err(),
+            "campo extra 'verified' debe ser rechazado por deny_unknown_fields"
+        );
+        let mut value = serde_json::to_value(&att).expect("json");
+        let obj = value.as_object_mut().expect("objeto");
+        obj.remove("fee");
+        assert!(
+            serde_json::from_value::<AttestationV2>(value).is_err(),
+            "campo requerido faltante debe fallar al deserializar"
         );
     }
 

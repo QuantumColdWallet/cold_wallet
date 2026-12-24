@@ -105,6 +105,23 @@ fn main() {
         Ok(_) => (0u32, None),
         Err(e) => (e.code(), Some(e.to_string())),
     };
+    // G3: campos extra o faltantes en el JSON del recibo deben fallar al deserializar.
+    let extra_field_rejected = match serde_json::to_value(&good) {
+        Ok(mut value) => {
+            value["verified"] = json!(true);
+            serde_json::from_value::<AttestationV2>(value).is_err()
+        }
+        Err(_) => false,
+    };
+    let missing_field_rejected = match serde_json::to_value(&good) {
+        Ok(mut value) => {
+            if let Some(obj) = value.as_object_mut() {
+                obj.remove("fee");
+            }
+            serde_json::from_value::<AttestationV2>(value).is_err()
+        }
+        Err(_) => false,
+    };
 
     let mut cases: Vec<(&str, AttestationV2)> = Vec::new();
     let mut add = |name: &'static str, f: &dyn Fn(&mut AttestationV2)| {
@@ -221,10 +238,18 @@ fn main() {
         "valida_original": valid_ok,
         "error_code_original": valid_code,
         "error_original": valid_err,
+        "extra_field_rejected": extra_field_rejected,
+        "missing_field_rejected": missing_field_rejected,
         "casos": results,
         "total_casos": cases.len(),
         "all_rejected": all_rejected,
-        "all_ok": vector_ok && registry_ok && ascii_ok && valid_ok && all_rejected,
+        "all_ok": vector_ok
+            && registry_ok
+            && ascii_ok
+            && valid_ok
+            && extra_field_rejected
+            && missing_field_rejected
+            && all_rejected,
         "nombres": {
             "chain_bitcoin": g10_pqc_optimizer::attest_v2::chain_name(CHAIN_BITCOIN),
             "network_bitcoin_mainnet": network_name(CHAIN_BITCOIN, 0),
