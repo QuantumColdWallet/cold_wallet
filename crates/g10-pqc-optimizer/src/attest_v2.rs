@@ -4,10 +4,13 @@
 //! Diseño normativo: `docs/G10PQC2.md`. Este módulo implementa el mensaje,
 //! el digest, el payload on-chain (39 B binario o 72 B ASCII) y la
 //! verificación del recibo, con verificación dual ML-DSA-87
-//! (`ml-dsa 0.1.3` vía `quantum-wallet` + `fips204 0.5.2`).
+//! (`ml-dsa 0.1.3` + `fips204 0.5.2`).
+
+#![deny(clippy::unwrap_used, clippy::expect_used)]
 
 use fips204::traits::{SerDes as _, Verifier as _};
-use quantum_wallet::dilithium::{verify_detached, DilithiumKeyPair};
+use ml_dsa::{signature::Verifier as _, EncodedVerifyingKey, MlDsa87, Signature, VerifyingKey};
+use quantum_wallet::dilithium::DilithiumKeyPair;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
@@ -29,24 +32,141 @@ pub const UNIT_SAT: u8 = 0;
 pub const UNIT_WEI: u8 = 1;
 pub const UNIT_LAMPORTS: u8 = 2;
 
+/// Error estructurado de G10PQC2 con código numérico estable para auditoría.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum VerificationError {
+    WrongSchema(String),
+    UnsupportedFormatVersion(u8),
+    UnknownChainId(u8),
+    UnknownNetworkId(u16),
+    FeeUnitMismatch(u8),
+    InvalidAddressBytes(String),
+    NonceInvalidLength(usize),
+    InvalidEncoding(String),
+    AmountOutOfRange(String),
+    FeeOutOfRange(String),
+    MessageReconstructionMismatch,
+    PayloadInvalid,
+    PayloadDigestMismatch,
+    PubkeyInvalid(String),
+    SignatureInvalid,
+    SignatureDisagreement,
+    DisplayMismatch(String),
+}
+
+impl VerificationError {
+    /// Código numérico estable (no cambiar entre versiones de auditoría).
+    pub fn code(&self) -> u32 {
+        match self {
+            VerificationError::WrongSchema(_) => 1,
+            VerificationError::UnsupportedFormatVersion(_) => 2,
+            VerificationError::UnknownChainId(_) => 3,
+            VerificationError::UnknownNetworkId(_) => 4,
+            VerificationError::FeeUnitMismatch(_) => 5,
+            VerificationError::InvalidAddressBytes(_) => 6,
+            VerificationError::NonceInvalidLength(_) => 7,
+            VerificationError::InvalidEncoding(_) => 8,
+            VerificationError::AmountOutOfRange(_) => 9,
+            VerificationError::FeeOutOfRange(_) => 10,
+            VerificationError::MessageReconstructionMismatch => 11,
+            VerificationError::PayloadInvalid => 12,
+            VerificationError::PayloadDigestMismatch => 13,
+            VerificationError::PubkeyInvalid(_) => 14,
+            VerificationError::SignatureInvalid => 15,
+            VerificationError::SignatureDisagreement => 16,
+            VerificationError::DisplayMismatch(_) => 17,
+        }
+    }
+}
+
+impl std::fmt::Display for VerificationError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            VerificationError::WrongSchema(s) => {
+                write!(f, "wrong schema: expected G10PQC2, got {s}")
+            }
+            VerificationError::UnsupportedFormatVersion(v) => {
+                write!(f, "unsupported format version: {v}")
+            }
+            VerificationError::UnknownChainId(c) => write!(f, "unknown chain id: {c}"),
+            VerificationError::UnknownNetworkId(n) => write!(f, "unknown network id: {n}"),
+            VerificationError::FeeUnitMismatch(u) => write!(f, "fee unit mismatch: {u}"),
+            VerificationError::InvalidAddressBytes(s) => write!(f, "invalid address bytes: {s}"),
+            VerificationError::NonceInvalidLength(n) => write!(f, "invalid nonce length: {n}"),
+            VerificationError::InvalidEncoding(s) => write!(f, "invalid encoding: {s}"),
+            VerificationError::AmountOutOfRange(s) => write!(f, "amount out of range: {s}"),
+            VerificationError::FeeOutOfRange(s) => write!(f, "fee out of range: {s}"),
+            VerificationError::MessageReconstructionMismatch => {
+                write!(f, "message reconstruction mismatch")
+            }
+            VerificationError::PayloadInvalid => write!(f, "invalid G10PQC2 payload"),
+            VerificationError::PayloadDigestMismatch => write!(f, "payload digest mismatch"),
+            VerificationError::PubkeyInvalid(s) => write!(f, "invalid pubkey: {s}"),
+            VerificationError::SignatureInvalid => write!(f, "signature invalid"),
+            VerificationError::SignatureDisagreement => {
+                write!(f, "signature verification disagreement")
+            }
+            VerificationError::DisplayMismatch(s) => write!(f, "display mismatch: {s}"),
+        }
+    }
+}
+
+impl std::error::Error for VerificationError {}
+
+/// Resultado de una verificación G10PQC2 válida.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VerifiedV2 {
+    pub chain_id: u8,
+    pub network_id: u16,
+    pub fee_unit_code: u8,
+    pub amount: u128,
+    pub fee: u128,
+    pub payload_digest: [u8; DIGEST_BYTES],
+}
+
+/// Rango máximo de amount/fee por cadena (D12).
+pub fn max_amount(chain_id: u8) -> Result<u128, VerificationError> {
+    match chain_id {
+        CHAIN_BITCOIN => Ok(21_000_000u128 * 100_000_000u128),
+        CHAIN_ETHEREUM => Ok(u128::MAX),
+        CHAIN_SOLANA => Ok(u128::from(u64::MAX)),
+        _ => Err(VerificationError::UnknownChainId(chain_id)),
+    }
+}
+
+fn validate_amounts(chain_id: u8, amount: u128, fee: u128) -> Result<(), VerificationError> {
+    let max = max_amount(chain_id)?;
+    if amount > max {
+        return Err(VerificationError::AmountOutOfRange(format!(
+            "{amount} > {max} para chain {chain_id}"
+        )));
+    }
+    if fee > max {
+        return Err(VerificationError::FeeOutOfRange(format!(
+            "{fee} > {max} para chain {chain_id}"
+        )));
+    }
+    Ok(())
+}
+
 /// Valida la combinación `chain_id` / `network_id` / `fee_unit_code` contra
 /// el registro normativo de `docs/G10PQC2.md` §3.
-pub fn validate_registry(chain_id: u8, network_id: u16, fee_unit_code: u8) -> Result<(), String> {
+pub fn validate_registry(
+    chain_id: u8,
+    network_id: u16,
+    fee_unit_code: u8,
+) -> Result<(), VerificationError> {
     let (networks, unit): (&[u16], u8) = match chain_id {
         CHAIN_BITCOIN => (&[0, 1, 2, 3], UNIT_SAT),
         CHAIN_ETHEREUM => (&[0, 1, 2], UNIT_WEI),
         CHAIN_SOLANA => (&[0, 1, 2, 3], UNIT_LAMPORTS),
-        _ => return Err(format!("chain_id desconocido: {chain_id}")),
+        _ => return Err(VerificationError::UnknownChainId(chain_id)),
     };
     if !networks.contains(&network_id) {
-        return Err(format!(
-            "network_id {network_id} no pertenece a chain_id {chain_id}"
-        ));
+        return Err(VerificationError::UnknownNetworkId(network_id));
     }
     if fee_unit_code != unit {
-        return Err(format!(
-            "fee_unit_code {fee_unit_code} no corresponde a chain_id {chain_id} (esperado {unit})"
-        ));
+        return Err(VerificationError::FeeUnitMismatch(fee_unit_code));
     }
     Ok(())
 }
@@ -87,7 +207,7 @@ pub fn fee_unit_name(code: u8) -> Option<&'static str> {
 }
 
 /// Longitud y forma de los bytes nativos de dirección/script por cadena.
-pub fn validate_address_bytes(chain_id: u8, bytes: &[u8]) -> Result<(), String> {
+pub fn validate_address_bytes(chain_id: u8, bytes: &[u8]) -> Result<(), VerificationError> {
     match chain_id {
         CHAIN_BITCOIN => {
             let ok = match bytes {
@@ -98,20 +218,26 @@ pub fn validate_address_bytes(chain_id: u8, bytes: &[u8]) -> Result<(), String> 
                 _ => false,
             };
             if !ok {
-                return Err("from/to de Bitcoin no son un scriptPubKey soportado".into());
+                return Err(VerificationError::InvalidAddressBytes(
+                    "from/to de Bitcoin no son un scriptPubKey soportado".into(),
+                ));
             }
         }
         CHAIN_ETHEREUM => {
             if bytes.len() != 20 {
-                return Err("from/to de Ethereum deben tener 20 bytes".into());
+                return Err(VerificationError::InvalidAddressBytes(
+                    "from/to de Ethereum deben tener 20 bytes".into(),
+                ));
             }
         }
         CHAIN_SOLANA => {
             if bytes.len() != 32 {
-                return Err("from/to de Solana deben tener 32 bytes".into());
+                return Err(VerificationError::InvalidAddressBytes(
+                    "from/to de Solana deben tener 32 bytes".into(),
+                ));
             }
         }
-        other => return Err(format!("chain_id desconocido: {other}")),
+        other => return Err(VerificationError::UnknownChainId(other)),
     }
     Ok(())
 }
@@ -131,14 +257,15 @@ pub struct MessageV2 {
 }
 
 impl MessageV2 {
-    pub fn encode(&self) -> Result<Vec<u8>, String> {
+    pub fn encode(&self) -> Result<Vec<u8>, VerificationError> {
         validate_registry(self.chain_id, self.network_id, self.fee_unit_code)?;
         validate_address_bytes(self.chain_id, &self.from)?;
         validate_address_bytes(self.chain_id, &self.to)?;
-        let from_len =
-            u16::try_from(self.from.len()).map_err(|_| "from demasiado largo (u16)".to_string())?;
-        let to_len =
-            u16::try_from(self.to.len()).map_err(|_| "to demasiado largo (u16)".to_string())?;
+        validate_amounts(self.chain_id, self.amount, self.fee)?;
+        let from_len = u16::try_from(self.from.len())
+            .map_err(|_| VerificationError::InvalidEncoding("from demasiado largo (u16)".into()))?;
+        let to_len = u16::try_from(self.to.len())
+            .map_err(|_| VerificationError::InvalidEncoding("to demasiado largo (u16)".into()))?;
         let mut out = Vec::with_capacity(88 + self.from.len() + self.to.len());
         out.extend_from_slice(MAGIC);
         out.push(FORMAT_VERSION);
@@ -158,16 +285,21 @@ impl MessageV2 {
 
     /// Decodifica exigiendo forma canónica exacta: sin bytes extra, sin
     /// longitudes alternativas y con el registro válido.
-    pub fn decode(bytes: &[u8]) -> Result<Self, String> {
+    pub fn decode(bytes: &[u8]) -> Result<Self, VerificationError> {
+        let truncated = || VerificationError::InvalidEncoding("mensaje G10PQC2 truncado".into());
         if bytes.len() < 88 {
-            return Err("mensaje G10PQC2 demasiado corto".into());
+            return Err(VerificationError::InvalidEncoding(
+                "mensaje G10PQC2 demasiado corto".into(),
+            ));
         }
         if &bytes[..7] != MAGIC {
-            return Err("magic G10PQC2 ausente".into());
+            return Err(VerificationError::WrongSchema(
+                "magic ausente o no G10PQC2".into(),
+            ));
         }
         let version = bytes[7];
         if version != FORMAT_VERSION {
-            return Err(format!("format_version no soportada: {version}"));
+            return Err(VerificationError::UnsupportedFormatVersion(version));
         }
         let chain_id = bytes[8];
         let network_id = u16::from_be_bytes([bytes[9], bytes[10]]);
@@ -183,31 +315,33 @@ impl MessageV2 {
         let timestamp_unix = u64::from_be_bytes(t);
         let mut pos = 52usize;
         let from_len = u16::from_be_bytes([
-            *bytes.get(pos).ok_or("mensaje truncado en from_len")?,
-            *bytes.get(pos + 1).ok_or("mensaje truncado en from_len")?,
+            *bytes.get(pos).ok_or_else(truncated)?,
+            *bytes.get(pos + 1).ok_or_else(truncated)?,
         ]) as usize;
         pos += 2;
         let from = bytes
             .get(pos..pos + from_len)
-            .ok_or("mensaje truncado en from")?
+            .ok_or_else(|| VerificationError::InvalidEncoding("mensaje truncado en from".into()))?
             .to_vec();
         pos += from_len;
         let to_len = u16::from_be_bytes([
-            *bytes.get(pos).ok_or("mensaje truncado en to_len")?,
-            *bytes.get(pos + 1).ok_or("mensaje truncado en to_len")?,
+            *bytes.get(pos).ok_or_else(truncated)?,
+            *bytes.get(pos + 1).ok_or_else(truncated)?,
         ]) as usize;
         pos += 2;
         let to = bytes
             .get(pos..pos + to_len)
-            .ok_or("mensaje truncado en to")?
+            .ok_or_else(|| VerificationError::InvalidEncoding("mensaje truncado en to".into()))?
             .to_vec();
         pos += to_len;
-        let nonce_slice = bytes
-            .get(pos..pos + NONCE_BYTES)
-            .ok_or("mensaje truncado en nonce")?;
+        let nonce_slice = bytes.get(pos..pos + NONCE_BYTES).ok_or_else(|| {
+            VerificationError::InvalidEncoding("mensaje truncado en nonce".into())
+        })?;
         pos += NONCE_BYTES;
         if pos != bytes.len() {
-            return Err("mensaje con bytes extra".into());
+            return Err(VerificationError::InvalidEncoding(
+                "mensaje con bytes extra".into(),
+            ));
         }
         let mut nonce = [0u8; NONCE_BYTES];
         nonce.copy_from_slice(nonce_slice);
@@ -225,8 +359,11 @@ impl MessageV2 {
         validate_registry(msg.chain_id, msg.network_id, msg.fee_unit_code)?;
         validate_address_bytes(msg.chain_id, &msg.from)?;
         validate_address_bytes(msg.chain_id, &msg.to)?;
+        validate_amounts(msg.chain_id, msg.amount, msg.fee)?;
         if msg.encode()? != bytes {
-            return Err("mensaje no canónico".into());
+            return Err(VerificationError::InvalidEncoding(
+                "mensaje no canónico".into(),
+            ));
         }
         Ok(msg)
     }
@@ -237,19 +374,25 @@ pub fn attestation_digest(
     pk: &[u8],
     sig: &[u8],
     message: &[u8],
-) -> Result<[u8; DIGEST_BYTES], String> {
+) -> Result<[u8; DIGEST_BYTES], VerificationError> {
     if pk.len() != PK_BYTES {
-        return Err(format!("pk debe tener {PK_BYTES} B, tiene {}", pk.len()));
+        return Err(VerificationError::PubkeyInvalid(format!(
+            "pk debe tener {PK_BYTES} B, tiene {}",
+            pk.len()
+        )));
     }
     if sig.len() != SIG_BYTES {
-        return Err(format!(
+        return Err(VerificationError::InvalidEncoding(format!(
             "firma debe tener {SIG_BYTES} B, tiene {}",
             sig.len()
-        ));
+        )));
     }
-    let msg_len = u32::try_from(message.len()).map_err(|_| "mensaje > u32".to_string())?;
-    let pk_len = u16::try_from(pk.len()).map_err(|_| "pk > u16".to_string())?;
-    let sig_len = u16::try_from(sig.len()).map_err(|_| "firma > u16".to_string())?;
+    let msg_len = u32::try_from(message.len())
+        .map_err(|_| VerificationError::InvalidEncoding("mensaje > u32".into()))?;
+    let pk_len = u16::try_from(pk.len())
+        .map_err(|_| VerificationError::InvalidEncoding("pk > u16".into()))?;
+    let sig_len = u16::try_from(sig.len())
+        .map_err(|_| VerificationError::InvalidEncoding("firma > u16".into()))?;
     let mut hasher = Sha256::new();
     hasher.update(DIGEST_DOMAIN);
     hasher.update(pk_len.to_be_bytes());
@@ -336,24 +479,49 @@ pub struct AttestationV2 {
     pub display: Option<DisplayV2>,
 }
 
-fn decode_hex_lower(s: &str, field: &str) -> Result<Vec<u8>, String> {
+fn decode_hex_lower(s: &str, field: &str) -> Result<Vec<u8>, VerificationError> {
     if !s.len().is_multiple_of(2) || !is_lower_hex(s) {
-        return Err(format!("{field} debe ser hex minúsculas de longitud par"));
+        return Err(VerificationError::InvalidEncoding(format!(
+            "{field} debe ser hex minúsculas de longitud par"
+        )));
     }
-    hex::decode(s).map_err(|e| format!("{field} hex: {e}"))
+    hex::decode(s).map_err(|e| VerificationError::InvalidEncoding(format!("{field} hex: {e}")))
 }
 
-fn parse_canonical_u128(s: &str, field: &str) -> Result<u128, String> {
+fn parse_canonical_u128(s: &str, field: &str) -> Result<u128, VerificationError> {
     if s.is_empty() || !s.bytes().all(|b| b.is_ascii_digit()) {
-        return Err(format!("{field} no es decimal canónico"));
+        return Err(VerificationError::InvalidEncoding(format!(
+            "{field} no es decimal canónico"
+        )));
     }
     let v: u128 = s
         .parse()
-        .map_err(|e| format!("{field} fuera de u128: {e}"))?;
+        .map_err(|e| VerificationError::InvalidEncoding(format!("{field} fuera de u128: {e}")))?;
     if v.to_string() != s {
-        return Err(format!("{field} no es decimal canónico (ceros iniciales)"));
+        return Err(VerificationError::InvalidEncoding(format!(
+            "{field} no es decimal canónico (ceros iniciales)"
+        )));
     }
     Ok(v)
+}
+
+/// D10: distingue explícitamente un payload G10PQC1 de un v2 malformado.
+fn decode_payload_strict(payload: &[u8]) -> Result<[u8; DIGEST_BYTES], VerificationError> {
+    if payload.starts_with(b"G10PQC1") {
+        return Err(VerificationError::WrongSchema("G10PQC1".into()));
+    }
+    decode_payload(payload).ok_or(VerificationError::PayloadInvalid)
+}
+
+fn verify_ml_dsa87_crate(pk: &[u8], msg: &[u8], sig: &[u8]) -> bool {
+    let Ok(enc_vk) = EncodedVerifyingKey::<MlDsa87>::try_from(pk) else {
+        return false;
+    };
+    let vk = VerifyingKey::<MlDsa87>::decode(&enc_vk);
+    let Ok(signature) = Signature::<MlDsa87>::try_from(sig) else {
+        return false;
+    };
+    vk.verify(msg, &signature).is_ok()
 }
 
 fn verify_ml_dsa87_fips204(pk: &[u8], msg: &[u8], sig: &[u8]) -> bool {
@@ -396,7 +564,8 @@ pub fn build_attestation_v2(
         to: to.to_vec(),
         nonce,
     }
-    .encode()?;
+    .encode()
+    .map_err(|e| e.to_string())?;
     let signature = pq.sign(&msg);
     if signature.len() != SIG_BYTES {
         return Err(format!(
@@ -411,7 +580,7 @@ pub fn build_attestation_v2(
             pubkey.len()
         ));
     }
-    let digest = attestation_digest(&pubkey, &signature, &msg)?;
+    let digest = attestation_digest(&pubkey, &signature, &msg).map_err(|e| e.to_string())?;
     let payload: Vec<u8> = if ascii_payload {
         encode_payload_ascii(&digest)
     } else {
@@ -440,15 +609,14 @@ pub fn build_attestation_v2(
 
 /// Verificación G10PQC2 (diseño §6): valida esquema/versión, registro,
 /// bytes canónicos, mensaje, payload, digest, firma dual ML-DSA-87 y display
-/// declarado. No confía en campos derivados.
-pub fn verify_attestation_v2(att: &AttestationV2) -> Result<(), String> {
+/// declarado. Devuelve error estructurado y no confía en campos derivados.
+pub fn verify_attestation_v2(att: &AttestationV2) -> Result<VerifiedV2, VerificationError> {
     if att.schema != "G10PQC2" {
-        return Err(format!("schema no es G10PQC2: {}", att.schema));
+        return Err(VerificationError::WrongSchema(att.schema.clone()));
     }
     if att.format_version != FORMAT_VERSION {
-        return Err(format!(
-            "format_version no soportada: {}",
-            att.format_version
+        return Err(VerificationError::UnsupportedFormatVersion(
+            att.format_version,
         ));
     }
     validate_registry(att.chain_id, att.network_id, att.fee_unit_code)?;
@@ -459,7 +627,7 @@ pub fn verify_attestation_v2(att: &AttestationV2) -> Result<(), String> {
     validate_address_bytes(att.chain_id, &to)?;
     let nonce_bytes = decode_hex_lower(&att.nonce_hex, "nonce_hex")?;
     if nonce_bytes.len() != NONCE_BYTES {
-        return Err(format!("nonce debe tener {NONCE_BYTES} B"));
+        return Err(VerificationError::NonceInvalidLength(nonce_bytes.len()));
     }
     let mut nonce = [0u8; NONCE_BYTES];
     nonce.copy_from_slice(&nonce_bytes);
@@ -468,74 +636,102 @@ pub fn verify_attestation_v2(att: &AttestationV2) -> Result<(), String> {
 
     let message_bytes = decode_hex_lower(&att.message_hex, "message_hex")?;
     let message = MessageV2::decode(&message_bytes)?;
-    if message
-        != (MessageV2 {
-            chain_id: att.chain_id,
-            network_id: att.network_id,
-            fee_unit_code: att.fee_unit_code,
-            amount,
-            fee,
-            timestamp_unix: att.timestamp_unix,
-            from: from.clone(),
-            to: to.clone(),
-            nonce,
-        })
-    {
-        return Err("message_hex no coincide con los campos canónicos del recibo".into());
+    let expected_message = MessageV2 {
+        chain_id: att.chain_id,
+        network_id: att.network_id,
+        fee_unit_code: att.fee_unit_code,
+        amount,
+        fee,
+        timestamp_unix: att.timestamp_unix,
+        from: from.clone(),
+        to: to.clone(),
+        nonce,
+    };
+    if message != expected_message {
+        return Err(VerificationError::MessageReconstructionMismatch);
     }
     if message.encode()? != message_bytes {
-        return Err("message_hex no es el mensaje canónico".into());
+        return Err(VerificationError::MessageReconstructionMismatch);
     }
 
     let payload = decode_hex_lower(&att.payload_hex, "payload_hex")?;
-    let payload_digest = decode_payload(&payload)
-        .ok_or_else(|| "payload sin tag G10PQC2 o formato no canónico".to_string())?;
+    let payload_digest = decode_payload_strict(&payload)?;
     let digest_declared = decode_hex_lower(&att.digest_hex, "digest_hex")?;
     if digest_declared.len() != DIGEST_BYTES || digest_declared.as_slice() != payload_digest {
-        return Err("digest_hex no coincide con el digest del payload on-chain".into());
+        return Err(VerificationError::PayloadDigestMismatch);
     }
 
     let pk = decode_hex_lower(&att.ml_dsa87_pubkey_hex, "ml_dsa87_pubkey_hex")?;
     let sig = decode_hex_lower(&att.ml_dsa87_signature_hex, "ml_dsa87_signature_hex")?;
     if pk.len() != PK_BYTES {
-        return Err(format!("pk ML-DSA-87 debe tener {PK_BYTES} B"));
+        return Err(VerificationError::PubkeyInvalid(format!(
+            "pk ML-DSA-87 debe tener {PK_BYTES} B, tiene {}",
+            pk.len()
+        )));
+    }
+    let pk_bytes = <[u8; PK_BYTES]>::try_from(pk.as_slice()).map_err(|_| {
+        VerificationError::PubkeyInvalid(format!("pk ML-DSA-87 debe tener {PK_BYTES} B"))
+    })?;
+    if fips204::ml_dsa_87::PublicKey::try_from_bytes(pk_bytes).is_err() {
+        return Err(VerificationError::PubkeyInvalid(
+            "pk ML-DSA-87 no decodifica en FIPS 204".into(),
+        ));
     }
     if sig.len() != SIG_BYTES {
-        return Err(format!("firma ML-DSA-87 debe tener {SIG_BYTES} B"));
+        return Err(VerificationError::InvalidEncoding(format!(
+            "firma ML-DSA-87 debe tener {SIG_BYTES} B, tiene {}",
+            sig.len()
+        )));
     }
     let expected = attestation_digest(&pk, &sig, &message_bytes)?;
     if expected != payload_digest {
-        return Err("el digest on-chain no coincide con pk+firma+mensaje".into());
+        return Err(VerificationError::PayloadDigestMismatch);
     }
-    if !verify_detached(&pk, &message_bytes, &sig) {
-        return Err("firma ML-DSA-87 inválida (ml-dsa 0.1.3)".into());
-    }
-    if !verify_ml_dsa87_fips204(&pk, &message_bytes, &sig) {
-        return Err("firma ML-DSA-87 inválida (fips204 0.5.2)".into());
+    // D18: ambas implementaciones siempre; discrepancia = fallo.
+    let ml_ok = verify_ml_dsa87_crate(&pk, &message_bytes, &sig);
+    let fips_ok = verify_ml_dsa87_fips204(&pk, &message_bytes, &sig);
+    match (ml_ok, fips_ok) {
+        (true, true) => {}
+        (false, false) => return Err(VerificationError::SignatureInvalid),
+        _ => return Err(VerificationError::SignatureDisagreement),
     }
 
     if let Some(d) = &att.display {
         if let Some(c) = &d.chain {
             if Some(c.as_str()) != chain_name(att.chain_id) {
-                return Err("display.chain no coincide con chain_id".into());
+                return Err(VerificationError::DisplayMismatch(
+                    "display.chain no coincide con chain_id".into(),
+                ));
             }
         }
         if let Some(n) = &d.network {
             if Some(n.as_str()) != network_name(att.chain_id, att.network_id) {
-                return Err("display.network no coincide con chain/network_id".into());
+                return Err(VerificationError::DisplayMismatch(
+                    "display.network no coincide con chain/network_id".into(),
+                ));
             }
         }
         if let Some(u) = &d.fee_unit {
             if Some(u.as_str()) != fee_unit_name(att.fee_unit_code) {
-                return Err("display.fee_unit no coincide con fee_unit_code".into());
+                return Err(VerificationError::DisplayMismatch(
+                    "display.fee_unit no coincide con fee_unit_code".into(),
+                ));
             }
         }
     }
-    Ok(())
+    Ok(VerifiedV2 {
+        chain_id: att.chain_id,
+        network_id: att.network_id,
+        fee_unit_code: att.fee_unit_code,
+        amount,
+        fee,
+        payload_digest,
+    })
 }
 
 #[cfg(test)]
 mod tests {
+    #![allow(clippy::unwrap_used, clippy::expect_used)]
     use super::*;
 
     fn p2wpkh(byte: u8) -> Vec<u8> {
@@ -578,6 +774,20 @@ mod tests {
             "473130505143327e58bb7cb287e6bb9fa686513acd121848ed1285ae952f0f359cb93998a0eb05"
         );
         assert_eq!(MessageV2::decode(&bytes).expect("decode"), msg);
+    }
+
+    #[test]
+    fn vector_normativo_json_no_cambia() {
+        let raw = include_str!("../tests/vectors/g10pqc2_btc_vector.json");
+        assert_eq!(
+            hex::encode(Sha256::digest(raw.as_bytes())),
+            "34238344353a3cd1ae8617e08ed8f0d6f6dfe0d7ebdd6d25d7062d53992b774c"
+        );
+        let v: serde_json::Value = serde_json::from_str(raw).expect("JSON vector");
+        assert_eq!(
+            v["expected_digest_hex"],
+            "7e58bb7cb287e6bb9fa686513acd121848ed1285ae952f0f359cb93998a0eb05"
+        );
     }
 
     #[test]

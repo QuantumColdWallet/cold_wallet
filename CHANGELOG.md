@@ -4,6 +4,35 @@ Todos los cambios notables de este proyecto se documentan aquí.
 Formato basado en [Keep a Changelog](https://keepachangelog.com/);
 versionado [SemVer](https://semver.org/).
 
+## [Sin publicar] — 2026-12-24 (v16: migración auditable G10PQC2)
+
+- Congelación v1: tag `v1-audit-frozen` en `c172533`; v1 (`attest.rs`,
+  `g10_pqc_tx.rs`, `g10_btc_batch.rs`, `g10_verify_binding.rs`,
+  `g10_btc_rbf_replace.rs`) sin cambios.
+- `docs/AUDIT_SCOPE.md`, `docs/KNOWN_LIMITATIONS_V2.md`,
+  `tests/vectors/g10pqc2_btc_vector.json` (sha256 `34238344…774c`),
+  `tests/g10pqc2_vector.rs`; `scripts/audit_v2_checks.sh`.
+- `attest_v2.rs`: `VerificationError` con 17 variantes/códigos estables,
+  `VerifiedV2`, rangos por cadena, rechazo explícito de G10PQC1
+  (`WrongSchema`, código 1), verificación dual directa `ml-dsa =0.1.3` +
+  `fips204 =0.5.2` con `SignatureDisagreement`, lints deny unwrap/expect.
+- Features `default=["testnet"]`, `mainnet=[]` mutuamente excluyentes;
+  `autobins=false` con binarios v1 `required-features=["testnet"]`;
+  `g10_pqc_tx_v2` y `g10_btc_batch_v2` nuevos (testnet), `g10_verify_binding_v2`
+  actualizado a error estructurado.
+- Emisiones testnet G10PQC2 confirmadas:
+  - BTC `a9e0937a…` bloque 168191, batch2 192 sat (96 sat/firma), 192 vB,
+    766 WU, OP_RETURN 71 B (script 73 B), sequence `0xfffffffd`.
+  - ETH `0x46c4b137…` bloque 12405040, 14 496 gas, fee
+    0,000000007002539232 ETH, payload 39 B.
+  - SOL `4U4VkC5b…` finalizada, 5 000 lamports, 287 CU, memo ASCII 72 B.
+- `g10_verify_binding_v2`: vector_ok=true, all_ok=true, 21 casos,
+  `error_code` por caso; evidencia `evidence/g10_verify_binding_v2.json` y
+  `evidence/g10_v2_testnet_txs_20261224.json`.
+- `cargo clippy --lib --bins -- -D warnings`: 0 avisos; `cargo fmt --check`
+  OK; `cargo test --lib attest_v2::tests`: 6/6 OK.
+- Tag de auditoría: `v2-audit-candidate`.
+
 ## [Sin publicar] — 2026-12-24 (v15: implementación attest_v2)
 
 - `src/attest_v2.rs`: mensaje binario canónico G10PQC2, registro

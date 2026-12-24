@@ -1101,6 +1101,7 @@ dependencies = [
  "fips204",
  "hex",
  "lemur-rs",
+ "ml-dsa",
  "nalgebra",
  "quantum-wallet",
  "rand 0.8.8",

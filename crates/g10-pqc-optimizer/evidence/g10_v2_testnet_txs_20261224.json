@@ -1,0 +1,41 @@
+{
+  "schema": "G10PQC2",
+  "fecha": "2026-12-24",
+  "btc_testnet4": {
+    "txid": "a9e0937a965ddb7c5f651580351617e4091743faac19fe31f3e1bc93ad125ad5",
+    "confirmada": true,
+    "bloque": 168191,
+    "block_hash": "00000000b01ee6af6a776033eeb5619f866d3a959f19e1d4bbc082e1415f4c78",
+    "tipo": "batch2 G10PQC2 (2 digests en OP_RETURN 71 B; script 73 B)",
+    "fee_sat": 192,
+    "fee_por_firma_sat": 96.0,
+    "vsize_vb": 192,
+    "weight_wu": 766,
+    "sequence": "0xfffffffd",
+    "rbf": true
+  },
+  "eth_sepolia": {
+    "txid": "0x46c4b13758865825857dfb890263133e72a04a127164cfed252f5cf6a2297561",
+    "confirmada": true,
+    "bloque": 12405040,
+    "status": "0x1",
+    "gas_used": 14496,
+    "effective_gas_price_wei": 483067,
+    "fee_eth": 0.000000007002539232,
+    "payload_bytes": 39,
+    "data_bytes": 39,
+    "ml_dsa87_verify": "OK"
+  },
+  "sol_devnet": {
+    "txid": "4U4VkC5bjxUjov1H33apx4Tx6fXZ4NtB3RxjZbJE6UcsNctgDoEDYm5Eu2LfVoEkxmjbHzK1hx8hZUYZ3KV6tej6",
+    "confirmada": true,
+    "confirmation_status": "finalized",
+    "err": null,
+    "fee_lamports": 5000,
+    "compute_units_consumed": 287,
+    "tx_bytes": 241,
+    "payload_ascii_bytes": 72,
+    "slot": 536696568
+  },
+  "nota": "La primera tx ETH con priority 0 fue rechazada por el RPC (minimum tip 1 wei); se reemitió con --eth-priority-wei 1 y confirmó. BTC batch2 midió 192 sat (no 194 como estimación previa)."
+}

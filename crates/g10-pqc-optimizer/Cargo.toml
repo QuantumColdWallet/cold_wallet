@@ -7,6 +7,93 @@ license = "Apache-2.0"
 authors = ["Quantum Cold Wallet Team"]
 keywords = ["post-quantum", "aggregation", "spectral-graph", "bitcoin", "ethereum", "solana"]
 categories = ["cryptography", "algorithms"]
+autobins = false
+
+# D3/D7: testnet (default) permite v1 y v2; mainnet excluye los binarios v1
+# (que no tienen binding de network/fee_unit) y exige --no-default-features.
+[features]
+default = ["testnet"]
+testnet = []
+mainnet = []
+
+[[bin]]
+name = "g10_pqc_tx"
+path = "src/bin/g10_pqc_tx.rs"
+required-features = ["testnet"]
+test = false
+
+[[bin]]
+name = "g10_btc_batch"
+path = "src/bin/g10_btc_batch.rs"
+required-features = ["testnet"]
+test = false
+
+[[bin]]
+name = "g10_btc_rbf_replace"
+path = "src/bin/g10_btc_rbf_replace.rs"
+required-features = ["testnet"]
+test = false
+
+[[bin]]
+name = "g10_verify_binding"
+path = "src/bin/g10_verify_binding.rs"
+required-features = ["testnet"]
+test = false
+
+[[bin]]
+name = "g10_pqc_tx_v2"
+path = "src/bin/g10_pqc_tx_v2.rs"
+test = false
+
+[[bin]]
+name = "g10_btc_batch_v2"
+path = "src/bin/g10_btc_batch_v2.rs"
+test = false
+
+[[bin]]
+name = "g10_verify_binding_v2"
+path = "src/bin/g10_verify_binding_v2.rs"
+test = false
+
+[[bin]]
+name = "g10_aerie_round"
+path = "src/bin/g10_aerie_round.rs"
+test = false
+
+[[bin]]
+name = "g10_btq_probe"
+path = "src/bin/g10_btq_probe.rs"
+test = false
+
+[[bin]]
+name = "g10_lemur_real"
+path = "src/bin/g10_lemur_real.rs"
+test = false
+
+[[bin]]
+name = "g10_lemur_round"
+path = "src/bin/g10_lemur_round.rs"
+test = false
+
+[[bin]]
+name = "g10_route_receipt"
+path = "src/bin/g10_route_receipt.rs"
+test = false
+
+[[bin]]
+name = "g10_sim"
+path = "src/bin/g10_sim.rs"
+test = false
+
+[[bin]]
+name = "g10_testnet_probe"
+path = "src/bin/g10_testnet_probe.rs"
+test = false
+
+[[bin]]
+name = "g10_tetra_bench"
+path = "src/bin/g10_tetra_bench.rs"
+test = false
 
 # Workspace propio (igual que GUI/): el crate raíz quantum-wallet no lo empaqueta
 # ni lo compila por defecto; se prueba con:
@@ -57,7 +144,9 @@ rayon = "1.10"
 sha2 = "0.10"
 ripemd = "0.1"
 # Segundo verificador independiente ML-DSA-87 para attest_v2 (FIPS 204).
-fips204 = "0.5.2"
+fips204 = "=0.5.2"
+# Verificador primario ML-DSA-87 directo (RustCrypto, versión exacta D14).
+ml-dsa = "=0.1.3"
 secp256k1 = { version = "0.29", features = ["recovery", "std"] }
 ed25519-dalek = { version = "2", features = ["rand_core"] }
 bs58 = "0.5"

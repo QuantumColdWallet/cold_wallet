@@ -4,6 +4,8 @@
 //!
 //! Uso: `g10_verify_binding_v2 [--json ruta]`
 
+#![deny(clippy::unwrap_used, clippy::expect_used)]
+
 use g10_pqc_optimizer::attest_v2::{
     build_attestation_v2, encode_payload, fee_unit_name, network_name, verify_attestation_v2,
     AttestationV2, DisplayV2, MessageV2, CHAIN_BITCOIN, CHAIN_ETHEREUM, CHAIN_SOLANA, NONCE_BYTES,
@@ -66,11 +68,9 @@ fn main() {
     h.update([0u8; SIG_BYTES]);
     h.update((msg_bytes.len() as u32).to_be_bytes());
     h.update(&msg_bytes);
-    let digest_hex = hex::encode(h.finalize());
-    let vector_digest = hex::decode(&digest_hex).unwrap();
-    let mut d32 = [0u8; 32];
-    d32.copy_from_slice(&vector_digest);
-    let payload_hex = hex::encode(encode_payload(&d32));
+    let digest_arr: [u8; 32] = h.finalize().into();
+    let digest_hex = hex::encode(digest_arr);
+    let payload_hex = hex::encode(encode_payload(&digest_arr));
     let vector_ok = msg_hex == expected_msg_hex
         && digest_hex == expected_digest
         && payload_hex == expected_payload
@@ -101,7 +101,10 @@ fn main() {
     };
     let valid_result = verify_attestation_v2(&good);
     let valid_ok = valid_result.is_ok();
-    let valid_err = valid_result.err();
+    let (valid_code, valid_err) = match &valid_result {
+        Ok(_) => (0u32, None),
+        Err(e) => (e.code(), Some(e.to_string())),
+    };
 
     let mut cases: Vec<(&str, AttestationV2)> = Vec::new();
     let mut add = |name: &'static str, f: &dyn Fn(&mut AttestationV2)| {
@@ -164,7 +167,16 @@ fn main() {
         .iter()
         .map(|(name, att)| {
             let res = verify_attestation_v2(att);
-            json!({"caso": name, "rechazado": res.is_err(), "error": res.err()})
+            let (code, error) = match &res {
+                Ok(_) => (0u32, None),
+                Err(e) => (e.code(), Some(e.to_string())),
+            };
+            json!({
+                "caso": name,
+                "rechazado": res.is_err(),
+                "error_code": code,
+                "error": error,
+            })
         })
         .collect();
     let all_rejected = results
@@ -207,6 +219,7 @@ fn main() {
         "registro_ok": registry_ok,
         "ascii_solana_ok": ascii_ok,
         "valida_original": valid_ok,
+        "error_code_original": valid_code,
         "error_original": valid_err,
         "casos": results,
         "total_casos": cases.len(),
@@ -218,12 +231,18 @@ fn main() {
             "fee_unit_sat": fee_unit_name(UNIT_SAT),
         }
     });
-    let text = serde_json::to_string_pretty(&report).unwrap();
+    let text = match serde_json::to_string_pretty(&report) {
+        Ok(t) => t,
+        Err(e) => {
+            eprintln!("no se pudo serializar el informe: {e}");
+            std::process::exit(2);
+        }
+    };
     if let Some(p) = json_path {
-        fs::write(&p, &text).unwrap_or_else(|e| {
+        if let Err(e) = fs::write(&p, &text) {
             eprintln!("no se pudo escribir {}: {}", p, e);
             std::process::exit(2);
-        });
+        }
         println!("JSON escrito en {}", p);
     } else {
         println!("{}", text);

@@ -45,7 +45,11 @@ crates/g10-pqc-optimizer/
 └── tests/falsifiers.rs  pruebas de integración de la API pública
 ```
 
-## Verificación en dos pasos de un recibo G10PQC1
+## Verificación v1 (histórica)
+
+v1 quedó congelada en el tag `v1-audit-frozen` (commit `c172533`). Recibos
+históricos `G10PQC1` se verifican con `g10_verify_binding` (v1); no se
+migran a v2 y no se emiten recibos nuevos v1.
 
 La atestación híbrida se verifica sin confiar en el software que la emitió:
 
@@ -73,11 +77,50 @@ una batería de manipulaciones de metadatos; todas deben ser rechazadas
 cargo run --bin g10_verify_binding -- --json evidence/g10_verify_binding.json
 ```
 
-El diseño de la siguiente versión (G10PQC2: `network` y `fee_unit` firmados,
-`nonce` de 32 bytes crudos, importes `u128` y direcciones en bytes nativos)
-está en [`docs/G10PQC2.md`](docs/G10PQC2.md). Implementación inicial:
-`src/attest_v2.rs` + bin `g10_verify_binding_v2`, validado contra el vector
-normativo `7e58bb7c…eb05` byte a byte:
+## Verificación v2 (estándar)
+
+G10PQC2 es el estándar hacia adelante. La verificación es reproducible por
+terceros sin el código del proyecto:
+
+1. **Obtener el payload on-chain** de la tx (mempool.space, RPC o nodo
+   local): binario de 39 B `G10PQC2` (7 B) || digest (32 B), o memo ASCII de
+   72 B `G10PQC2:<64 hex minúsculas>` en Solana.
+2. **Reconstruir el mensaje canónico** desde el recibo JSON v2:
+   `magic G10PQC2 || version || chain_id || network_id || fee_unit_code ||
+   amount || fee || timestamp || from || to || nonce` (offsets exactos en
+   [`docs/G10PQC2.md`](docs/G10PQC2.md) §2; `from`/`to` son bytes nativos,
+   `nonce` son 32 B crudos).
+3. **Recalcular** `SHA-256("G10PQC2-attestation-v1" || u16 len(pk) || pk ||
+   u16 len(sig) || sig || u32 len(msg) || msg)` y comparar con el digest
+   on-chain; si no coincide → rechazo.
+4. **Verificar la firma ML-DSA-87** sobre el mensaje canónico con la pk del
+   recibo (pk 2 592 B, firma 4 627 B).
+5. **Verificar con dos implementaciones independientes**: `ml-dsa 0.1.3` y
+   `fips204 0.5.2`; si una acepta y la otra rechaza → `SignatureDisagreement`
+   (fallo). Un recibo G10PQC1 recibido por el verificador v2 devuelve
+   `WrongSchema("G10PQC1")`.
+6. Si todo pasa, el recibo es válido; el verificador devuelve
+   `Result<VerifiedV2, VerificationError>` con códigos numéricos estables.
+
+Comandos:
+
+```bash
+cargo run --bin g10_verify_binding_v2 -- --json evidence/g10_verify_binding_v2.json
+# Emisión v2 (testnet; binarios independientes de v1):
+cargo run --bin g10_pqc_tx_v2 -- --wallet <dir> --chain all --json recibo_v2.json
+cargo run --bin g10_btc_batch_v2 -- --wallet <dir> --json batch2_v2.json
+```
+
+Alcance de auditoría y limitaciones conocidas:
+[`docs/AUDIT_SCOPE.md`](docs/AUDIT_SCOPE.md),
+[`docs/KNOWN_LIMITATIONS_V2.md`](docs/KNOWN_LIMITATIONS_V2.md). Feature
+`mainnet` (con `--no-default-features --features mainnet`) excluye los
+binarios v1; `testnet` es el default y permite v1+v2.
+
+**Diseño e implementación G10PQC2** (`network` y `fee_unit` firmados,
+`nonce` de 32 bytes crudos, importes `u128` y direcciones en bytes nativos):
+[`docs/G10PQC2.md`](docs/G10PQC2.md); implementación en `src/attest_v2.rs`,
+validada contra el vector normativo `7e58bb7c…eb05` byte a byte:
 
 ```bash
 cargo run --bin g10_verify_binding_v2 -- --json evidence/g10_verify_binding_v2.json

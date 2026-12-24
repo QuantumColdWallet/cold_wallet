@@ -21,6 +21,14 @@
 pub mod aerie;
 pub mod attest;
 pub mod attest_v2;
+
+// D3/D7: mainnet y testnet son excluyentes. Con `--no-default-features
+// --features mainnet` no se compilan los binarios v1 (required-features).
+#[cfg(all(feature = "mainnet", feature = "testnet"))]
+compile_error!(
+    "features `mainnet` y `testnet` son mutuamente excluyentes; usar \
+     `--no-default-features --features mainnet`"
+);
 pub mod control_loop;
 pub mod laplacian;
 pub mod lemur;

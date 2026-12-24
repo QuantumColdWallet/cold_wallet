@@ -5,110 +5,132 @@
   "casos": [
     {
       "caso": "schema",
-      "error": "schema no es G10PQC2: G10PQC1",
+      "error": "wrong schema: expected G10PQC2, got G10PQC1",
+      "error_code": 1,
       "rechazado": true
     },
     {
       "caso": "format_version",
-      "error": "format_version no soportada: 2",
+      "error": "unsupported format version: 2",
+      "error_code": 2,
       "rechazado": true
     },
     {
       "caso": "chain_id",
-      "error": "fee_unit_code 0 no corresponde a chain_id 2 (esperado 1)",
+      "error": "fee unit mismatch: 0",
+      "error_code": 5,
       "rechazado": true
     },
     {
       "caso": "network_id",
-      "error": "message_hex no coincide con los campos canónicos del recibo",
+      "error": "message reconstruction mismatch",
+      "error_code": 11,
       "rechazado": true
     },
     {
       "caso": "fee_unit_code",
-      "error": "fee_unit_code 1 no corresponde a chain_id 1 (esperado 0)",
+      "error": "fee unit mismatch: 1",
+      "error_code": 5,
       "rechazado": true
     },
     {
       "caso": "from_bytes_hex",
-      "error": "message_hex no coincide con los campos canónicos del recibo",
+      "error": "message reconstruction mismatch",
+      "error_code": 11,
       "rechazado": true
     },
     {
       "caso": "to_bytes_hex",
-      "error": "message_hex no coincide con los campos canónicos del recibo",
+      "error": "message reconstruction mismatch",
+      "error_code": 11,
       "rechazado": true
     },
     {
       "caso": "amount",
-      "error": "message_hex no coincide con los campos canónicos del recibo",
+      "error": "message reconstruction mismatch",
+      "error_code": 11,
       "rechazado": true
     },
     {
       "caso": "fee",
-      "error": "message_hex no coincide con los campos canónicos del recibo",
+      "error": "message reconstruction mismatch",
+      "error_code": 11,
       "rechazado": true
     },
     {
       "caso": "timestamp_unix",
-      "error": "message_hex no coincide con los campos canónicos del recibo",
+      "error": "message reconstruction mismatch",
+      "error_code": 11,
       "rechazado": true
     },
     {
       "caso": "nonce_hex",
-      "error": "message_hex no coincide con los campos canónicos del recibo",
+      "error": "message reconstruction mismatch",
+      "error_code": 11,
       "rechazado": true
     },
     {
       "caso": "message_hex",
-      "error": "magic G10PQC2 ausente",
+      "error": "wrong schema: expected G10PQC2, got magic ausente o no G10PQC2",
+      "error_code": 1,
       "rechazado": true
     },
     {
       "caso": "payload_hex",
-      "error": "digest_hex no coincide con el digest del payload on-chain",
+      "error": "payload digest mismatch",
+      "error_code": 13,
       "rechazado": true
     },
     {
       "caso": "digest_hex",
-      "error": "digest_hex no coincide con el digest del payload on-chain",
+      "error": "payload digest mismatch",
+      "error_code": 13,
       "rechazado": true
     },
     {
       "caso": "pubkey",
-      "error": "el digest on-chain no coincide con pk+firma+mensaje",
+      "error": "payload digest mismatch",
+      "error_code": 13,
       "rechazado": true
     },
     {
       "caso": "signature",
-      "error": "el digest on-chain no coincide con pk+firma+mensaje",
+      "error": "payload digest mismatch",
+      "error_code": 13,
       "rechazado": true
     },
     {
       "caso": "display_chain",
-      "error": "display.chain no coincide con chain_id",
+      "error": "display mismatch: display.chain no coincide con chain_id",
+      "error_code": 17,
       "rechazado": true
     },
     {
       "caso": "display_network",
-      "error": "display.network no coincide con chain/network_id",
+      "error": "display mismatch: display.network no coincide con chain/network_id",
+      "error_code": 17,
       "rechazado": true
     },
     {
       "caso": "display_fee_unit",
-      "error": "display.fee_unit no coincide con fee_unit_code",
+      "error": "display mismatch: display.fee_unit no coincide con fee_unit_code",
+      "error_code": 17,
       "rechazado": true
     },
     {
       "caso": "uppercase_payload_hex",
-      "error": "payload_hex debe ser hex minúsculas de longitud par",
+      "error": "invalid encoding: payload_hex debe ser hex minúsculas de longitud par",
+      "error_code": 8,
       "rechazado": true
     },
     {
       "caso": "payload_g10pqc1",
-      "error": "payload sin tag G10PQC2 o formato no canónico",
+      "error": "wrong schema: expected G10PQC2, got G10PQC1",
+      "error_code": 1,
       "rechazado": true
     }
   ],
+  "error_code_original": 0,
   "error_original": null,
   "generador": "g10_verify_binding_v2",
   "nombres": {
