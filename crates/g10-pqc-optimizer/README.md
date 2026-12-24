@@ -528,6 +528,34 @@ Salidas reales en `evidence/` (detalle en
   copia código.
 - **5 (RutticeQCD)**: no ejecutada (opcional).
 
+### Plan 22-12-26 — testnet v10: batch2/consolidación BTC, verify on-chain ETH, ML-DSA-44 v2 SOL
+
+- **BTC testnet4** (todo confirmado bloque **168 135**):
+  - `batch2` `3b829e7d…`: 1 input, OP_RETURN de 71 B (tag `G10PQC1` +
+    2 digests de 32 B), 274 B, 766 WU, 192 vB, fee **192 sat** →
+    **96 sat/firma** (−40 % vs 160 sat); falsador <120 sat **PASA**.
+  - `split20` `f5557c1c…` (730 sat, 20×3 000 sat), `consolidate20`
+    `da9e66bd…` (1 399 sat, 20-in-1-out) y `batch2` encima (192 sat):
+    (1 399+192)/2 = **795,5 sat/firma > 200** → falsador **FALLA**;
+    consolidación no rentable en testnet4 (consume 20 UTXO y solo financia
+    una tx posterior).
+- **ETH Sepolia**: desplegado `ZKNOX_dilithium87` (ETHDILITHIUM rama
+  `mldsa87`, `d46aa70`) en `0xb7317bf2…` con helper `0x45bac211…`;
+  `eth_call` true con firma real; tx `0xed7abb1e…` status 1 bloque
+  **12 403 694**, **4 672 408 gas** (calldata 72 772 B → suelo 64 gas/B =
+  4 657 408 gas), fee 0,0002019 ETH. Falsador >27 000 (EIP-8051)
+  **FALLA**: on-chain no competitivo (≈173× el precompile).
+- **SOL edgenet**: `@solana/kit@experimental` con firmante tipado
+  ML-DSA-44; tx solo ML-DSA-44 `7e9cd803…` versión **2**, 3 898 B, 1 firma,
+  5 000 lamports, 150 CU, err null, slot 435 875; mezcla con Ed25519
+  `3d5bc453…` 4 013 B, 10 000 lamports, 300 CU, slot 434 919. Ruta
+  individual viable para ML-DSA-44; ML-DSA-87 sigue no soportado.
+- **Bitcoin2x**: eliminado (nodo detenido y descarga borrada).
+- **Dovetail 16+ núcleos**: bloqueado (sin host); RutticeQCD no ejecutada.
+- Evidencia: `g10_btc_batch{,2}.json`, `g10_btc_consolidate.json`,
+  `g10_eth_verify_onchain.json`, `g10_eth_{helper,verifier}_deploy.json`,
+  `g10_sol_v2_mldsa44.json` y logs; `src/bin/g10_btc_batch.rs`.
+
 ### Plan 22-12-26 — pruebas reales en testnet de fee mínimo (v9)
 
 - **BTC testnet4**: tx real `1bee8980…` confirmada en bloque **168 127**

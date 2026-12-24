@@ -1,0 +1,57 @@
+{
+  "generator": "g10_sol_v2_mldsa44",
+  "rpc": "https://edgenet.solana.com",
+  "txs": {
+    "mixed_mldsa44_ed25519": {
+      "txid": "3d5bc453aa36af6f15602c32dc349923113a07b4246dac65e2a7067758a3e89c",
+      "version": 2,
+      "slot": 434919,
+      "err": null,
+      "fee_lamports": 10000,
+      "compute_units_consumed": 300,
+      "account_keys": [
+        "5JTcXHbeVLi5SWSYjbM7v1eWrG2RyLmop6KQXdvxknk3",
+        "F5pkdCkxXSBKiQ3xvgKGT7Ct1eCPrPJ1hFeokuhXhYJv",
+        "GdG9JHTSWBChvf6dfBATEYCZbDwKtcC6tJEpqoyuVfqV",
+        "11111111111111111111111111111111"
+      ],
+      "signature_count": 2,
+      "pre_balances": [
+        1000000000,
+        1000000000,
+        0,
+        1
+      ],
+      "post_balances": [
+        998990000,
+        998000000,
+        3000000,
+        1
+      ]
+    },
+    "mldsa44_only": {
+      "txid": "7e9cd8033bb635e54b511cb204c939f132e1c38dbe089baee52b939a67189762",
+      "version": 2,
+      "slot": 435875,
+      "err": null,
+      "fee_lamports": 5000,
+      "compute_units_consumed": 150,
+      "account_keys": [
+        "2BCuoce6iTwUvGDPrp7wxzXsFCdgAAyLrbcC7rs5Bjj3",
+        "GdG9JHTSWBChvf6dfBATEYCZbDwKtcC6tJEpqoyuVfqV",
+        "11111111111111111111111111111111"
+      ],
+      "signature_count": 1,
+      "pre_balances": [
+        1000000000,
+        3000000,
+        1
+      ],
+      "post_balances": [
+        998995000,
+        4000000,
+        1
+      ]
+    }
+  }
+}

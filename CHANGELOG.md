@@ -4,6 +4,23 @@ Todos los cambios notables de este proyecto se documentan aquí.
 Formato basado en [Keep a Changelog](https://keepachangelog.com/);
 versionado [SemVer](https://semver.org/).
 
+## [Sin publicar] — 2026-12-24 (v10 testnets)
+
+- **BTC testnet4**: batch2 `3b829e7d…` confirmada bloque 168135 (192 sat,
+  192 vB, OP_RETURN 71 B con 2 digests, 96 sat/firma, −40 %); split20
+  `f5557c1c…` 730 sat + consolidate20 `da9e66bd…` 1 399 sat + batch2 192
+  sat → 795,5 sat/firma > 200, consolidación no rentable.
+- **ETH Sepolia**: ZKNOX_dilithium87 (mldsa87 d46aa70) desplegado
+  (`0xb7317bf2…`, helper `0x45bac211…`); verify real `eth_call` true; tx
+  `0xed7abb1e…` status 1, 4 672 408 gas, fee 0,0002019 ETH; falsador
+  >27 000 gas falla (on-chain no competitivo).
+- **SOL edgenet**: tx v2 solo ML-DSA-44 `7e9cd803…` confirmada (3 898 B,
+  5 000 lamports, 150 CU, 1 firma); mezcla `3d5bc453…` confirmada.
+- Bitcoin2x eliminado; Dovetail 16 núcleos pendiente (sin host).
+- Evidencia: `g10_btc_batch{,2}.json`, `g10_btc_consolidate.json`,
+  `g10_eth_verify_onchain.json`, `g10_eth_{helper,verifier}_deploy.json`,
+  `g10_sol_v2_mldsa44.json`, logs; `src/bin/g10_btc_batch.rs`.
+
 ## [Sin publicar] — 2026-12-24 (v9 testnets)
 
 - **Pruebas reales de fee mínimo en testnet**:

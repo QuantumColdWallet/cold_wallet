@@ -1,0 +1,19 @@
+{
+  "verifier": "0xb7317bf2174ddf466afa6f6339245bf9c8f59694",
+  "helper": "0x45bac211356cd7b4297b3a0892bed976f7764fb3",
+  "txid": "0xed7abb1e3389c5235ae1c0b8f9bdcc0dee97111314b5ecf9cdd9675a00ac79e1",
+  "status": 1,
+  "block_number": 12403694,
+  "gas_used": 4672408,
+  "gas_estimate": 4710658,
+  "effective_gas_price_wei": 43209960,
+  "fee_wei": "201894562783680",
+  "fee_eth": 0.00020189456278368,
+  "calldata_bytes": 72772,
+  "calldata_floor_gas_per_byte": 64,
+  "calldata_floor_cost_gas": 4657408,
+  "eth_call_result": "0x...01 (true)",
+  "falsifier_gt_27000": true,
+  "verification_gas_est_after_calldata_floor": 15000,
+  "note": "ZKNOX_dilithium87 (ETHDILITHIUM rama mldsa87, commit d46aa70) desplegado en Sepolia con helper F1600 propio"
+}
