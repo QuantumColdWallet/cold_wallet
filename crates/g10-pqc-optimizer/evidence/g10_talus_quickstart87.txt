@@ -1,0 +1,74 @@
+   Compiling proc-macro2 v1.0.106
+   Compiling quote v1.0.45
+   Compiling unicode-ident v1.0.24
+   Compiling typenum v1.19.0
+   Compiling version_check v0.9.5
+   Compiling libc v0.2.183
+   Compiling generic-array v0.14.7
+   Compiling crossbeam-utils v0.8.21
+   Compiling zerocopy v0.8.42
+   Compiling cfg-if v1.0.4
+   Compiling getrandom v0.2.17
+   Compiling syn v2.0.117
+   Compiling shlex v2.0.1
+   Compiling find-msvc-tools v0.1.9
+   Compiling serde_core v1.0.228
+   Compiling cc v1.4.0
+   Compiling ppv-lite86 v0.2.21
+   Compiling crossbeam-epoch v0.9.18
+   Compiling block-buffer v0.10.4
+   Compiling crypto-common v0.1.7
+   Compiling rand_core v0.6.4
+   Compiling serde v1.0.228
+   Compiling rayon-core v1.13.0
+   Compiling rand_chacha v0.3.1
+   Compiling digest v0.10.7
+   Compiling ring v0.17.14
+   Compiling crossbeam-deque v0.8.6
+   Compiling zeroize_derive v1.4.3
+   Compiling serde_derive v1.0.228
+   Compiling keccak v0.1.6
+   Compiling anyhow v1.0.102
+   Compiling sha3 v0.10.8
+   Compiling zeroize v1.8.2
+   Compiling rand v0.8.5
+   Compiling either v1.15.0
+   Compiling untrusted v0.9.0
+   Compiling talus-core v0.1.0 (/home/aethel117/.hermes/profiles/hermes-t3-control/cache/scratch/talus-full/crates/talus-core)
+   Compiling rayon v1.11.0
+   Compiling talus-mpc v0.1.0 (/home/aethel117/.hermes/profiles/hermes-t3-control/cache/scratch/talus-full/crates/talus-mpc)
+    Finished `release` profile [optimized] target(s) in 1m 44s
+     Running `kache test-runner target/release/examples/quickstart --t 3 --n 5 --level 87 --iter 2`
+TALUS quick start (one process, simulated parties, no network)
+  parameters : ML-DSA-87, threshold T = 3, committee n = 5
+  rng        : ChaCha20 seeded from OS entropy
+  message    : "hello TALUS"
+[keygen]     dealer-free DKG done; public key 2592 bytes (1.1 s)
+             signing quorum S = [1, 2, 3]
+== signature 1 of 2
+[preprocess] attempt 1: failed clearance, discarded (0.0 s)
+[preprocess] attempt 2: passed clearance (58.6 s)
+[online]     round 1 done: w1 opened and checked, echo digests agree
+[online]     round 2 done: 3 partial responses aggregated (0.0 s)
+             preprocessing wall time for this entry: 58.6 s
+[result]     signature 4627 bytes (FIPS 204 encoding)
+             verify: accepted
+             tampered message: rejected
+             preprocessing attempts: 2 raw, 0 online rejection(s)
+== signature 2 of 2
+[preprocess] attempt 1: failed clearance, discarded (0.0 s)
+[preprocess] attempt 2: passed clearance (58.0 s)
+[online]     round 1 done: w1 opened and checked, echo digests agree
+[online]     round 2 done: 3 partial responses aggregated (0.0 s)
+             preprocessing wall time for this entry: 58.0 s
+[result]     signature 4627 bytes (FIPS 204 encoding)
+             verify: accepted
+             tampered message: rejected
+             preprocessing attempts: 2 raw, 0 online rejection(s)
+== summary over 2 signatures (wall time of this single-process simulation)
+             raw preprocessing attempts per signature: mean 2.00
+             online rejections in total: 0
+             preprocessing per signature (all attempts): mean 58.29 s
+             passing preprocessing attempt: mean 58.29 s
+             online rounds 1 and 2 (in process, no network): mean 3.1 ms
+             total wall time: 117.7 s

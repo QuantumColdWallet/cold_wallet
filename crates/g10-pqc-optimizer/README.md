@@ -528,6 +528,36 @@ Salidas reales en `evidence/` (detalle en
   copia código.
 - **5 (RutticeQCD)**: no ejecutada (opcional).
 
+### Plan 22-12-26 v8 — G10-TALUS Tee/Mpc y fases 0–4
+
+- **Quickstart oficial** (`talus` 0df74b8, v0.1.0, ML-DSA-87 3-de-5, 2
+  vCPU): keygen 1,1 s; preprocess 58,6 s y 58,0 s para dos firmas (2
+  intentos brutos cada una); **dos rondas online** (3,1 ms media en
+  proceso); firma 4 627 B; verify accepted; tampered rejected. `cargo test
+  --release -p talus-core -p talus-mpc`: **205 passed, 0 failed, 15
+  ignored**, incluidos ACVP (255 casos: keygen/siggen/sigver) y
+  blame/corrupción.
+- **g10_talus_engine** (`confium-layer/src/bin/`), perfiles Tee y Mpc:
+  - Fase 0 BCC: ML-DSA-65 **30,70 %** (esperado 31,7), ML-DSA-87 **38,73 %**
+    (esperado 39,1); ok.
+  - Fase 1: pk Tee == original; firma Mpc verifica con `coord.pk`; ok.
+  - Fase 2 Tee (confium software, sin TEE real): dealer 2,267 ms, pre16
+    19,643 ms (48 intentos), online **5,947 ms**, cap N=3 bloquea 4.ª,
+    refresh 5,574 ms preserva pk; verify doble true.
+  - Fase 3 Mpc (talus-mpc real): keygen 813,587 ms, preprocess **55 583
+    ms**, online 2 rondas **2,085 ms**, verify interno + ml-dsa 0.1.3 +
+    fips204 0.5.2 true, wrong rechazado; refresh 2,296 ms preserva pk.
+  - Hardware TEE ausente: `/dev/sgx_enclave`, `/dev/sev`, `/dev/nitro_enclaves`
+    no existen; no se simula atestación.
+  - Integración: BTC witness 7 219 B (cabe en bloque) pero sin ML-DSA
+    nativa; P2MR BIP-360 es draft sin firmas PQ. ETH calldata 115 504 gas
+    (5,5× ECDSA 21k) y sin precompile (EIP-8051/8355 drafts); 7M gas/64
+    gas/B no es el modelo actual. SOL: v2 = SIMD-0759 (0x82), 8 192 B =
+    SIMD-0742 draft; ML-DSA-87 pk+firma 7 219 B deja 973 B antes de
+    overhead; no se probó tx ML-DSA-87 real.
+- Evidencia: `g10_talus_engine.{json,rs}`, fixtures Tee/Mpc + verifies,
+  `g10_talus_quickstart87.txt`, `g10_talus_testfast.txt`.
+
 ## Límites conocidos
 
 - Los adaptadores PQC son estimadores paramétricos en modo simulación:

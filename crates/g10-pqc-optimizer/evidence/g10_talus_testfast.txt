@@ -1,0 +1,295 @@
+ Downloading crates ...
+  Downloaded itoa v1.0.17
+   Compiling zmij v1.0.21
+   Compiling serde_json v1.0.149
+   Compiling itoa v1.0.17
+   Compiling memchr v2.8.0
+   Compiling talus-mpc v0.1.0 (/home/aethel117/.hermes/profiles/hermes-t3-control/cache/scratch/talus-full/crates/talus-mpc)
+   Compiling talus-core v0.1.0 (/home/aethel117/.hermes/profiles/hermes-t3-control/cache/scratch/talus-full/crates/talus-core)
+    Finished `release` profile [optimized] target(s) in 4m 12s
+     Running unittests src/lib.rs (target/release/deps/talus_core-629391719a5152b2)
+
+running 79 tests
+test bcc::tests::test_bcc_all_coefficients_checked ... ok
+test bcc::tests::test_bcc_boundary_exact ... ok
+test bcc::tests::test_bcc_constants_all_levels ... ok
+test bcc::tests::test_bcc_fails_on_large ... ok
+test bcc::tests::test_bcc_holds_on_zero ... ok
+test bcc::tests::test_bcc_rate_approximate ... ok
+test bcc::tests::test_bcc_rate_statistical ... ok
+test bcc::tests::test_decompose_vec_consistency ... ok
+test cef::tests::cef_combine_rejects_a_share_from_outside_the_signing_set ... ok
+test cef::tests::cef_combine_rejects_duplicate_ids ... ok
+test cef::tests::lagrange_int_large_committee_no_overflow ... ok
+test cef::tests::test_cef_accumulation_worst_case_overflow ... ok
+test cef::tests::test_cef_combine_agrees_with_direct ... ok
+test cef::tests::test_cef_combine_multiple_consecutive_sets ... ok
+test cef::tests::test_lagrange_int_large_party_sets ... ok
+test cef::tests::test_lagrange_int_non_consecutive_returns_error ... ok
+test cef::tests::test_lagrange_int_sum_is_one ... ok
+test cef::tests::test_lagrange_int_sum_is_one_consecutive_sets ... ok
+test cef::tests::test_lagrange_int_t2_consecutive ... ok
+test level::tests::test_expand_a_mldsa44 ... ok
+test level::tests::test_expand_a_mldsa65 ... ok
+test level::tests::test_expand_s_mldsa65 ... ok
+test level::tests::test_mldsa44_constants ... ok
+test level::tests::test_mldsa65_constants ... ok
+test level::tests::test_mldsa87_constants ... ok
+test level::tests::test_polyvec_ops_trait ... ok
+test level::tests::test_sample_y_mldsa65 ... ok
+test mldsa::tests::test_decompose_boundary_cases_44 ... ok
+test mldsa::tests::test_decompose_boundary_cases_65 ... ok
+test mldsa::tests::test_decompose_exhaustive_gamma2_261888 ... ignored
+test mldsa::tests::test_decompose_exhaustive_gamma2_95232 ... ignored
+test mldsa::tests::test_decompose_reconstruction ... ok
+test mldsa::tests::test_hint_boundary_cases ... ok
+test mldsa::tests::test_hint_exhaustive_65 ... ignored
+test mldsa::tests::test_make_hint_use_hint_with_shift ... ok
+test mldsa::tests::test_power2round_boundary_cases ... ok
+test mldsa::tests::test_power2round_exhaustive ... ignored
+test mldsa::tests::test_sample_challenge_poly_properties ... ok
+test mldsa::tests::test_sample_y_bounds ... ok
+test mldsa::tests::zero_ntt_coeff_challenge_is_accepted_not_rejected ... ok
+test params::tests::test_montgomery_boundary_values ... ok
+test params::tests::test_montgomery_multiplication ... ok
+test params::tests::test_montgomery_r_constant ... ok
+test params::tests::test_montgomery_roundtrip ... ok
+test params::tests::test_params_consistency ... ok
+test params::tests::test_rand_mod_bound_u64_uniform ... ok
+test params::tests::test_rand_mod_bound_uniform ... ok
+test params::tests::test_rand_mod_q_uniform ... ok
+test ring::tests::test_check_norm_boundary ... ok
+test ring::tests::test_field_arithmetic_properties ... ok
+test ring::tests::test_mod_inverse_exhaustive_small ... ok
+test ring::tests::test_ntt_boundary_polynomials ... ok
+test ring::tests::test_ntt_mul_agrees_schoolbook ... ok
+test ring::tests::test_ntt_mul_agrees_schoolbook_random ... ok
+test ring::tests::test_ntt_roundtrip ... ok
+test ring::tests::test_ntt_roundtrip_random ... ok
+test ring::tests::test_schoolbook_mul ... ok
+test ring::tests::test_zeta_is_primitive_root ... ok
+test ring::tests::test_zetas_table_correctness ... ok
+test sharing::nonce_dkg::tests::test_nonce_constant_term_bound ... ok
+test sharing::nonce_dkg::tests::test_nonce_dkg_correctness ... ok
+test sharing::nonce_dkg::tests::test_nonce_dkg_different_subsets_same_result ... ok
+test sharing::nonce_dkg::tests::test_nonce_dkg_non_consecutive_ids ... ok
+test sharing::nonce_dkg::tests::test_nonce_dkg_various_thresholds ... ok
+test sharing::shamir::tests::reconstruct_rejects_zero_and_duplicate_ids ... ok
+test sharing::shamir::tests::test_invalid_threshold ... ok
+test sharing::shamir::tests::test_lagrange_coefficients_sum_one ... ok
+test sharing::shamir::tests::test_share_reconstruct ... ok
+test types::tests::test_pk_decode_rejects_bad_length ... ok
+test types::tests::test_pk_roundtrip_65 ... ok
+test types::tests::test_pk_roundtrip_all_levels ... ok
+test types::tests::test_pk_sizes_fips204 ... ok
+test types::tests::test_sig_decode_rejects_bad_length ... ok
+test types::tests::test_sig_decode_rejects_nonzero_padding ... ok
+test types::tests::test_sig_decode_rejects_too_many_hints ... ok
+test types::tests::test_sig_decode_rejects_unsorted_hints ... ok
+test types::tests::test_sig_roundtrip_65 ... ok
+test types::tests::test_sig_roundtrip_all_levels ... ok
+test types::tests::test_signature_sizes_fips204 ... ok
+
+test result: ok. 75 passed; 0 failed; 4 ignored; 0 measured; 0 filtered out; finished in 1.04s
+
+     Running tests/acvp.rs (target/release/deps/acvp-bc2573ecd0950231)
+
+running 3 tests
+test test_acvp_keygen ... ok
+test test_acvp_siggen_internal ... ok
+test test_acvp_sigver_internal ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.47s
+
+     Running unittests src/lib.rs (target/release/deps/talus_mpc-8784e55db14bb622)
+
+running 122 tests
+test bcc::tests::bcc_is_and_over_all_coords ... ok
+test bcc::tests::coord_pass_matches_plaintext_across_the_stripe ... ok
+test bitltc::tests::bit_gt_matches_plaintext ... ok
+test bitltc::tests::bit_gt_rejection_bound_2eta ... ok
+test blame::tests::echo_signature_binds_the_digest_and_signer ... ok
+test blame::tests::escape_is_impossible_signed_malformed_is_attributed ... ok
+test blame::tests::framing_an_honest_party_fails ... ok
+test blame::tests::identity_proof_binds_party_id_and_challenge ... ok
+test blame::tests::one_party_cannot_sign_as_another ... ok
+test blame::tests::reveal_must_open_to_the_signed_commitment ... ok
+test blame::tests::signature_is_bound_to_the_session ... ok
+test boolean::tests::and_rejects_insufficient_parties ... ok
+test boolean::tests::and_truth_table ... ok
+test boolean::tests::gf_field_axioms ... ok
+test boolean::tests::share_open_roundtrip ... ok
+test boolean::tests::xor_truth_table ... ok
+test bounded_nonce::tests::binding_accepts_honest_endpoints ... ok
+test bounded_nonce::tests::binding_catches_far_alias_range_check_misses ... ok
+test bounded_nonce::tests::binding_entry_rejects_bad_committee ... ok
+test bounded_nonce::tests::binding_rejects_edabit_vs_nonce_mismatch ... ok
+test bounded_nonce::tests::binding_rejects_out_of_box ... ok
+test bounded_nonce::tests::committed_edabit_binds_arith_to_boolean ... ok
+test bounded_nonce::tests::committee_binding_validates_outer_containers ... ok
+test bounded_nonce::tests::honest_contribution_fully_accepts ... ok
+test bounded_nonce::tests::out_of_box_members_are_blamed ... ok
+test bounded_nonce::tests::real_bitltc_range_check_on_a_small_span ... ok
+test cef::tests::cef_boundary_all_near_zero_now_correct ... ok
+test cef::tests::cef_byte_exact_committee5 ... ok
+test cef::tests::cef_byte_exact_ml44_full_poly ... ok
+test cef::tests::cef_byte_exact_ml65 ... ok
+test cef::tests::cef_o1_and_count_ml65_committee5 ... ok
+test cef::tests::cef_o1_shared_quotient_legal_negative_intermediate ... ok
+test cef::tests::cef_rejects_out_of_range_public_params ... ok
+test cef_adder::tests::a_corrupt_carry_and_is_detected ... ok
+test cef_adder::tests::add_bits_matches_plaintext ... ok
+test cef_adder::tests::full_adder_matches_plaintext ... ok
+test cef_adder::tests::sum_tree_equals_sum_of_rho ... ok
+test cef_and::tests::authenticated_and_matches_plaintext ... ok
+test cef_and::tests::bopen_bit_accepts_bits_rejects_non_bit_secret_and_keeps_inconsistency_distinct ... ok
+test cef_and::tests::bopen_bit_on_polynomial_resend_and_gate_level_rejection ... ok
+test cef_and::tests::bopen_checked_blames_a_corrupt_share_in_the_first_t ... ok
+test cef_and::tests::corrupt_opening_share_is_detected_and_blamed ... ok
+test cef_and::tests::triple_is_correct_and_private ... ok
+test cef_compare::tests::floor_div_and_mod_small_match_plaintext ... ok
+test cef_compare::tests::geq_lt_const_match_plaintext ... ok
+test cef_compare::tests::mul_const_matches_plaintext ... ok
+test cef_compare::tests::sub_and_less_than_shared_match_plaintext ... ok
+test dabit::tests::dabit_forms_agree_on_the_same_bit ... ok
+test decompose::tests::any_threshold_subset_reconstructs_the_same_value ... ok
+test decompose::tests::fewer_than_threshold_shares_do_not_reveal_the_secret ... ok
+test decompose::tests::high_and_low_reconstruct_to_the_exact_decompose ... ok
+test dkg::tests::open_checked_blames_a_corrupt_share_in_the_first_t ... ok
+test dkg::tests::open_checked_detects_corrupt_share ... ok
+test dkg::tests::share_open_roundtrip ... ok
+test f_rand::tests::batch_samples_a_key_chunk_uniformly ... ok
+test f_rand::tests::ceil_log2_is_correct ... ok
+test f_rand::tests::f_rand_s_eta_is_exact_uniform ... ok
+test keygen::tests::dealer_free_keygen_shares_a_valid_key ... ok
+test mpc::tests::grr_mul_reconstructs_product ... ok
+test mpc::tests::linear_ops_are_correct ... ok
+test mpc::tests::mul_rejects_insufficient_parties ... ok
+test mpc::tests::open_checked_accepts_consistent_and_aborts_on_tamper ... ok
+test mpc::tests::open_checked_rejects_dup_missing_and_zero_id ... ok
+test mpc::tests::open_checked_rejects_field_aliased_or_zero_ids ... ok
+test mpc::tests::rand_shared_is_uniform_and_recoverable ... ok
+test nonce_gen::tests::different_quorum_gets_independent_binding ... ok
+test nonce_gen::tests::pooled_nonce_equals_sum_of_contributions ... ok
+test nonce_gen::tests::pooled_nonce_reconstructs_in_range_bound_to_quorum ... ok
+test nonce_ledger::tests::budget_option_b_local_quota_bounds_per_key ... ok
+test nonce_ledger::tests::cross_quorum_spreads_budget_across_honest_signers ... ok
+test nonce_ledger::tests::durable_store_survives_restart ... ok
+test nonce_ledger::tests::ledger_blocks_nonce_reuse_and_enforces_cap ... ok
+test nonce_ledger::tests::nonce_reuse_recovers_the_secret_share ... ok
+test nonce_ledger::tests::per_level_caps ... ok
+test nonce_ledger::tests::persist_failure_rejects_and_does_not_consume ... ok
+test nonce_ledger::tests::quorum_matches_predicate ... ok
+test nonce_ledger::tests::sid_derived_from_own_nonce_makes_reuse_a_replay ... ok
+test nonce_ledger::tests::sid_is_deterministic_and_binds_the_commitment ... ok
+test nonce_ledger::tests::try_consume_enforces_quorum_binding_without_consuming ... ok
+test open_b::tests::b_equals_sum_of_r0_and_rho ... ok
+test open_b::tests::corrupt_share_is_detected_and_blamed ... ok
+test open_b::tests::missing_party_share_is_blamed_not_panicked ... ok
+test preprocess::tests::binding_discards_a_tampered_candidate_before_pooling ... ok
+test preprocess::tests::committee_binding_accepts_honest ... ignored, runs the range+binding edaBit/F_BitLTC over all L·N coords — seconds+; on demand
+test preprocess::tests::committee_binding_rejects_faults_at_the_handoff ... ok
+test preprocess::tests::decomp_binding_boundary_equation_holds_but_not_a_legal_decomposition ... ok
+test preprocess::tests::decomp_binding_extreme_high_input_does_not_overflow ... ok
+test preprocess::tests::decomp_binding_rejects_consistent_but_wrong_decomposition ... ok
+test preprocess::tests::measure_distributed_comm_cost ... ignored, measure the per-nonce distributed cost drivers (runs real preprocess)
+test preprocess::tests::p110b_rejects_inconsistent_quorum_share_directly ... ok
+test preprocess::tests::parallel_preprocess_is_deterministic ... ignored, real MPC preprocess is minutes/nonce; run on demand
+test preprocess::tests::preprocess_entry_rejects_deficient_container_without_panic ... ok
+test preprocess::tests::preprocess_rejects_a_tampered_quorum_share ... ok
+test preprocess::tests::real_preprocess_w1_is_highbits_and_bcc_holds ... ignored, real MPC preprocess is minutes/nonce; run on demand
+test preprocess::tests::real_preprocess_w1_sharing_reconstructs_and_binds ... ignored, real MPC preprocess is minutes/nonce; run on demand
+test preprocess::tests::single_core_matches_multi_core ... ignored, real MPC preprocess is minutes/nonce; run on demand, in isolation
+test preprocess::tests::validate_pooled_structure_rejects_bad_shapes ... ok
+test refresh::tests::refresh_rotates_and_preserves_s2_too ... ok
+test refresh::tests::rejects_bad_threshold ... ok
+test refresh::tests::reshare_of_zero_preserves_secret_but_rotates_shares ... ok
+test rho_mask::tests::full_stripe_is_a_pad_but_range_restricted_leaks_r0 ... ok
+test rho_mask::tests::masked_aggregate_b_is_a_one_time_pad ... ok
+test rho_mask::tests::stripe_mask_is_uniform_over_the_full_stripe ... ok
+test sign::tests::echo_catches_equivocation_that_com_check_alone_misses ... ok
+test sign::tests::end_to_end_sign_ml_dsa_44 ... ignored, real on-shares MPC preprocess is minutes/nonce; run on demand
+test sign::tests::end_to_end_sign_ml_dsa_65 ... ignored, real on-shares MPC preprocess is minutes/nonce; run on demand
+test sign::tests::end_to_end_sign_ml_dsa_87 ... ignored, real on-shares MPC preprocess is minutes/nonce; run on demand
+test w1_commit::tests::commit_open_roundtrip_and_binding ... ok
+test w1_commit::tests::noncanonical_alias_rejected ... ok
+test w1_commit::tests::range_and_boundary ... ok
+test w1_row_decode::tests::honest_values_match_fips_encoding_all_levels ... ok
+test w1_row_decode::tests::ml44_abort_depends_on_nominal_value ... ok
+test w1_row_decode::tests::rejects_every_non_bit_byte ... ok
+test w1_row_decode::tests::rejects_nonzero_padding_and_out_of_range ... ok
+test w1_row_decode::tests::rejects_wrong_shapes ... ok
+test w1_row_decode::tests::translation_by_two_collapse_control ... ok
+test w1_sharing_commit::tests::commitment_is_hiding_across_openings ... ok
+test w1_sharing_commit::tests::equivocated_row_is_caught ... ok
+test w1_sharing_commit::tests::honest_open_verifies ... ok
+test w1_sharing_commit::tests::wrong_opening_is_caught ... ok
+test w1_subset_verify::tests::all_three_subsets_verify_n5_and_n8_and_full_list_agrees ... ok
+test w1_subset_verify::tests::rejections ... ok
+
+test result: ok. 113 passed; 0 failed; 9 ignored; 0 measured; 0 filtered out; finished in 17.34s
+
+     Running tests/bcc_f_on_shares.rs (target/release/deps/bcc_f_on_shares-108aef61c22a2b91)
+
+running 2 tests
+test bcc_f_cost_ml65 ... ok
+test bcc_f_on_real_cef_outputs_all_levels ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.97s
+
+     Running tests/p0_key_secrecy.rs (target/release/deps/p0_key_secrecy-f2fc14e003e20df3)
+
+running 2 tests
+test t_p0_coordinator_holds_no_noise_free_as1 ... ok
+test t_p0_dkg_shares_reconstruct_key ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.67s
+
+     Running tests/r0_leak_key_recovery.rs (target/release/deps/r0_leak_key_recovery-cf85e09f68f70e72)
+
+running 3 tests
+test r0_leak_recovers_key_ml44 ... ok
+test r0_leak_recovers_key_ml65 ... ok
+test r0_leak_recovers_key_ml87 ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.06s
+
+     Running tests/refresh.rs (target/release/deps/refresh-6bc8d1340af15a96)
+
+running 1 test
+test refresh_preserves_pk_and_signing ... ignored, signs via the real on-shares MPC preprocess (minutes/nonce); run on demand
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/session_api.rs (target/release/deps/session_api-b75006d50966170f)
+
+running 3 tests
+test session_signs_ml_dsa_44 ... ok
+test session_signs_ml_dsa_65 ... ok
+test session_signs_ml_dsa_87 ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 133.62s
+
+     Running tests/threshold_kat.rs (target/release/deps/threshold_kat-69690997334a92c6)
+
+running 5 tests
+test dkg_kat_ml_dsa_44 ... ok
+test dkg_kat_ml_dsa_65 ... ok
+test dkg_kat_ml_dsa_87 ... ok
+test refresh_kat_ml_dsa_65 ... ok
+test threshold_sign_kat_ml_dsa_65 ... ignored, real on-shares MPC preprocess is minutes/nonce; run on demand (cargo test -- --ignored) — reference-vector gate, not CI
+
+test result: ok. 4 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 3.00s
+
+   Doc-tests talus_core
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests talus_mpc
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

@@ -1,0 +1,94 @@
+{
+  "all_ok": true,
+  "cpu": "2 vCPU",
+  "engine": "g10_talus_engine 0.1.0",
+  "integration_size_check": {
+    "btc": {
+      "bitcoin_block_weight_wu": 4000000,
+      "fits_size": true,
+      "native_ml_dsa_mainnet": false,
+      "note": "sin verificacion ML-DSA nativa en Bitcoin; BIP-360 P2MR es draft y no anade firmas PQ; patron digest on-chain + prueba off-chain",
+      "pk_len": 2592,
+      "sig_len": 4627,
+      "witness_bytes_approx": 7219
+    },
+    "eth": {
+      "calldata_bytes": 7219,
+      "calldata_gas_nonzero_16": 115504,
+      "calldata_vs_ecdsa_ratio": 5.500190476190476,
+      "ecdsa_transfer_gas": 21000,
+      "note": "EIP-8051/8355 drafts; verificacion EVM no medida; 7M gas/64 gas/B no corresponde al coste de calldata actual",
+      "precompile_deployed": false
+    },
+    "ok": true,
+    "sol": {
+      "fits_size": true,
+      "margin_before_overhead": 973,
+      "note": "SIMD-0759 v2 (0x82) con ML-DSA; limite 8192 de SIMD-0742 (draft, edgenet Agave 5.0.0-alpha.2); overhead de tx reduce el margen; no se probo tx real ML-DSA-87",
+      "pk_len": 2592,
+      "sig_len": 4627,
+      "v2_limit_proposed": 8192
+    }
+  },
+  "level": "ML-DSA-87",
+  "mpc_profile": {
+    "fixture": "/tmp/g10_talus_engine_mpc.txt",
+    "internal_verify": true,
+    "keygen_ms": 813.587061,
+    "ok": true,
+    "online_two_rounds_ms": 2.084618,
+    "pk_len": 2592,
+    "preprocess_attempts": 1,
+    "preprocess_ms": 55583.071234999996,
+    "refresh_ms": 2.2961650000000002,
+    "refresh_pk_preserved": true,
+    "sig_len": 4627,
+    "verify_fips204_0_5_2": true,
+    "verify_ml_dsa_0_1_3": true,
+    "wrong_msg_rejected": true
+  },
+  "phase0_bcc": {
+    "attempts_ml_dsa_65": 834,
+    "attempts_ml_dsa_87": 661,
+    "count": 256,
+    "expected_ml_dsa_65": 0.317,
+    "expected_ml_dsa_87": 0.391,
+    "ok": true,
+    "rate_ml_dsa_65": 0.3069544364508393,
+    "rate_ml_dsa_87": 0.38729198184568836
+  },
+  "phase1_dkg_pk_match": {
+    "mpc": true,
+    "tee": true
+  },
+  "profiles": [
+    "Tee (confium talus one-round, enclave modelado en software)",
+    "Mpc (talus-mpc v0.1.0, dos rondas online)"
+  ],
+  "tee_hardware": {
+    "nitro": false,
+    "note": "no existen /dev/sgx_enclave, /dev/sev ni /dev/nitro_enclaves; no se simula atestacion",
+    "sev": false,
+    "sgx": false
+  },
+  "tee_profile": {
+    "cap": {
+      "blocked_after_cap": true,
+      "cap": 3,
+      "used": 3
+    },
+    "dealer_ms": 2.267071,
+    "fixture": "/tmp/g10_talus_engine_tee.txt",
+    "ok": true,
+    "online_ms": 5.947369,
+    "pk_len": 2592,
+    "preprocess_attempts": 48,
+    "preprocess_batch16_ms": 19.642846,
+    "refresh_ms": 5.5736300000000005,
+    "refresh_pk_preserved": true,
+    "refresh_share_changed": true,
+    "sig_len": 4627,
+    "verify_fips204_0_5_2": true,
+    "verify_ml_dsa_0_1_3": true
+  }
+}

@@ -6,6 +6,25 @@ versionado [SemVer](https://semver.org/).
 
 ## [Sin publicar] — 2026-12-24
 
+- **Plan 22-12-26 v8 (G10-TALUS Tee/Mpc, fases 0–4)**:
+  - quickstart oficial talus 0df74b8 ML-DSA-87 3-de-5: keygen 1,1 s,
+    preprocess 58,6/58,0 s (2 intentos), dos rondas online 3,1 ms media,
+    firma 4 627 B, verify accepted; test-fast 205 passed / 0 failed / 15
+    ignored con ACVP (255 casos) y blame.
+  - `g10_talus_engine`: BCC 30,70 % (65) / 38,73 % (87); Tee dealer
+    2,267 ms pre 19,643 ms online 5,947 ms refresh 5,574 ms cap OK;
+    Mpc keygen 813,587 ms pre 55 583 ms online 2,085 ms refresh 2,296 ms;
+    verify doble; fixtures externos OK; TEE hardware ausente (sin
+    /dev/sgx_enclave, /dev/sev, /dev/nitro_enclaves).
+  - integración: BTC witness 7 219 B sin ML-DSA nativa (P2MR draft sin
+    firmas PQ); ETH calldata 115 504 gas = 5,5× ECDSA, sin precompile;
+    SOL v2 SIMD-0759 8 192 B (SIMD-0742 draft), ML-DSA-87 deja 973 B
+    antes de overhead.
+  - Evidencia: `g10_talus_engine.{json,rs}`, fixtures Tee/Mpc + verify,
+    `g10_talus_quickstart87.txt`, `g10_talus_testfast.txt`.
+
+## [Sin publicar] — 2026-12-24 (v7)
+
 - **Prioridades 0–5 del plan 22-12-26 v7 + verificación talus-pqc.org**:
   - **0**: talus-pqc.org verificado: TALUS v4/v5 dos rondas online, 2T−1,
     cap por clave en nonce ledger, refresh proactivo de s1 y blame que
