@@ -4,6 +4,22 @@ Todos los cambios notables de este proyecto se documentan aquí.
 Formato basado en [Keep a Changelog](https://keepachangelog.com/);
 versionado [SemVer](https://semver.org/).
 
+## [Sin publicar] — 2026-12-24 (v9 testnets)
+
+- **Pruebas reales de fee mínimo en testnet**:
+  - BTC testnet4 tx `1bee8980…` confirmada bloque 168 127 (242 B, 638 WU,
+    160 sat); witness ML-DSA-87 5-in 37 164 WU / 20-in 148 014 WU (witness
+    144,5 kB), no supera 1 MB ni 4M WU.
+  - ETH Sepolia tx `0x39a6470e…` status 1, 14 496 gas (12 000 + 39×64),
+    fee 0,000000164 ETH; falsador ≤5 % falla con 64 gas/B real (11,9 % de
+    21k).
+  - SOL devnet tx `5wsD5DMF…` 241 B, 5 000 lamports, 287 CU; edgenet tx
+    `J7vSrwTB…` 241 B, 5 000 lamports, 287 CU; ML-DSA-87 no soportado como
+    firmante v2 (solo ML-DSA-44); digest on-chain real en ambos.
+  - Dovetail 16 núcleos pendiente (sin host); evidencia en
+    `g10_testnet_txs_20261224.json`, `g10_btc_multinput.*`,
+    `g10_eth_digest.json`, `g10_sol_8k.json`, `g10_sol_edgenet.json`.
+
 ## [Sin publicar] — 2026-12-24
 
 - **Plan 22-12-26 v8 (G10-TALUS Tee/Mpc, fases 0–4)**:
