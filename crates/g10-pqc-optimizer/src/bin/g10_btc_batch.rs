@@ -274,9 +274,9 @@ fn batch2(
                 .max_by_key(|u| u.value)
                 .ok_or_else(|| format!("sin UTXO en {}", ctx.addr))?
                 .clone();
-            let mut arr = u.txid;
-            arr.reverse();
-            (arr, u.vout, u.value)
+            // get_utxos devuelve el txid en orden de visualización (big-endian);
+            // BitcoinTx::serialize_without_witness ya lo invierte al serializar.
+            (u.txid, u.vout, u.value)
         };
     // 1) medir vsize con payload de 71 B (tag 7 + 2 digests de 32).
     let placeholder = vec![0u8; 71];
