@@ -4,6 +4,24 @@ Todos los cambios notables de este proyecto se documentan aquí.
 Formato basado en [Keep a Changelog](https://keepachangelog.com/);
 versionado [SemVer](https://semver.org/).
 
+## [Sin publicar] — 2026-12-24 (v15: implementación attest_v2)
+
+- `src/attest_v2.rs`: mensaje binario canónico G10PQC2, registro
+  chain/network/fee_unit, direcciones nativas, nonce 32 B crudos, importes
+  u128, digest con longitudes, payload 39/72 B, recibo JSON v2,
+  `build_attestation_v2` y `verify_attestation_v2` con verificación dual
+  ML-DSA-87 (`ml-dsa 0.1.3` + `fips204 0.5.2`, dependencia nueva).
+- Vector normativo §7 (`7e58bb7c…eb05`) verificado byte a byte en test
+  `normative_vector_7e58bb7c_matches_byte_for_byte`: mensaje 132 B, digest,
+  payload 39 B y roundtrip; 5/5 tests de `attest_v2`; 82 tests de lib OK.
+- Bin `g10_verify_binding_v2`: 21 casos de manipulación (schema, versión,
+  chain, network, fee_unit, from, to, amount, fee, ts, nonce, message,
+  payload, digest, pk, firma, display, uppercase, tag G10PQC1) → todos
+  rechazados; `vector_ok=true`, `all_ok=true`; evidencia
+  `evidence/g10_verify_binding_v2.json`.
+- `clippy --lib --bins -D warnings`: 0 avisos; `cargo fmt --check` OK.
+- `docs/G10PQC2.md` y README actualizados con el estado implementado.
+
 ## [Sin publicar] — 2026-12-24 (v14: diseño G10PQC2)
 
 - Confirmación verificada del reemplazo RBF `b5858565…`: bloque **168165**,

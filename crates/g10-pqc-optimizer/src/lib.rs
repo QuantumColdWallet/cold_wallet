@@ -20,6 +20,7 @@
 
 pub mod aerie;
 pub mod attest;
+pub mod attest_v2;
 pub mod control_loop;
 pub mod laplacian;
 pub mod lemur;

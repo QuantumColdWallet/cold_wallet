@@ -1,6 +1,8 @@
 # G10PQC2 — diseño de atestación ML-DSA-87 para el horizonte mainnet
 
-Estado: **diseño** (no implementado). Fecha: 24-12-2026. Sustituye a
+Estado: **diseño + implementación inicial** (`src/attest_v2.rs`,
+`src/bin/g10_verify_binding_v2.rs`; vector `7e58bb7c…eb05` verificado byte a
+byte). Fecha: 24-12-2026. Sustituye a
 G10PQC1 conservando el fee mínimo on-chain (payload de 39 B binario o 72 B
 ASCII; el mensaje completo y la firma ML-DSA-87 siguen off-chain en el
 recibo). El objetivo de v2 es eliminar ambigüedades de G10PQC1: `network` y

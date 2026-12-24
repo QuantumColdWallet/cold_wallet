@@ -56,6 +56,8 @@ dovetail-mldsa = { path = "vendor/dovetail/crates/dovetail-mldsa" }
 rayon = "1.10"
 sha2 = "0.10"
 ripemd = "0.1"
+# Segundo verificador independiente ML-DSA-87 para attest_v2 (FIPS 204).
+fips204 = "0.5.2"
 secp256k1 = { version = "0.29", features = ["recovery", "std"] }
 ed25519-dalek = { version = "2", features = ["rand_core"] }
 bs58 = "0.5"

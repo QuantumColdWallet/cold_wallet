@@ -75,7 +75,13 @@ cargo run --bin g10_verify_binding -- --json evidence/g10_verify_binding.json
 
 El diseño de la siguiente versión (G10PQC2: `network` y `fee_unit` firmados,
 `nonce` de 32 bytes crudos, importes `u128` y direcciones en bytes nativos)
-está en [`docs/G10PQC2.md`](docs/G10PQC2.md). No está implementado todavía.
+está en [`docs/G10PQC2.md`](docs/G10PQC2.md). Implementación inicial:
+`src/attest_v2.rs` + bin `g10_verify_binding_v2`, validado contra el vector
+normativo `7e58bb7c…eb05` byte a byte:
+
+```bash
+cargo run --bin g10_verify_binding_v2 -- --json evidence/g10_verify_binding_v2.json
+```
 
 ## Comandos
 
