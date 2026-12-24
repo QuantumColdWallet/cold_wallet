@@ -1,0 +1,66 @@
+{
+  "all_ok": true,
+  "backend": "confium-tc-ml-dsa 0.10.19 modulo talus + refresh (enclave software; no auditado)",
+  "cpu": "2 vCPU",
+  "engine": "g10_threshold_with_refresh 0.1.0",
+  "falsifier": "el refresh anade <= 10 ms y el cap se respeta",
+  "fixture": "/tmp/g10_threshold_with_refresh.txt",
+  "level": "ML-DSA-87",
+  "notes": [
+    "cap y epoch gestionados por KeyManager en la capa G10; confium no los impone",
+    "refresh usa refresh_share_blobs (zero-shares Herzberg); preserva la clave publica y cambia los blobs de share",
+    "blame identifica al firmante que firma otro mensaje probando subconjuntos T con combine; tras blame la politica fuerza rotacion",
+    "contradiccion documental: SECURITY.md dice 'no proactive refresh' pero el crate incluye src/refresh.rs",
+    "sigue sin ser produccion: enclave software, sin auditoria, y el cap/rotacion son de esta capa G10, no del crate"
+  ],
+  "results": [
+    {
+      "blame": {
+        "blame_identifies_deviator": true,
+        "blame_triggers_mandatory_rotation": true,
+        "blamed_count": 1,
+        "deviating_party": 2,
+        "total_subsets": 3,
+        "valid_subsets": 1
+      },
+      "cap_blocked_after_limit": true,
+      "cap_consumed_exactly": true,
+      "cap_signatures_per_key": 3,
+      "ok": true,
+      "parties": 3,
+      "post_refresh_signatures_verified": true,
+      "public_key_preserved": true,
+      "refresh_le_10ms_pass": true,
+      "refresh_max_ms": 4.913222,
+      "refresh_median_ms": 3.9770860000000003,
+      "refresh_rounds_measured": 9,
+      "shares_changed_each_round": true,
+      "stale_and_new_share_mix_rejected": true,
+      "threshold": 2
+    },
+    {
+      "blame": {
+        "blame_identifies_deviator": true,
+        "blame_triggers_mandatory_rotation": true,
+        "blamed_count": 1,
+        "deviating_party": 4,
+        "total_subsets": 10,
+        "valid_subsets": 4
+      },
+      "cap_blocked_after_limit": true,
+      "cap_consumed_exactly": true,
+      "cap_signatures_per_key": 3,
+      "ok": true,
+      "parties": 5,
+      "post_refresh_signatures_verified": true,
+      "public_key_preserved": true,
+      "refresh_le_10ms_pass": true,
+      "refresh_max_ms": 15.128726,
+      "refresh_median_ms": 9.911593,
+      "refresh_rounds_measured": 9,
+      "shares_changed_each_round": true,
+      "stale_and_new_share_mix_rejected": true,
+      "threshold": 3
+    }
+  ]
+}

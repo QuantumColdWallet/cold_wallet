@@ -20,3 +20,7 @@ path = "src/main.rs"
 [[bin]]
 name = "g10_threshold_engine"
 path = "src/bin/g10_threshold_engine.rs"
+
+[[bin]]
+name = "g10_threshold_with_refresh"
+path = "src/bin/g10_threshold_with_refresh.rs"

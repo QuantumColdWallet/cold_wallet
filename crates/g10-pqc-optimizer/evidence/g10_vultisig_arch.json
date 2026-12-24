@@ -1,0 +1,36 @@
+{
+  "deliverable": "g10_vultisig_arch",
+  "fecha": "2026-12-24",
+  "repo": "https://github.com/vultisig/ml-dsa-tss",
+  "commit": "502f0e8661174118fabe42495b886ba208fc8313",
+  "lenguaje": "Go",
+  "licencia": "sin archivo LICENSE en el clon; GitHub API license=null → solo referencia arquitectónica, no se puede reutilizar código sin licencia",
+  "estado": "repositorio con 0 stars, último push 2025-12-21; 92 tests Go; sin auditoría mencionada en README",
+  "esquema": "Threshold ML-DSA (FIPS 204) ML-DSA-44/65/87, sesiones de keygen, signing y resharing; CBOR; 2 <= t <= n <= 6; basado en Threshold-ML-DSA (ePrint 2024/1163)",
+  "api_y_flujo": {
+    "keyshare": "keyshare.Keyshare con nivel, PartyID, Participants, Threshold, PublicKey, ShareData; serialización CBOR (~13.5 KB ML-DSA-87)",
+    "keygen_sesion": "keygen.NewSession(participants, threshold, partyID, level); CreateFirstMessage → HandleMessages iterativo; Keyshare() al terminar",
+    "key_rotation": "keygen.InitKeyRotation(oldshare) → ModeResharePreservePK; misma API de sesión que keygen; genera polinomios VSS a partir del share viejo",
+    "post_reshare": "RequiresPostReshareTest() y TestMessage()/GenerateTestMessage(pk,t,n) con dominio 'THMLDSA-TEST'; el cliente DEBE firmar el mensaje de prueba y verificar la firma con la nueva shares antes de confiar",
+    "resharing": {
+      "R1": "2-de-2 aditivo → t-de-n Shamir (NewR1Dealer genera polinomios de grado t-1 por coeficiente con término constante = share aditivo; R1Receiver.AddContribution/Finalize)",
+      "R2": "t-de-n Shamir → 2-de-2 aditivo (R2Dealer con cegado/blinds; R2Receiver)",
+      "R3": "t-de-n Shamir → t'-de-n' Shamir (R3Dealer/R3Receiver con Lagrange de dealers)",
+      "seleccion": "DetermineType(oldMode, oldThreshold, oldParties, newThreshold, newParties)"
+    },
+    "signing": "sign.NewSession(keyshare, mensaje); ronda 1 commit, ronda 2 w, ronda 3 respuesta; Combine; produce firma FIPS 204",
+    "init_key_recovery": "InitKeyRecovery(oldshare, lostParties) con subconjunto de dealers ≥ threshold"
+  },
+  "portabilidad_a_rust": {
+    "portable": true,
+    "componentes": [
+      "sesión de resharing con modo PreservePK y polinomios VSS por coeficiente sobre s1/s2",
+      "selección automática R1/R2/R3 según modo y dimensiones",
+      "test posterior obligatorio con mensaje determinista de dominio separado",
+      "keyshare serializable con metadatos de umbral/parties/public key"
+    ],
+    "mapeo_rust": "qp-threshold (PR #74) ya tiene DKG Mithril y resharing R3 con tests (resharing no auditado según su README); confium tiene refresh.rs de zero-shares (proactivo, preserva pk) pero sin cap/blame; la capa G10 g10_threshold_with_refresh implementa cap + refresh + blame sobre confium talus",
+    "no_portable_sin_licencia": "el código Go no tiene licencia; solo se usa como referencia de diseño; no se copia código"
+  },
+  "relevancia_para_v7": "confirma que el patrón InitKeyRotation(preservePK) + rounds + post-reshare test es estándar de la industria y portable a Rust; refuerza implementar el test post-refresh (ya incluido en g10_threshold_with_refresh: firmas post-refresh verificadas) y el disparo de rotación por blame"
+}

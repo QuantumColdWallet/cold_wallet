@@ -4,6 +4,29 @@ Todos los cambios notables de este proyecto se documentan aquí.
 Formato basado en [Keep a Changelog](https://keepachangelog.com/);
 versionado [SemVer](https://semver.org/).
 
+## [Sin publicar] — 2026-12-24
+
+- **Prioridades 0–5 del plan 22-12-26 v7 + verificación talus-pqc.org**:
+  - **0**: talus-pqc.org verificado: TALUS v4/v5 dos rondas online, 2T−1,
+    cap por clave en nonce ledger, refresh proactivo de s1 y blame que
+    fuerza reemplazo; TALUS-TEE ejemplo contrastante; confium talus es
+    variante de 1 ronda con enclave software; `g10_talus_site_check.json`.
+  - **1**: `g10_qp_threshold_audited`: 2-de-3 mediana 32,115 ms / p95
+    54,818; 3-de-5 mediana 237,893 / p95 686,802 (>500); verify ml-dsa
+    0.1.3 + fips204 0.5.2; auditoría Neodyme solo Dilithium+HDWallet,
+    HashCloak caso de estudio threshold+DKG sin PDF en PR; GPL-3.0.
+  - **2**: `g10_threshold_with_refresh`: cap N=3, refresh 2-de-3 3,977 ms /
+    3-de-5 9,912 ms (máx 15,129); pk preservada; firmas verificadas;
+    mezcla stale+nuevo rechazada; blame identifica desviado en 2-de-3 y
+    3-de-5; all_ok=true; enclave software sin auditoría.
+  - **3**: Dovetail 16 núcleos pendiente (sin host).
+  - **4**: `g10_vultisig_arch.json` (Go sin licencia; R1/R2/R3 + test
+    post-reshare; referencia de diseño).
+  - **5**: RutticeQCD no ejecutada.
+  - Evidencia: `g10_qp_threshold_audited.{json,rs}` + fixtures +
+    verify; `g10_threshold_with_refresh.{json,rs,txt}` + verify;
+    `g10_vultisig_arch.json`; `g10_talus_site_check.json`.
+
 ## [Sin publicar] — 2026-12-23
 
 - **Prioridades 1–5 del plan 22-12-26 v6**:

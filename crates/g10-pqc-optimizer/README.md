@@ -489,6 +489,45 @@ Salidas reales en `evidence/` (detalle en
   y no hay prueba formal ni auditoría. Falsador del plan → **NO APTO para
   producción**; solo prototipo.
 
+### Plan 22-12-26 v7 — qp-threshold auditado, cap/refresh/blame, talus-pqc.org
+
+- **0 (https://talus-pqc.org/)**: HTTP 200. TALUS actual (v4/v5) es **dos
+  rondas online**, comité 2T−1, **cap de firmas por clave en nonce ledger**,
+  rotación obligatoria, **re-sharing proactivo de s1** (zero-share Shamir
+  en una ronda, preserva pk) y **blame** que dispara reemplazo de clave;
+  TALUS-TEE es ejemplo contrastante, no propuesto; no hay crate talus-tee.
+  El módulo `talus` de confium es una variante de una ronda con enclave
+  software, no TALUS completo. Evidencia: `g10_talus_site_check.json`.
+- **1 (qp-threshold auditado)** `g10_qp_threshold_audited` (PR #74,
+  GPL-3.0, no en master; 20 runs por configuración): 2-de-3 keygen
+  5,593 ms, mediana **32,115 ms**, p95 54,818, media 32,895, máx 81,638
+  (PASA ≤500 ms); 3-de-5 keygen 3,089 ms, mediana **237,893 ms**, p95
+  **686,802 ms** (>500), media 341,288, máx 754,251 (mediana PASA, p95 no);
+  verify `ml-dsa 0.1.3` + `fips204 0.5.2` true; fixtures externos true.
+  Auditoría: el PDF en el PR es Neodyme (15-dic-2025, Dilithium+HDWallet,
+  no threshold); HashCloak publica caso de estudio (30-oct-2026) de
+  threshold ML-DSA-87 + DKG con hallazgo crítico corregido vía DKG
+  Mithril; su PDF no está en el PR; README declara signing/DKG auditados y
+  resharing no auditado; docs.quantus lista Hashcloak threshold in progress.
+- **2 (cap/refresh/blame)** `confium-layer/src/bin/g10_threshold_with_refresh`:
+  cap N=3 respetado (4.ª firma bloqueada), refresh Herzberg de shares con
+  `refresh.rs` de confium: 2-de-3 mediana **3,977 ms** (máx 4,913);
+  3-de-5 mediana **9,912 ms** (máx 15,129); pk preservada; firmas
+  post-refresh verificadas por ambos verificadores; mezcla stale+nuevo
+  rechazada; blame identifica al desviado (2-de-3: 1 de 3 subconjuntos;
+  3-de-5: 4 de 10) y dispara rotación obligatoria; `all_ok=true`.
+  Caveat: enclave software, sin auditoría; cap/rotation/blame son de la
+  capa G10; SECURITY.md dice "no proactive refresh" pero el crate incluye
+  `src/refresh.rs`.
+- **3 (Dovetail 16 núcleos)**: sigue bloqueado (sin host de 16 núcleos);
+  se mantiene la evidencia local y la extrapolación etiquetada.
+- **4 (vultisig/ml-dsa-tss)** `g10_vultisig_arch.json`: Go, commit
+  `502f0e86`, 92 tests, **sin licencia** (license null); InitKeyRotation
+  con ModeResharePreservePK, resharing R1/R2/R3, test determinista
+  post-reshare; solo referencia de arquitectura, portable a Rust; no se
+  copia código.
+- **5 (RutticeQCD)**: no ejecutada (opcional).
+
 ## Límites conocidos
 
 - Los adaptadores PQC son estimadores paramétricos en modo simulación:
